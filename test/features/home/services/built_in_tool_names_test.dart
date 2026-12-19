@@ -35,6 +35,8 @@ void main() {
       LocalToolNames.calendarCreate,
       LocalToolNames.currentLocation,
       LocalToolNames.phoneControl,
+      LocalToolNames.deviceShell,
+      LocalToolNames.shizukuStatus,
       LocalToolNames.browser,
       LocalToolNames.weather,
       LocalToolNames.healthSummary,
