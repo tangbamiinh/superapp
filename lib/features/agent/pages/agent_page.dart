@@ -277,8 +277,8 @@ class _AgentPageState extends State<AgentPage> {
       final settings = context.read<SettingsProvider>();
       if (!settings.isTranscriptRefinementEnabled) return transcript;
       final chat = context.read<ChatService>();
-      await chat.init();
       final assistants = context.read<AssistantProvider>();
+      await chat.init();
       await assistants.loaded;
       if (!mounted) return transcript;
       final conversationId = _activeConversationId ?? _settings.conversationId;
