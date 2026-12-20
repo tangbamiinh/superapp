@@ -101,6 +101,7 @@ class InterpreterRecognizer {
     QwenAudioAsrOptions() => options.sampleRate,
     MimoAsrOptions() => options.sampleRate,
     StepAsrOptions() => options.sampleRate,
+    CartesiaAsrOptions() => options.sampleRate,
     VolcengineAsrOptions() => 16000,
     _ => 16000,
   };

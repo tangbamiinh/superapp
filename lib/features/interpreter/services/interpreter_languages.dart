@@ -91,6 +91,14 @@ String? providerLanguageCode(AsrServiceOptions options, String code) {
       return InterpreterLanguagePool.all.contains(code) ? code : null;
     case OpenAiRealtimeAsrOptions():
       return InterpreterLanguagePool.all.contains(code) ? code : null;
+    case CartesiaAsrOptions(:final model):
+      final name = model.trim();
+      if (name == CartesiaAsrOptions.previewModel ||
+          name == CartesiaAsrOptions.whisperModel) {
+        return InterpreterLanguagePool.all.contains(code) ? code : null;
+      }
+      // ink-2 hears en/fr/hi/ja/es and takes no language hints.
+      return code == 'en' ? 'en' : null;
     default:
       return null;
   }
@@ -112,6 +120,7 @@ AsrServiceOptions withLanguage(AsrServiceOptions options, String code) {
     StepAsrOptions() => options.copyWith(language: code),
     AudioTranscriptionAsrOptions() => options.copyWith(language: code),
     OpenAiRealtimeAsrOptions() => options.copyWith(language: code),
+    CartesiaAsrOptions() => options.copyWith(language: code),
     _ => options,
   };
 }
