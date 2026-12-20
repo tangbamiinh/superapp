@@ -41,7 +41,7 @@ on:
 
 env:
   FLUTTER_VERSION: '3.47.6'
-  TOTAL_SHARDS: 8
+  TOTAL_SHARDS: 12
 
 # A new push to the same PR cancels the previous run. Saves minutes on
 # force-pushes and drops the stale run out of the queue.
@@ -244,7 +244,7 @@ jobs:
   # 1224 files means 1224 entrypoints, so the levers are:
   # - `hottest` instead of `flutter test`: warm workers plus an incremental
   #   kernel cache, so unchanged libraries are not recompiled per file.
-  # - 8 shards: each handles ~153 of the 1224 files.
+  # - 12 shards: each handles ~102 of the 1224 files.
   # - TMPDIR=/dev/shm: any kernel write stays in RAM, not on the runner SSD.
   # - -j 2: matches the 2-vCPU runner without oversubscribing it.
   #
@@ -260,7 +260,7 @@ jobs:
   # file (shared_preferences mock store, platform override, HTTP/IO overrides,
   # image cache). That took the full-suite leak count from 60 to 8.
   test:
-    name: Test (shard ${{ matrix.shard }} of 8)
+    name: Test (shard ${{ matrix.shard }} of 12)
     # Fork PRs -> GitHub-hosted; same-repo PRs, pushes to minh and manual
     # runs -> self-hosted ARM64 pool. See the safety note at the top of this
     # file: the approval setting and CODEOWNERS are the real boundary.
@@ -271,7 +271,7 @@ jobs:
       # every failing shard.
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
