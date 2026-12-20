@@ -1,0 +1,68 @@
+name: Setup Flutter
+description: Install a pinned Flutter SDK from the official archive and cache it on the runner
+inputs:
+  flutter-version:
+    description: Flutter release version, for example 3.47.6. Leave empty for the master channel.
+    required: false
+    default: ''
+  channel:
+    description: Release channel (stable, beta, dev, master)
+    required: false
+    default: stable
+  cache:
+    description: Cache the installed SDK between runs
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Cache Flutter SDK
+      if: inputs.cache == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/flutter-sdk
+        key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ inputs.channel }}-${{ inputs.flutter-version }}
+    - name: Install Flutter
+      shell: bash
+      env:
+        FLUTTER_VERSION: ${{ inputs.flutter-version }}
+        FLUTTER_CHANNEL: ${{ inputs.channel }}
+      run: |
+        set -euo pipefail
+        SDK="$RUNNER_TEMP/flutter-sdk"
+        if [ -x "$SDK/bin/flutter" ] || [ -f "$SDK/bin/flutter.bat" ]; then
+          echo "Using cached Flutter SDK at $SDK"
+        else
+          rm -rf "$SDK"
+          if [ "$FLUTTER_CHANNEL" = "master" ] || [ -z "$FLUTTER_VERSION" ]; then
+            git clone --depth 1 --branch "$FLUTTER_CHANNEL" https://github.com/flutter/flutter.git "$SDK"
+          else
+            case "$(uname -s)" in
+              Linux) OS=linux; ARCHIVE="flutter_linux_${FLUTTER_VERSION}-${FLUTTER_CHANNEL}.tar.xz" ;;
+              Darwin)
+                OS=macos
+                if [ "$(uname -m)" = "arm64" ]; then
+                  ARCHIVE="flutter_macos_arm64_${FLUTTER_VERSION}-${FLUTTER_CHANNEL}.zip"
+                else
+                  ARCHIVE="flutter_macos_${FLUTTER_VERSION}-${FLUTTER_CHANNEL}.zip"
+                fi ;;
+              *) OS=windows; ARCHIVE="flutter_windows_${FLUTTER_VERSION}-${FLUTTER_CHANNEL}.zip" ;;
+            esac
+            URL="https://storage.googleapis.com/flutter_infra_release/releases/${FLUTTER_CHANNEL}/${OS}/${ARCHIVE}"
+            echo "Downloading $URL"
+            curl -fsSL "$URL" -o "$RUNNER_TEMP/flutter-archive"
+            rm -rf "$RUNNER_TEMP/flutter-extract"
+            mkdir -p "$RUNNER_TEMP/flutter-extract"
+            case "$ARCHIVE" in
+              *.zip) unzip -q "$RUNNER_TEMP/flutter-archive" -d "$RUNNER_TEMP/flutter-extract" ;;
+              *) tar -xJf "$RUNNER_TEMP/flutter-archive" -C "$RUNNER_TEMP/flutter-extract" ;;
+            esac
+            mv "$RUNNER_TEMP/flutter-extract/flutter" "$SDK"
+            rm -rf "$RUNNER_TEMP/flutter-extract" "$RUNNER_TEMP/flutter-archive"
+          fi
+        fi
+        echo "$SDK/bin" >> "$GITHUB_PATH"
+        case "$(uname -s)" in
+          MINGW*|MSYS*|CYGWIN*) ;;
+          *) "$SDK/bin/flutter" --version ;;
+        esac
