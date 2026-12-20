@@ -40,7 +40,7 @@ class ShizukuBridgeHandler(private val context: Context) {
         private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
         private const val SERVICE_TAG = "superapp_shizuku_shell"
         private const val SERVICE_VERSION = 1
-        private const val CONNECT_TIMEOUT_SECONDS = 10L
+        private const val CONNECT_TIMEOUT_SECONDS = 5L
         private const val PERMISSION_TIMEOUT_MS = 90_000L
     }
 
@@ -226,16 +226,29 @@ class ShizukuBridgeHandler(private val context: Context) {
 
     private fun ensureService(): IShizukuShell? {
         service.get()?.let { return it }
+        if (bindService()) return service.get()
+        // A user service record left over from an older app process can make
+        // the daemon answer a fresh bind with nothing. Removing the record
+        // frees the tag, so one retry recovers without restarting Shizuku.
+        service.set(null)
+        runCatching { Shizuku.unbindUserService(userServiceArgs(), connection, true) }
+        if (bindService()) return service.get()
+        runCatching { Shizuku.unbindUserService(userServiceArgs(), connection, true) }
+        return null
+    }
+
+    private fun bindService(): Boolean {
         val latch = CountDownLatch(1)
         connectLatch.set(latch)
         try {
             Shizuku.bindUserService(userServiceArgs(), connection)
         } catch (_: Throwable) {
             connectLatch.set(null)
-            return null
+            return false
         }
-        latch.await(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        return service.get()
+        val connected = latch.await(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (!connected) connectLatch.compareAndSet(latch, null)
+        return connected && service.get() != null
     }
 
     private fun unbindService() {
