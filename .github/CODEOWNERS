@@ -1,0 +1,3 @@
+# Code owners for tangbamiinh/superapp.
+# Any PR that touches workflow or CI config needs an owner review.
+/.github/ @tangbamiinh
