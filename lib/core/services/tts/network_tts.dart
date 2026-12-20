@@ -392,10 +392,12 @@ int _toInt(dynamic v, int def) {
 }
 
 /// Saved Cartesia entries may hold 'auto' from the shared language field.
-/// Cartesia rejects that code, so fall back to the locale default.
+/// Cartesia rejects that code, so keep it as the auto-detect marker. The
+/// request builder omits the field for 'auto' and lets Cartesia detect the
+/// language of each transcript.
 String _cartesiaLanguage(dynamic v) {
   final s = (v ?? '').toString().trim();
-  if (s.isEmpty || s.toLowerCase() == 'auto') {
+  if (s.isEmpty) {
     return CartesiaTtsOptions.defaultLanguage;
   }
   return s;
@@ -772,7 +774,10 @@ class ElevenLabsTtsOptions extends TtsServiceOptions {
 class CartesiaTtsOptions extends TtsServiceOptions {
   static const defaultBaseUrl = 'https://api.cartesia.ai';
   static const defaultModelId = 'sonic-3.6';
-  static const defaultLanguage = 'vi';
+
+  /// `auto` omits the `language` field, so Cartesia detects the language of
+  /// each transcript. Cartesia rejects `auto` as a literal language code.
+  static const defaultLanguage = 'auto';
 
   /// Version header Cartesia asks for on every request. A dated value keeps
   /// the response shape stable when the service adds fields.
