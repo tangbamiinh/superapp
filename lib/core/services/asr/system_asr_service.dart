@@ -1,9 +1,17 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kReleaseMode;
+import 'package:speech_to_text/speech_recognition_result.dart' show ResultType;
 import 'package:speech_to_text/speech_to_text.dart';
 
+/// How a system recognition result relates to the listening session.
+///
+/// Google's recognizer on Android 13+ can keep one session open across pauses.
+/// It marks each finished phrase with [intermediate] and then restarts partial
+/// results for the next phrase. [SystemAsrResultType.finalResult] ends the session.
+enum SystemAsrResultType { partial, intermediate, finalResult }
+
 typedef SystemAsrTranscriptCallback =
-    void Function(String transcript, bool isFinal);
+    void Function(String transcript, SystemAsrResultType type);
 typedef SystemAsrSoundLevelCallback = void Function(double level);
 typedef SystemAsrErrorCallback = void Function(SystemAsrError error);
 
@@ -126,7 +134,12 @@ class SpeechToTextSystemAsrBackend implements SystemAsrBackend {
   }) async {
     await _speechToText.listen(
       onResult: (result) {
-        onTranscript(result.recognizedWords, result.finalResult);
+        final type = switch (result.resultTypeValue) {
+          ResultType.finalResult => SystemAsrResultType.finalResult,
+          ResultType.intermediate => SystemAsrResultType.intermediate,
+          ResultType.partial => SystemAsrResultType.partial,
+        };
+        onTranscript(result.recognizedWords, type);
       },
       onSoundLevelChange: onSoundLevel,
       listenOptions: SpeechListenOptions(
@@ -158,6 +171,8 @@ class SystemAsrService {
 
   SystemAsrState _state = SystemAsrState.uninitialized;
   Future<bool>? _initializeFuture;
+  String _committedTranscript = '';
+  String _currentTranscript = '';
   bool _available = false;
   bool _sessionActive = false;
   int _sessionGeneration = 0;
@@ -222,6 +237,8 @@ class SystemAsrService {
 
     final sessionGeneration = ++_sessionGeneration;
     _sessionActive = true;
+    _committedTranscript = '';
+    _currentTranscript = '';
     _onTranscript = onTranscript;
     _onSoundLevel = onSoundLevel;
     _onError = onError;
@@ -301,8 +318,68 @@ class SystemAsrService {
     if (shouldCancel) await _backend.cancel();
   }
 
-  void _handleTranscript(String transcript, bool isFinal) {
-    _onTranscript?.call(transcript, isFinal);
+  void _handleTranscript(String transcript, SystemAsrResultType type) {
+    final text = transcript.trim();
+    if (text.isEmpty) return;
+    switch (type) {
+      case SystemAsrResultType.partial:
+        // Android reports cumulative partials for the current phrase. After
+        // an intermediate phrase some engines prefix the whole session again.
+        if (_committedTranscript.isNotEmpty &&
+            _startsWithText(text, _committedTranscript)) {
+          _currentTranscript = text
+              .substring(_committedTranscript.length)
+              .trim();
+        } else {
+          _currentTranscript = text;
+        }
+        _onTranscript?.call(
+          _joinTranscript(_committedTranscript, _currentTranscript),
+          type,
+        );
+        break;
+      case SystemAsrResultType.intermediate:
+        _committedTranscript = _appendTranscript(_committedTranscript, text);
+        _currentTranscript = '';
+        _onTranscript?.call(_committedTranscript, type);
+        break;
+      case SystemAsrResultType.finalResult:
+        _committedTranscript = _appendTranscript(_committedTranscript, text);
+        _currentTranscript = '';
+        _onTranscript?.call(_committedTranscript, type);
+        break;
+    }
+  }
+
+  bool _startsWithText(String text, String prefix) {
+    if (!text.startsWith(prefix)) return false;
+    if (text.length == prefix.length) return true;
+    return RegExp(
+      r'[\s,.;:!?，。！？、；：)\]}>》」』】…]',
+    ).hasMatch(text.substring(prefix.length, prefix.length + 1));
+  }
+
+  String _appendTranscript(String base, String next) {
+    if (base.isEmpty) return next;
+    if (next.isEmpty) return base;
+    if (_startsWithText(next, base)) return next;
+    if (_startsWithText(base, next)) return base;
+    return _joinTranscript(base, next);
+  }
+
+  String _joinTranscript(String base, String next) {
+    if (base.isEmpty) return next;
+    if (next.isEmpty) return base;
+    if (RegExp(r'\s$').hasMatch(base)) return '$base$next';
+    final first = next.substring(0, 1);
+    final last = base.substring(base.length - 1);
+    final punctuation = RegExp(r'^[,.;:!?，。！？、；：)\]}>》」』】…]');
+    final cjk = RegExp(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]');
+    final separator =
+        punctuation.hasMatch(first) || cjk.hasMatch(first) || cjk.hasMatch(last)
+        ? ''
+        : ' ';
+    return '$base$separator$next';
   }
 
   void _handleSoundLevel(double level) {

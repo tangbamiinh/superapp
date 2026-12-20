@@ -120,6 +120,36 @@ void main() {
     expect(find.byTooltip('Voice input'), findsOneWidget);
   });
 
+  testWidgets('system ASR keeps earlier phrases after a pause', (tester) async {
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    await settings.loaded;
+    final option = SystemAsrOptions(id: 'system-test');
+    await settings.setAsrServices(<AsrServiceOptions>[option]);
+    final backend = _FakeSystemBackend();
+    final asr = AsrProvider(systemService: SystemAsrService(backend: backend));
+    final controller = TextEditingController(text: 'draft');
+    addTearDown(asr.dispose);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      harness(settings: settings, asr: asr, controller: controller),
+    );
+    await tester.tap(find.byTooltip('Voice input'));
+    await tester.pump();
+
+    backend.emitTranscript('first phrase', false);
+    await tester.pump();
+    backend.emitIntermediate('first phrase');
+    await tester.pump();
+    backend.emitTranscript('second phrase', false);
+    await tester.pump();
+    expect(controller.text, 'draft first phrase second phrase');
+
+    await tester.tap(find.byTooltip('Stop and transcribe to input'));
+    await tester.pumpAndSettle();
+    expect(controller.text, 'draft first phrase second phrase');
+  });
+
   testWidgets('finished transcript is refined with the chat model', (
     tester,
   ) async {
@@ -666,9 +696,19 @@ final class _FakeSystemBackend implements SystemAsrBackend {
   void Function(String status)? _onStatus;
   SystemAsrTranscriptCallback? _onTranscript;
   SystemAsrSoundLevelCallback? _onSoundLevel;
+  String _lastTranscript = 'hello world';
 
   void emitTranscript(String text, bool isFinal) {
-    _onTranscript?.call(text, isFinal);
+    _lastTranscript = text;
+    _onTranscript?.call(
+      text,
+      isFinal ? SystemAsrResultType.finalResult : SystemAsrResultType.partial,
+    );
+  }
+
+  void emitIntermediate(String text) {
+    _lastTranscript = text;
+    _onTranscript?.call(text, SystemAsrResultType.intermediate);
   }
 
   void emitSoundLevel(double level) {
@@ -705,7 +745,7 @@ final class _FakeSystemBackend implements SystemAsrBackend {
 
   @override
   Future<void> stop() async {
-    _onTranscript?.call('hello world', true);
+    _onTranscript?.call(_lastTranscript, SystemAsrResultType.finalResult);
     _onStatus?.call('done');
   }
 

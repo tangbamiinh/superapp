@@ -162,14 +162,14 @@ void main() {
       () async {
         final backend = _FakeSystemAsrBackend();
         final service = SystemAsrService(backend: backend);
-        final transcripts = <(String, bool)>[];
+        final transcripts = <(String, SystemAsrResultType)>[];
         final levels = <double>[];
         final errors = <SystemAsrError>[];
 
         expect(
           await service.start(
             localeId: 'zh_CN',
-            onTranscript: (text, isFinal) => transcripts.add((text, isFinal)),
+            onTranscript: (text, type) => transcripts.add((text, type)),
             onSoundLevel: levels.add,
             onError: errors.add,
           ),
@@ -187,11 +187,83 @@ void main() {
         expect(backend.lastLocaleId, 'zh_CN');
         expect(backend.lastListenFor, SystemAsrService.defaultListenFor);
         expect(backend.lastPauseFor, SystemAsrService.defaultPauseFor);
-        expect(transcripts, <(String, bool)>[('你好', false), ('你好世界', true)]);
+        expect(transcripts, <(String, SystemAsrResultType)>[
+          ('你好', SystemAsrResultType.partial),
+          ('你好世界', SystemAsrResultType.finalResult),
+        ]);
         expect(levels, <double>[3.5]);
         expect(errors.single.message, 'temporary');
       },
     );
+
+    test('accumulates phrases separated by intermediate results', () async {
+      final backend = _FakeSystemAsrBackend();
+      final service = SystemAsrService(backend: backend);
+      final transcripts = <(String, SystemAsrResultType)>[];
+
+      await service.start(
+        onTranscript: (text, type) => transcripts.add((text, type)),
+        onSoundLevel: (_) {},
+        onError: (_) {},
+      );
+      backend.emitTranscript('hello world', false);
+      backend.emitIntermediate('hello world');
+      backend.emitTranscript('how are you', false);
+      backend.emitTranscript('how are you today', false);
+      backend.emitTranscript('how are you today', true);
+
+      expect(transcripts, <(String, SystemAsrResultType)>[
+        ('hello world', SystemAsrResultType.partial),
+        ('hello world', SystemAsrResultType.intermediate),
+        ('hello world how are you', SystemAsrResultType.partial),
+        ('hello world how are you today', SystemAsrResultType.partial),
+        ('hello world how are you today', SystemAsrResultType.finalResult),
+      ]);
+    });
+
+    test(
+      'does not duplicate committed text when partials stay cumulative',
+      () async {
+        final backend = _FakeSystemAsrBackend();
+        final service = SystemAsrService(backend: backend);
+        final transcripts = <(String, SystemAsrResultType)>[];
+
+        await service.start(
+          onTranscript: (text, type) => transcripts.add((text, type)),
+          onSoundLevel: (_) {},
+          onError: (_) {},
+        );
+        backend.emitTranscript('hello', false);
+        backend.emitIntermediate('hello');
+        backend.emitTranscript('hello world', false);
+        backend.emitTranscript('hello world', true);
+
+        expect(transcripts, <(String, SystemAsrResultType)>[
+          ('hello', SystemAsrResultType.partial),
+          ('hello', SystemAsrResultType.intermediate),
+          ('hello world', SystemAsrResultType.partial),
+          ('hello world', SystemAsrResultType.finalResult),
+        ]);
+      },
+    );
+
+    test('joins Chinese phrases without a space', () async {
+      final backend = _FakeSystemAsrBackend();
+      final service = SystemAsrService(backend: backend);
+      final transcripts = <String>[];
+
+      await service.start(
+        onTranscript: (text, _) => transcripts.add(text),
+        onSoundLevel: (_) {},
+        onError: (_) {},
+      );
+      backend.emitTranscript('你好', false);
+      backend.emitIntermediate('你好');
+      backend.emitTranscript('世界', false);
+      backend.emitTranscript('世界', true);
+
+      expect(transcripts.last, '你好世界');
+    });
 
     test(
       'rejects a second start while initialization is in progress',
@@ -427,7 +499,14 @@ class _FakeSystemAsrBackend implements SystemAsrBackend {
   }
 
   void emitTranscript(String text, bool isFinal) {
-    _onTranscript?.call(text, isFinal);
+    _onTranscript?.call(
+      text,
+      isFinal ? SystemAsrResultType.finalResult : SystemAsrResultType.partial,
+    );
+  }
+
+  void emitIntermediate(String text) {
+    _onTranscript?.call(text, SystemAsrResultType.intermediate);
   }
 
   void emitSoundLevel(double level) {

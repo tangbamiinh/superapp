@@ -816,7 +816,14 @@ final class _FakeSystemAsrBackend implements SystemAsrBackend {
   void Function(String status)? _onStatus;
 
   void emitTranscript(String text, bool isFinal) {
-    _onTranscript?.call(text, isFinal);
+    _onTranscript?.call(
+      text,
+      isFinal ? SystemAsrResultType.finalResult : SystemAsrResultType.partial,
+    );
+  }
+
+  void emitIntermediate(String text) {
+    _onTranscript?.call(text, SystemAsrResultType.intermediate);
   }
 
   void emitStatus(String status) {
