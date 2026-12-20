@@ -21469,4 +21469,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get agentSettingsPromptReset => 'Сбросить по умолчанию';
+
+  @override
+  String get voiceTranscriptRefinementTitle =>
+      'Улучшать расшифровку с помощью ИИ';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle =>
+      'Исправлять ошибки распознавания моделью чата и недавним контекстом';
 }

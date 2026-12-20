@@ -6023,5 +6023,7 @@
   "agentSettingsPrompt": "eea88da1c19bf0349949753bfe3b31f4e1566c035e7e6be093317e5e397a90ac",
   "agentSettingsPromptHint": "18c2a738182e78dd52d12e04f710a2fd3d6a0be72332dac88011940c2a37b3ab",
   "agentSettingsPromptDefault": "4e6a3521a6c03cf9f6381d908dea38563a9849826c707df0082830746bf1300f",
-  "agentSettingsPromptReset": "be9be42946d091d44512b253fa5e70b4dd9c588004fd0c0d0da6abe16c47ca4c"
+  "agentSettingsPromptReset": "be9be42946d091d44512b253fa5e70b4dd9c588004fd0c0d0da6abe16c47ca4c",
+  "voiceTranscriptRefinementTitle": "2909832f7acb5deb8b49942869e840182b3a71cfa536de991a90977bb9545a16",
+  "voiceTranscriptRefinementSubtitle": "abd0bde97aa9545ddbbd3490d4d389c5675488988110df8004605cf987d92793"
 }

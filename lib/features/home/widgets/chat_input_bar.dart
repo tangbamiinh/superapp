@@ -53,6 +53,7 @@ import '../../../core/services/search/search_service.dart';
 import '../../../core/services/api/builtin_tools.dart';
 import '../../../core/services/api/native_input_attachments.dart';
 import '../../../core/services/asr/asr_service_options.dart';
+import '../../../core/services/asr/transcript_refiner.dart';
 import '../../../core/utils/multimodal_input_utils.dart';
 import '../../../utils/brand_assets.dart';
 import '../../../utils/sandbox_path_resolver.dart';
@@ -738,6 +739,7 @@ class ChatInputBar extends StatefulWidget {
     this.controller,
     this.mediaController,
     this.asrProvider,
+    this.transcriptRefiner,
     this.loading = false,
     this.hasQueuedInput = false,
     this.queuedPreviewText,
@@ -809,6 +811,7 @@ class ChatInputBar extends StatefulWidget {
   final TextEditingController? controller;
   final ChatInputBarController? mediaController;
   final AsrProvider? asrProvider;
+  final TranscriptRefiner? transcriptRefiner;
   final bool loading;
   final bool hasQueuedInput;
   final String? queuedPreviewText;
@@ -1964,6 +1967,36 @@ class _ChatInputBarState extends State<ChatInputBar>
     _voiceLevelTimer = null;
   }
 
+  /// Cleans the finished transcript with the chat model and recent chat
+  /// context. Any failure or disabled setting returns the raw transcript.
+  Future<String> _refineVoiceTranscript(String transcript) async {
+    final spoken = transcript.trim();
+    if (spoken.isEmpty) return spoken;
+    try {
+      final settings = context.read<SettingsProvider>();
+      if (!settings.isTranscriptRefinementEnabled) return spoken;
+      final providerKey = widget.chatModelProviderKey;
+      final modelId = widget.chatModelId;
+      if (providerKey == null || modelId == null) return spoken;
+      final conversationId = widget.conversationId;
+      var contextText = '';
+      if (conversationId != null && conversationId.trim().isNotEmpty) {
+        final chat = context.read<ChatService>();
+        await chat.init();
+        contextText = await chat.generateTitleSource(conversationId);
+      }
+      return await (widget.transcriptRefiner ?? TranscriptRefiner()).refine(
+        transcript: spoken,
+        config: settings.getProviderConfig(providerKey),
+        modelId: modelId,
+        context: contextText,
+        conversationId: conversationId,
+      );
+    } catch (_) {
+      return spoken;
+    }
+  }
+
   void _applyVoiceTranscript(String transcript) {
     final baseValue = _voiceBaseValue;
     if (baseValue == null) return;
@@ -2041,8 +2074,10 @@ class _ChatInputBarState extends State<ChatInputBar>
     try {
       final transcript = await asr.finish();
       if (superseded()) return;
-      _applyVoiceTranscript(transcript);
-      final detectedSpeech = transcript.trim().isNotEmpty;
+      final refined = await _refineVoiceTranscript(transcript);
+      if (superseded()) return;
+      _applyVoiceTranscript(refined);
+      final detectedSpeech = refined.trim().isNotEmpty;
       _voiceBaseValue = null;
       _ownsVoiceSession = false;
       _finishingVoice = false;

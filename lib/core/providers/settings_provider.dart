@@ -162,6 +162,8 @@ class SettingsProvider extends ChangeNotifier {
   static const String _promptEnhancePromptKey = 'prompt_enhance_prompt_v1';
   static const String _titleGenerationEnabledKey =
       'title_generation_enabled_v1';
+  static const String _transcriptRefinementEnabledKey =
+      'transcript_refinement_enabled_v1';
   static const String _titleOnFirstMessageKey = 'title_on_first_message_v1';
   static const String _titlePromptKey = 'title_prompt_v1';
   static const String _ocrModelKey = 'ocr_model_v1';
@@ -968,6 +970,8 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getString(_promptEnhancePromptKey) ?? defaultPromptEnhancePrompt;
     _perChatModelEnabled = prefs.getBool(_perChatModelEnabledKey) ?? false;
     _titleGenerationEnabled = prefs.getBool(_titleGenerationEnabledKey) ?? true;
+    _transcriptRefinementEnabled =
+        prefs.getBool(_transcriptRefinementEnabledKey) ?? true;
     _titleOnFirstMessage = prefs.getBool(_titleOnFirstMessageKey) ?? true;
     // load title prompt
     final tp = prefs.getString(_titlePromptKey);
@@ -4601,6 +4605,18 @@ class SettingsProvider extends ChangeNotifier {
     await _preferences.setBool(_titleOnFirstMessageKey, value);
   }
 
+  /// Refine dictated and voice-agent transcripts with the chat model, using
+  /// recent conversation context to fix recognition errors.
+  bool _transcriptRefinementEnabled = true;
+  bool get isTranscriptRefinementEnabled => _transcriptRefinementEnabled;
+
+  Future<void> setTranscriptRefinementEnabled(bool value) async {
+    if (_transcriptRefinementEnabled == value) return;
+    _transcriptRefinementEnabled = value;
+    notifyListeners();
+    await _preferences.setBool(_transcriptRefinementEnabledKey, value);
+  }
+
   static const String defaultTitlePrompt =
       '''I will give you some dialogue content in the `<content>` block.
 You need to summarize the conversation between user and assistant into a short title.
@@ -7431,6 +7447,7 @@ Requirements:
     copy._titleModelId = _titleModelId;
     copy._titleGenerationEnabled = _titleGenerationEnabled;
     copy._titleOnFirstMessage = _titleOnFirstMessage;
+    copy._transcriptRefinementEnabled = _transcriptRefinementEnabled;
     copy._titlePrompt = _titlePrompt;
     copy._summaryModelProvider = _summaryModelProvider;
     copy._summaryModelId = _summaryModelId;

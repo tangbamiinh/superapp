@@ -6023,5 +6023,7 @@
   "agentSettingsPrompt": "Sistem istemi",
   "agentSettingsPromptHint": "Varsayılan konuşma stilini kullanmak için boş bırakın.",
   "agentSettingsPromptDefault": "Varsayılan konuşma stili",
-  "agentSettingsPromptReset": "Varsayılana sıfırla"
+  "agentSettingsPromptReset": "Varsayılana sıfırla",
+  "voiceTranscriptRefinementTitle": "Transkriptleri yapay zekâ ile düzelt",
+  "voiceTranscriptRefinementSubtitle": "Konuşma modeli ve son bağlamla tanıma hatalarını düzelt"
 }

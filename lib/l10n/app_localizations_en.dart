@@ -21066,4 +21066,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agentSettingsPromptReset => 'Reset to default';
+
+  @override
+  String get voiceTranscriptRefinementTitle => 'Refine transcripts with AI';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle =>
+      'Fix recognition errors with the chat model and recent context';
 }

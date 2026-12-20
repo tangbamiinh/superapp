@@ -16,6 +16,7 @@ import '../../../core/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
+import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../utils/brand_assets.dart';
@@ -218,6 +219,24 @@ class _AsrServicesSectionState extends State<AsrServicesSection> {
               },
             ),
           ),
+        SliverPadding(
+          padding: EdgeInsets.only(top: widget.desktop ? 16 : 18),
+          sliver: SliverToBoxAdapter(
+            child: VoiceServiceMobileCard(
+              children: [
+                IosSwitchRow(
+                  icon: Lucide.Sparkles,
+                  label: l10n.voiceTranscriptRefinementTitle,
+                  subtitle: l10n.voiceTranscriptRefinementSubtitle,
+                  value: settings.isTranscriptRefinementEnabled,
+                  onChanged: (value) => context
+                      .read<SettingsProvider>()
+                      .setTranscriptRefinementEnabled(value),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

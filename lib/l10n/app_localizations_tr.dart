@@ -21173,4 +21173,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get agentSettingsPromptReset => 'Varsayılana sıfırla';
+
+  @override
+  String get voiceTranscriptRefinementTitle =>
+      'Transkriptleri yapay zekâ ile düzelt';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle =>
+      'Konuşma modeli ve son bağlamla tanıma hatalarını düzelt';
 }

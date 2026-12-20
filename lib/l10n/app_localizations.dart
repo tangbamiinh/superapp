@@ -36299,6 +36299,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset to default'**
   String get agentSettingsPromptReset;
+
+  /// Toggle: refine dictated and voice-agent speech transcripts with the chat model.
+  ///
+  /// In en, this message translates to:
+  /// **'Refine transcripts with AI'**
+  String get voiceTranscriptRefinementTitle;
+
+  /// Subtitle: transcript refinement uses the chat model and recent conversation context.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix recognition errors with the chat model and recent context'**
+  String get voiceTranscriptRefinementSubtitle;
 }
 
 class _AppLocalizationsDelegate
