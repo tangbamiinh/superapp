@@ -1857,7 +1857,7 @@ void main() {
       final defaults = restored as CartesiaTtsOptions;
       expect(defaults.baseUrl, 'https://api.cartesia.ai');
       expect(defaults.modelId, 'sonic-3.6');
-      expect(defaults.language, 'vi');
+      expect(defaults.language, 'auto');
 
       late HttpRequest captured;
       late Map<String, dynamic> requestBody;
@@ -1907,6 +1907,43 @@ void main() {
       });
       expect(result.bytes, audioBytes);
       expect(result.mime, 'audio/mpeg');
+    });
+
+    test('Cartesia keeps auto language and omits the field', () async {
+      final restored = TtsServiceOptions.fromJson({
+        'kind': 'cartesia',
+        'enabled': true,
+        'language': 'auto',
+      });
+      expect(restored, isA<CartesiaTtsOptions>());
+      final options = restored as CartesiaTtsOptions;
+      expect(options.language, 'auto');
+
+      late Map<String, dynamic> requestBody;
+      final server = await _bindServer((request) async {
+        requestBody =
+            jsonDecode(await utf8.decoder.bind(request).join())
+                as Map<String, dynamic>;
+        request.response.statusCode = HttpStatus.ok;
+        request.response.add(<int>[1, 2, 3]);
+        await request.response.close();
+      });
+      addTearDown(() async => server.close(force: true));
+
+      await NetworkTtsService.synthesize(
+        options: CartesiaTtsOptions(
+          enabled: true,
+          name: 'Cartesia',
+          apiKey: 'car-key',
+          baseUrl: _hostOnlyBaseUrl(server),
+          modelId: 'sonic-3.6',
+          voiceId: '097283b8-f785-42e2-bbf0-83738e0be65a',
+          language: options.language,
+        ),
+        text: 'Hello there',
+      );
+
+      expect(requestBody.containsKey('language'), isFalse);
     });
 
     test('Cartesia rejects a missing voice id before any request', () async {
