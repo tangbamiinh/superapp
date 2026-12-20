@@ -81,7 +81,7 @@ jobs:
           cache: 'gradle'
 
       - name: 🐦 安装 Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -160,7 +160,7 @@ jobs:
           fetch-depth: 0
 
       - name: 🐦 安装 Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -248,7 +248,7 @@ jobs:
           fetch-depth: 0
 
       - name: 🐦 安装 Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -358,7 +358,7 @@ jobs:
           path.write_text(source, encoding='utf-8')
 
       - name: 🐦 安装 Flutter
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -567,7 +567,7 @@ jobs:
             rpm patchelf libfuse2 file
       - name: 🐦 安装 Flutter
         if: matrix.arch == 'amd64'
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
