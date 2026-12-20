@@ -83,19 +83,15 @@ jobs:
           echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
           /opt/flutter-3.47.6/bin/flutter --version
 
-      - name: Cache pub
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
 
       - name: Flutter pub get
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       - name: Flutter pub get (localization tools)
         working-directory: tool/l10n
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       - name: Dart format (changed files only)
         shell: bash
@@ -176,21 +172,17 @@ jobs:
           echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
           /opt/flutter-3.47.6/bin/flutter --version
 
-      - name: Cache pub
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
 
       - name: Flutter pub get
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       # tool/l10n is a separate Dart package; it needs its own resolution
       # before `dart analyze ... tool` can read it.
       - name: Flutter pub get (localization tools)
         working-directory: tool/l10n
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       - name: dart analyze (app and development tools)
         run: dart analyze --fatal-infos lib test integration_test tool
@@ -220,16 +212,11 @@ jobs:
           echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
           /opt/flutter-3.47.6/bin/flutter --version
 
-      - name: Cache pub
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
 
       - name: Flutter pub get (markstream)
         working-directory: dependencies/markstream
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       - name: dart analyze (markstream)
         working-directory: dependencies/markstream
@@ -296,15 +283,10 @@ jobs:
           echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
           /opt/flutter-3.47.6/bin/flutter --version
 
-      - name: Cache pub
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
 
       - name: Flutter pub get
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
 
       # Pinned so an upstream release cannot change CI behaviour silently.
       - name: Install hottest
@@ -313,7 +295,9 @@ jobs:
           HOTTEST_NO_UPDATE_CHECK: '1'
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/passsy/hottest/main/install.sh | sh
+          if [ ! -x "$HOME/.hottest/bin/hottest" ]; then
+            curl -fsSL https://raw.githubusercontent.com/passsy/hottest/main/install.sh | sh
+          fi
           echo "$HOME/.hottest/bin" >> "$GITHUB_PATH"
 
       # The kernel cache is the whole point: a PR run compiles only what it
