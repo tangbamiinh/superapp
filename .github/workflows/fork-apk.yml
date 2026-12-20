@@ -49,6 +49,12 @@ jobs:
     # Self-hosted runner on LIBKIPOS (48 cores, no billed minutes). Keep pr-check
     # on GitHub-hosted; never give that runner this job.
     runs-on: [self-hosted, linux, x64, kelivo-android]
+    # Signed builds run only after an owner approves the deployment in the
+    # `release` environment. The environment also restricts deployments to
+    # branch `minh` and tags `v*`.
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases
     timeout-minutes: 45
     env:
       ANDROID_SDK_ROOT: /opt/android-sdk
