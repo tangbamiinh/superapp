@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: 📦 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
@@ -50,19 +50,12 @@ jobs:
             libkeybinder-3.0-dev libayatana-appindicator3-dev
 
       - name: 🐦 安装 Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
 
       - name: 📝 获取版本号
         run: |
@@ -222,7 +215,7 @@ jobs:
           rpm -qp --requires "${RPM_FILE}" | tee rpm-requires.txt
           rpm -qp --provides "${RPM_FILE}" | tee rpm-provides.txt
       - name: 📤 上传 RPM 元数据（调试）
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Linux-ARM64-RPM-Metadata
           path: |
@@ -239,7 +232,7 @@ jobs:
 
       - name: 🚀 发布到 Release
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.event.inputs.release_tag }}
           name: ${{ github.event.inputs.release_tag }}
@@ -251,25 +244,25 @@ jobs:
             Kelivo_linux_*_arm64.rpm
 
       - name: 📤 上传构建产物 (tar.gz)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Linux-ARM64-tar.gz
           path: Kelivo_linux_*_arm64.tar.gz
 
       - name: 📤 上传构建产物 (AppImage)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Linux-ARM64-AppImage
           path: Kelivo-*-aarch64.AppImage
 
       - name: 📤 上传构建产物 (DEB)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Linux-ARM64-DEB
           path: Kelivo_linux_*_arm64.deb
 
       - name: 📤 上传构建产物 (RPM)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Linux-ARM64-RPM
           path: Kelivo_linux_*_arm64.rpm
