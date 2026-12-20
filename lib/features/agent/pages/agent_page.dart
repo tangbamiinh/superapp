@@ -18,6 +18,7 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/api/stream/stream_chunk_handler.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/asr/transcript_refiner.dart';
 import '../../../core/services/memory/memory_pipeline.dart';
 import '../../../core/services/screen_wakelock.dart';
 import '../../../icons/lucide_adapter.dart' as lucide;
@@ -263,7 +264,60 @@ class _AgentPageState extends State<AgentPage> {
   Future<String> _recognize(Uint8List pcm16) async {
     final recognizer = _recognizer;
     if (recognizer == null) throw StateError('no recognizer');
-    return recognizer.transcribe(pcm16);
+    final raw = (await recognizer.transcribe(pcm16)).trim();
+    if (raw.isEmpty) return raw;
+    return _refineTranscript(raw);
+  }
+
+  /// Cleans the recognized sentence with the chat model before it becomes a
+  /// turn. Any failure or disabled setting keeps the raw transcript.
+  Future<String> _refineTranscript(String transcript) async {
+    try {
+      if (!mounted) return transcript;
+      final settings = context.read<SettingsProvider>();
+      if (!settings.isTranscriptRefinementEnabled) return transcript;
+      final chat = context.read<ChatService>();
+      await chat.init();
+      final assistants = context.read<AssistantProvider>();
+      await assistants.loaded;
+      if (!mounted) return transcript;
+      final conversationId = _activeConversationId ?? _settings.conversationId;
+      final conversation = conversationId == null
+          ? null
+          : chat.getConversation(conversationId);
+      final assistant = conversation != null
+          ? assistants.resolveConversationAssistant(conversation.assistantId)
+          : assistants.currentAssistant;
+      String? providerKey;
+      String? modelId;
+      if (_settings.providerKey != null && _settings.modelId != null) {
+        providerKey = _settings.providerKey;
+        modelId = _settings.modelId;
+      } else {
+        final inherited = resolveChatModel(
+          settings,
+          conversation: conversation,
+          assistant: assistant,
+        );
+        providerKey = inherited.providerKey ?? _providerKey;
+        modelId = inherited.modelId ?? _modelId;
+      }
+      if (providerKey == null || modelId == null) return transcript;
+      final contextText = conversation == null
+          ? ''
+          : await chat.generateTitleSource(conversation.id);
+      final refined = await TranscriptRefiner().refine(
+        transcript: transcript,
+        config: settings.getProviderConfig(providerKey),
+        modelId: modelId,
+        context: contextText,
+        conversationId: conversation?.id,
+      );
+      final cleaned = refined.trim();
+      return cleaned.isEmpty ? transcript : cleaned;
+    } catch (_) {
+      return transcript;
+    }
   }
 
   Future<void> _speak(String text) {

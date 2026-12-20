@@ -7419,5 +7419,7 @@
   "agentSettingsPrompt": "系统提示词",
   "agentSettingsPromptHint": "留空以使用默认口语风格。",
   "agentSettingsPromptDefault": "默认口语风格",
-  "agentSettingsPromptReset": "恢复默认"
+  "agentSettingsPromptReset": "恢复默认",
+  "voiceTranscriptRefinementTitle": "用 AI 润色语音转写",
+  "voiceTranscriptRefinementSubtitle": "用聊天模型结合最近对话修正识别错误"
 }

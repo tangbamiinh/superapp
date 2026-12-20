@@ -19828,6 +19828,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get agentSettingsPromptReset => '恢复默认';
+
+  @override
+  String get voiceTranscriptRefinementTitle => '用 AI 润色语音转写';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle => '用聊天模型结合最近对话修正识别错误';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -39654,6 +39660,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get agentSettingsPromptReset => '恢复默认';
+
+  @override
+  String get voiceTranscriptRefinementTitle => '用 AI 润色语音转写';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle => '用聊天模型结合最近对话修正识别错误';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -59588,4 +59600,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get agentSettingsPromptReset => '重設為預設值';
+
+  @override
+  String get voiceTranscriptRefinementTitle => '用 AI 潤飾語音轉寫';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle => '用聊天模型結合最近對話修正辨識錯誤';
 }

@@ -20420,4 +20420,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get agentSettingsPromptReset => '기본값으로 재설정';
+
+  @override
+  String get voiceTranscriptRefinementTitle => 'AI로 음성 전사 다듬기';
+
+  @override
+  String get voiceTranscriptRefinementSubtitle => '최근 대화 맥락과 채팅 모델로 인식 오류 수정';
 }

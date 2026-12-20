@@ -6023,5 +6023,7 @@
   "agentSettingsPrompt": "시스템 프롬프트",
   "agentSettingsPromptHint": "비워 두면 기본 말하기 스타일을 사용합니다.",
   "agentSettingsPromptDefault": "기본 말하기 스타일",
-  "agentSettingsPromptReset": "기본값으로 재설정"
+  "agentSettingsPromptReset": "기본값으로 재설정",
+  "voiceTranscriptRefinementTitle": "AI로 음성 전사 다듬기",
+  "voiceTranscriptRefinementSubtitle": "최근 대화 맥락과 채팅 모델로 인식 오류 수정"
 }

@@ -17,6 +17,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/asr/asr_audio_capture.dart';
 import 'package:Kelivo/core/services/asr/asr_service_options.dart';
 import 'package:Kelivo/core/services/asr/system_asr_service.dart';
+import 'package:Kelivo/core/services/asr/transcript_refiner.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 
@@ -29,6 +30,7 @@ void main() {
     String? modelId,
     Future<ChatInputSubmissionResult> Function(ChatInputData)? onSend,
     String? conversationId,
+    TranscriptRefiner? transcriptRefiner,
   }) {
     return MultiProvider(
       providers: [
@@ -48,6 +50,17 @@ void main() {
             controller: controller,
             mediaController: mediaController,
             asrProvider: asr,
+            transcriptRefiner:
+                transcriptRefiner ??
+                TranscriptRefiner(
+                  generateText:
+                      ({
+                        required config,
+                        required modelId,
+                        required prompt,
+                        conversationId,
+                      }) async => '',
+                ),
             chatModelProviderKey: modelId == null ? null : 'Gemini',
             chatModelId: modelId,
             onSend: onSend ?? (_) async => ChatInputSubmissionResult.rejected,
@@ -105,6 +118,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.text, 'draft hello world');
     expect(find.byTooltip('Voice input'), findsOneWidget);
+  });
+
+  testWidgets('finished transcript is refined with the chat model', (
+    tester,
+  ) async {
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    await settings.loaded;
+    final option = SystemAsrOptions(id: 'system-test');
+    await settings.setAsrServices(<AsrServiceOptions>[option]);
+    final backend = _FakeSystemBackend();
+    final asr = AsrProvider(systemService: SystemAsrService(backend: backend));
+    final controller = TextEditingController(text: 'draft');
+    addTearDown(asr.dispose);
+    addTearDown(controller.dispose);
+    String? seenPrompt;
+    String? seenModel;
+    final refiner = TranscriptRefiner(
+      generateText:
+          ({
+            required config,
+            required modelId,
+            required prompt,
+            conversationId,
+          }) async {
+            seenPrompt = prompt;
+            seenModel = modelId;
+            return 'hello, world.';
+          },
+    );
+
+    await tester.pumpWidget(
+      harness(
+        settings: settings,
+        asr: asr,
+        controller: controller,
+        modelId: 'gemini-2.5-flash',
+        transcriptRefiner: refiner,
+      ),
+    );
+    await tester.tap(find.byTooltip('Voice input'));
+    await tester.pump();
+    backend.emitTranscript('hello world', false);
+    await tester.pump();
+    expect(controller.text, 'draft hello world');
+
+    await tester.tap(find.byTooltip('Stop and transcribe to input'));
+    await tester.pumpAndSettle();
+
+    expect(controller.text, 'draft hello, world.');
+    expect(seenModel, 'gemini-2.5-flash');
+    expect(seenPrompt, contains('Transcript:\nhello world'));
   });
 
   testWidgets('cancelling ASR restores the exact original editing value', (

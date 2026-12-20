@@ -6023,5 +6023,7 @@
   "agentSettingsPrompt": "Системный запрос",
   "agentSettingsPromptHint": "Оставьте пустым, чтобы использовать стиль по умолчанию.",
   "agentSettingsPromptDefault": "Стиль по умолчанию",
-  "agentSettingsPromptReset": "Сбросить по умолчанию"
+  "agentSettingsPromptReset": "Сбросить по умолчанию",
+  "voiceTranscriptRefinementTitle": "Улучшать расшифровку с помощью ИИ",
+  "voiceTranscriptRefinementSubtitle": "Исправлять ошибки распознавания моделью чата и недавним контекстом"
 }

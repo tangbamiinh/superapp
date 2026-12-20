@@ -6023,5 +6023,7 @@
   "agentSettingsPrompt": "系統提示詞",
   "agentSettingsPromptHint": "留空以使用預設口語風格。",
   "agentSettingsPromptDefault": "預設口語風格",
-  "agentSettingsPromptReset": "重設為預設值"
+  "agentSettingsPromptReset": "重設為預設值",
+  "voiceTranscriptRefinementTitle": "用 AI 潤飾語音轉寫",
+  "voiceTranscriptRefinementSubtitle": "用聊天模型結合最近對話修正辨識錯誤"
 }

@@ -27630,5 +27630,13 @@
   "agentSettingsPromptReset": "Reset to default",
   "@agentSettingsPromptReset": {
     "description": "Dialog button that clears the custom agent system prompt."
+  },
+  "voiceTranscriptRefinementTitle": "Refine transcripts with AI",
+  "@voiceTranscriptRefinementTitle": {
+    "description": "Toggle: refine dictated and voice-agent speech transcripts with the chat model."
+  },
+  "voiceTranscriptRefinementSubtitle": "Fix recognition errors with the chat model and recent context",
+  "@voiceTranscriptRefinementSubtitle": {
+    "description": "Subtitle: transcript refinement uses the chat model and recent conversation context."
   }
 }
