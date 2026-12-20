@@ -284,9 +284,14 @@ jobs:
           /opt/flutter-3.47.6/bin/flutter --version
 
 
-      - name: Flutter pub get
+      # Start pub get before the hottest cache restore so the two run at the
+      # same time. The wait step below checks the result before hottest runs.
+      - name: Start Flutter pub get
         run: |
-          flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
+          set -euo pipefail
+          rm -f /tmp/pubget.status /tmp/pubget.log /tmp/pubget.pid
+          nohup bash -c 'flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile; echo $? > /tmp/pubget.status' </dev/null >/tmp/pubget.log 2>&1 &
+          echo $! > /tmp/pubget.pid
 
       # Pinned so an upstream release cannot change CI behaviour silently.
       - name: Install hottest
@@ -311,6 +316,28 @@ jobs:
           restore-keys: |
             hottest-${{ runner.os }}-s${{ matrix.shard }}-${{ hashFiles('**/pubspec.lock') }}-
             hottest-${{ runner.os }}-s${{ matrix.shard }}-
+
+      - name: Wait for Flutter pub get
+        run: |
+          set -euo pipefail
+          pid="$(cat /tmp/pubget.pid)"
+          for _ in $(seq 1 240); do
+            if [ -f /tmp/pubget.status ]; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 0.5
+          done
+          if [ ! -f /tmp/pubget.status ]; then
+            echo "Background pub get did not finish; running it in the foreground."
+            cat /tmp/pubget.log || true
+            flutter pub get --enforce-lockfile --offline || flutter pub get --enforce-lockfile
+          else
+            status="$(cat /tmp/pubget.status)"
+            if [ "$status" != "0" ]; then
+              cat /tmp/pubget.log
+              exit "$status"
+            fi
+          fi
+          test -f .dart_tool/package_config.json
 
       - name: hottest (test shard)
         env:
