@@ -27,7 +27,7 @@ cd /opt/actions-runner/_work/superapp
 git clone --depth 1 --branch minh https://github.com/{repo}.git superapp
 cd superapp
 flutter pub get --enforce-lockfile
-hottest --allow-network --workers=4 --total-shards=12 --shard-index=0 || true
+hottest --allow-network --workers=4 --total-shards=12 --shard-index=0 --name=__bake_only_no_match__ || true
 test -s /home/ec2-user/.cache/hottest/kernel/*.dill
 cd /opt/actions-runner/_work/superapp
 rm -rf superapp
