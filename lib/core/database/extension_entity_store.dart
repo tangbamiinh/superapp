@@ -28,6 +28,7 @@ class ExtensionEntityStore {
 
   static const String kindWorkspace = 'workspace';
   static const String kindSkill = 'skill';
+  static const String kindSessionTodo = 'sessionTodo';
 
   final AppDatabase _db;
 
@@ -84,6 +85,11 @@ class ExtensionEntityStore {
     )..where((t) => t.kind.equals(kind) & t.id.equals(id))).go();
   }
 
+  Future<List<ExtensionEntity>> listByOwner(String kind, String ownerId) async {
+    final rows = await _ownerQuery(kind, ownerId).get();
+    return [for (final row in rows) _fromRow(row)];
+  }
+
   Stream<List<ExtensionEntity>> watchKind(String kind) {
     return (_db.select(_db.extensionEntityRows)
           ..where((t) => t.kind.equals(kind))
@@ -93,6 +99,22 @@ class ExtensionEntityStore {
           ]))
         .watch()
         .map((rows) => [for (final row in rows) _fromRow(row)]);
+  }
+
+  Future<void> deleteByOwner(String kind, String ownerId) async {
+    await (_db.delete(
+      _db.extensionEntityRows,
+    )..where((t) => t.kind.equals(kind) & t.ownerId.equals(ownerId))).go();
+  }
+
+  SimpleSelectStatement<$ExtensionEntityRowsTable, ExtensionEntityRow>
+  _ownerQuery(String kind, String ownerId) {
+    return _db.select(_db.extensionEntityRows)
+      ..where((t) => t.kind.equals(kind) & t.ownerId.equals(ownerId))
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.sortOrder),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
   }
 
   Future<int> _nextSortOrder(String kind) async {

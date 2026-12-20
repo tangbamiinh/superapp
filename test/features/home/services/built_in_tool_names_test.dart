@@ -44,6 +44,7 @@ void main() {
       LocalToolNames.remindersCreate,
       LocalToolNames.remindersComplete,
       LocalToolNames.generateMusic,
+      LocalToolNames.sessionTodo,
     ]);
   });
 }

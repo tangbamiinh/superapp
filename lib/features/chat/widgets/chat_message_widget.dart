@@ -622,6 +622,7 @@ IconData? _localToolIconFor(String name, Map<String, dynamic> args) {
     LocalToolNames.remindersQuery => Lucide.ListTodo,
     LocalToolNames.remindersCreate => Lucide.ListPlus,
     LocalToolNames.remindersComplete => Lucide.CheckCircle,
+    LocalToolNames.sessionTodo => Lucide.ListTodo,
     _ => null,
   };
 }
@@ -665,6 +666,7 @@ String? _localToolTitleFor(
       l10n.assistantEditLocalToolRemindersCreateTitle,
     LocalToolNames.remindersComplete =>
       l10n.assistantEditLocalToolRemindersCompleteTitle,
+    LocalToolNames.sessionTodo => l10n.sessionTodoTitle,
     _ => null,
   };
 }

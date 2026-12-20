@@ -21477,4 +21477,65 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get voiceTranscriptRefinementSubtitle =>
       'Исправлять ошибки распознавания моделью чата и недавним контекстом';
+
+  @override
+  String get sessionTodoTitle => 'Задачи сеанса';
+
+  @override
+  String get sessionTodoSubtitle =>
+      'Создавать и обновлять живой список задач для этого чата.';
+
+  @override
+  String get sessionTodosTitle => 'Задачи сеансов';
+
+  @override
+  String get sessionTodoAllSessions => 'Все сеансы';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return 'Выполнено $done из $total';
+  }
+
+  @override
+  String get sessionTodoEmpty => 'В этом сеансе пока нет списка задач.';
+
+  @override
+  String get sessionTodoEmptyHint =>
+      'Попросите ассистента спланировать работу или добавьте пункт ниже.';
+
+  @override
+  String get sessionTodoAddHint => 'Добавить пункт';
+
+  @override
+  String get sessionTodoInProgress => 'В работе';
+
+  @override
+  String get sessionTodoEditItem => 'Изменить пункт';
+
+  @override
+  String get sessionTodoDelete => 'Удалить пункт';
+
+  @override
+  String get sessionTodosEmpty => 'Пока ни у одного сеанса нет списка задач.';
+
+  @override
+  String get sessionTodosEmptyHint =>
+      'Попросите ассистента спланировать многошаговую задачу. Её список появится здесь в реальном времени.';
+
+  @override
+  String get sessionTodosActive => 'Активные сеансы';
+
+  @override
+  String get sessionTodosCompleted => 'Завершённые';
+
+  @override
+  String sessionTodoNow(String title) {
+    return 'Сейчас: $title';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => 'Отметить как «в работе»';
+
+  @override
+  String get sessionTodoMarkPending => 'Вернуть в ожидание';
 }

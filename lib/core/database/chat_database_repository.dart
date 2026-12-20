@@ -6699,6 +6699,42 @@ WHERE g.conversation_id=? AND g.anchor_order>?
           );
         }
 
+        // Session to-dos follow their conversation. Deterministic item ids
+        // keep a repeated merge from duplicating the same rows.
+        final todoRows = await _db
+            .customSelect(
+              'SELECT id, owner_id, sort_order, payload '
+              'FROM merge_source.extension_entity_rows WHERE kind = ?',
+              variables: [
+                const Variable<String>(ExtensionEntityStore.kindSessionTodo),
+              ],
+            )
+            .get();
+        for (final todo in todoRows) {
+          final sourceOwner = todo.readNullable<String>('owner_id');
+          if (sourceOwner == null || skippedIds.contains(sourceOwner)) {
+            continue;
+          }
+          final targetOwner = remapped[sourceOwner] ?? sourceOwner;
+          final targetId = _deterministicMergeId(
+            'sessionTodo',
+            todo.read<String>('id'),
+            targetOwner,
+          );
+          await _db
+              .into(_db.extensionEntityRows)
+              .insertOnConflictUpdate(
+                ExtensionEntityRowsCompanion.insert(
+                  kind: ExtensionEntityStore.kindSessionTodo,
+                  id: targetId,
+                  sortOrder: todo.read<int>('sort_order'),
+                  ownerId: Value(targetOwner),
+                  payload: todo.read<String>('payload'),
+                  updatedAt: DateTime.now().toUtc(),
+                ),
+              );
+        }
+
         final foreignKeyFailures = await _db
             .customSelect('PRAGMA foreign_key_check;')
             .get();
@@ -8031,6 +8067,7 @@ WHERE g.conversation_id=? AND g.anchor_order>?
                     CompressionConfig.conversationKind,
                     ImageContextSettings.entityKind,
                     MessageFavoritesRepository.kind,
+                    ExtensionEntityStore.kindSessionTodo,
                   ]) &
                   row.ownerId.equals(id),
             ))
@@ -8054,6 +8091,14 @@ WHERE g.conversation_id=? AND g.anchor_order>?
         await _acknowledgeIntentionalEmptyState();
       },
     );
+  }
+
+  /// Removes session to-do rows owned by [conversationId]. Temporary chats are
+  /// not deleted through [deleteConversation], so their owner calls this path.
+  Future<void> deleteSessionTodos(String conversationId) {
+    return ExtensionEntityStore(
+      _db,
+    ).deleteByOwner(ExtensionEntityStore.kindSessionTodo, conversationId);
   }
 
   /// Reads deletion tombstones, newest first, optionally filtered by [scope].
@@ -8369,7 +8414,7 @@ FROM json_each(?2) s WHERE NOT EXISTS (
   Future<void> _clearChatRows() async {
     genUiStates.invalidateAfterCommit(all: true);
     await _db.customUpdate(
-      "DELETE FROM extension_entity_rows WHERE kind IN ('composerDraft','composerNewEntry','composerPrivateFile','composerPublishedFile','conversationContext','contextCompressionTask','conversationImageContext','conversationCompression','messageFavorite')",
+      "DELETE FROM extension_entity_rows WHERE kind IN ('composerDraft','composerNewEntry','composerPrivateFile','composerPublishedFile','conversationContext','contextCompressionTask','conversationImageContext','conversationCompression','messageFavorite','sessionTodo')",
       updates: {_db.extensionEntityRows},
       updateKind: UpdateKind.delete,
     );

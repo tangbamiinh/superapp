@@ -21181,4 +21181,66 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get voiceTranscriptRefinementSubtitle =>
       'Konuşma modeli ve son bağlamla tanıma hatalarını düzelt';
+
+  @override
+  String get sessionTodoTitle => 'Oturum yapılacakları';
+
+  @override
+  String get sessionTodoSubtitle =>
+      'Bu sohbet için canlı bir yapılacaklar listesi oluşturur ve günceller.';
+
+  @override
+  String get sessionTodosTitle => 'Oturum yapılacakları';
+
+  @override
+  String get sessionTodoAllSessions => 'Tüm oturumlar';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '$total öğeden $done tanesi tamam';
+  }
+
+  @override
+  String get sessionTodoEmpty => 'Bu oturumda henüz yapılacaklar listesi yok.';
+
+  @override
+  String get sessionTodoEmptyHint =>
+      'Asistandan işi planlamasını isteyin veya aşağıdan bir öğe ekleyin.';
+
+  @override
+  String get sessionTodoAddHint => 'Öğe ekle';
+
+  @override
+  String get sessionTodoInProgress => 'Devam ediyor';
+
+  @override
+  String get sessionTodoEditItem => 'Öğeyi düzenle';
+
+  @override
+  String get sessionTodoDelete => 'Öğeyi sil';
+
+  @override
+  String get sessionTodosEmpty =>
+      'Henüz hiçbir oturumda yapılacaklar listesi yok.';
+
+  @override
+  String get sessionTodosEmptyHint =>
+      'Asistandan çok adımlı bir görevi planlamasını isteyin. Listesi burada canlı olarak görünür.';
+
+  @override
+  String get sessionTodosActive => 'Etkin oturumlar';
+
+  @override
+  String get sessionTodosCompleted => 'Tamamlananlar';
+
+  @override
+  String sessionTodoNow(String title) {
+    return 'Şimdi: $title';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => 'Devam ediyor olarak işaretle';
+
+  @override
+  String get sessionTodoMarkPending => 'Beklemeye geri taşı';
 }

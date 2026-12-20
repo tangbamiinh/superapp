@@ -18,6 +18,7 @@ import '../../../core/services/haptics.dart';
 import '../../../shared/animations/widgets.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../agent/pages/agent_page.dart';
+import '../../session_todo/widgets/session_todo_button.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../widgets/assistant_avatar.dart';
@@ -260,6 +261,7 @@ class HomeMobileScaffold extends StatelessWidget {
               ],
             ),
       actions: [
+        SessionTodoButton(conversationId: conversationId),
         IosIconButton(
           size: 20,
           minSize: 44,

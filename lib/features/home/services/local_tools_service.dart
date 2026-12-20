@@ -17,6 +17,10 @@ typedef TextToSpeechStarter = Future<void> Function(String text);
 typedef MediaToolRunner =
     Future<String> Function(String toolName, Map<String, dynamic> args);
 
+/// Applies one `session_todo` tool call for the active conversation.
+typedef SessionTodoToolRunner =
+    Future<String> Function(Map<String, dynamic> args);
+
 class LocalToolNames {
   const LocalToolNames._();
 
@@ -46,6 +50,7 @@ class LocalToolNames {
   // against the default video model (CreationModelSlot.video).
   static const String generateVideo = 'generate_video';
   static const String generateMusic = 'generate_music';
+  static const String sessionTodo = 'session_todo';
 
   static const List<String> all = [
     generateImage,
@@ -69,6 +74,7 @@ class LocalToolNames {
     remindersCreate,
     remindersComplete,
     generateMusic,
+    sessionTodo,
   ];
 
   static const List<String> requiresUserApproval = [
@@ -524,6 +530,8 @@ class LocalToolsService {
         return _deviceShellDefinition;
       case LocalToolNames.shizukuStatus:
         return _shizukuStatusDefinition;
+      case LocalToolNames.sessionTodo:
+        return _sessionTodoDefinition;
       default:
         throw ArgumentError.value(name, 'name', 'Unknown local tool');
     }
@@ -579,9 +587,19 @@ class LocalToolsService {
     Assistant? assistant, {
     TextToSpeechStarter? onSpeakText,
     MediaToolRunner? onRunMediaTool,
+    SessionTodoToolRunner? onSessionTodoTool,
   }) async {
     if (assistant == null || !assistant.localToolIds.contains(name)) {
       return null;
+    }
+    if (name == LocalToolNames.sessionTodo) {
+      if (onSessionTodoTool == null) {
+        return jsonEncode(<String, dynamic>{
+          'status': 'error',
+          'error': 'session todo is not available in this context',
+        });
+      }
+      return onSessionTodoTool(args);
     }
     if (name == LocalToolNames.generateImage ||
         name == LocalToolNames.generateVideo ||
@@ -678,6 +696,62 @@ class LocalToolsService {
   }
 
   static const MethodChannel _deviceToolsChannel = DeviceLocalTools._channel;
+
+  static const Map<String, dynamic> _sessionTodoDefinition = {
+    'type': 'function',
+    'function': {
+      'name': LocalToolNames.sessionTodo,
+      'description':
+          'Create or update the live to-do list for this chat session. The '
+          'user sees the list in real time and can also add, edit, and check '
+          'off items. Use this tool for any task with two or more steps: write '
+          'the short plan first, then keep item statuses current as the work '
+          'progresses. Always send the full ordered list. Keep the id of an '
+          'existing item when you change its title, status, or note. Send an '
+          'empty list to clear the list. Do not use it for simple one-step '
+          'replies. The result returns the merged list with the ids to reuse; '
+          'it also includes changes the user made, so follow that result.',
+      'parameters': {
+        'type': 'object',
+        'properties': {
+          'todos': {
+            'type': 'array',
+            'description':
+                'The complete ordered to-do list. Send an empty array to clear '
+                'the list.',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'id': {
+                  'type': 'string',
+                  'description':
+                      'Id of an existing item from a previous tool result. '
+                      'Omit for a new item.',
+                },
+                'title': {
+                  'type': 'string',
+                  'description': 'Short action item.',
+                },
+                'status': {
+                  'type': 'string',
+                  'enum': ['pending', 'in_progress', 'done'],
+                  'description':
+                      'Item status. Use in_progress for the item you are '
+                      'working on now. Default pending.',
+                },
+                'note': {
+                  'type': 'string',
+                  'description': 'Optional short detail or blocker.',
+                },
+              },
+              'required': ['title'],
+            },
+          },
+        },
+        'required': ['todos'],
+      },
+    },
+  };
 
   static const Map<String, dynamic> _phoneControlDefinition = {
     'type': 'function',

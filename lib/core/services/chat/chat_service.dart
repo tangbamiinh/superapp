@@ -2374,6 +2374,7 @@ class ChatService extends ChangeNotifier {
     unawaited(
       _repo.composerDrafts.removePrivateDirectory(id).catchError((Object _) {}),
     );
+    unawaited(_repo.deleteSessionTodos(id).catchError((Object _) {}));
     final messages = _messagesCache[id] ?? const <ChatMessage>[];
     for (final message in messages) {
       _temporaryToolEvents.remove(message.id);
@@ -2440,6 +2441,7 @@ class ChatService extends ChangeNotifier {
     if (!_draftConversations.containsKey(id)) return false;
 
     await _repo.composerDrafts.delete(id);
+    await _repo.deleteSessionTodos(id);
     _draftConversations.remove(id);
     if (_temporaryConversationIds.remove(id)) {
       _rememberDiscardedTemporaryConversation(id);
