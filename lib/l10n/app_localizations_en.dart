@@ -21078,7 +21078,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionTodoTitle => 'Session to-do';
 
   @override
-  String get sessionTodoSubtitle => 'Create and update a live to-do list for this chat.';
+  String get sessionTodoSubtitle =>
+      'Create and update a live to-do list for this chat.';
 
   @override
   String get sessionTodosTitle => 'Session to-dos';
@@ -21088,14 +21089,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '${done} of ${total} done';
+    return '$done of $total done';
   }
 
   @override
   String get sessionTodoEmpty => 'No to-do list for this session yet.';
 
   @override
-  String get sessionTodoEmptyHint => 'Ask the assistant to plan the work, or add an item below.';
+  String get sessionTodoEmptyHint =>
+      'Ask the assistant to plan the work, or add an item below.';
 
   @override
   String get sessionTodoAddHint => 'Add an item';
@@ -21113,7 +21115,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionTodosEmpty => 'No session has a to-do list yet.';
 
   @override
-  String get sessionTodosEmptyHint => 'Ask the assistant to plan a multi-step task. Its list appears here live.';
+  String get sessionTodosEmptyHint =>
+      'Ask the assistant to plan a multi-step task. Its list appears here live.';
 
   @override
   String get sessionTodosActive => 'Active sessions';
@@ -21123,7 +21126,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sessionTodoNow(String title) {
-    return 'Now: ${title}';
+    return 'Now: $title';
   }
 
   @override

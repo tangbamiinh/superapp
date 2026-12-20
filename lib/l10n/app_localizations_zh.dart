@@ -19849,7 +19849,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '已完成 ${done}/${total}';
+    return '已完成 $done/$total';
   }
 
   @override
@@ -19884,7 +19884,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String sessionTodoNow(String title) {
-    return '当前：${title}';
+    return '当前：$title';
   }
 
   @override
@@ -39739,7 +39739,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '已完成 ${done}/${total}';
+    return '已完成 $done/$total';
   }
 
   @override
@@ -39774,7 +39774,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String sessionTodoNow(String title) {
-    return '当前：${title}';
+    return '当前：$title';
   }
 
   @override
@@ -59722,7 +59722,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get voiceTranscriptRefinementSubtitle => '用聊天模型結合最近對話修正辨識錯誤';
-}
 
   @override
   String get sessionTodoTitle => '工作階段待辦';
@@ -59738,7 +59737,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '已完成 ${done}/${total}';
+    return '已完成 $done/$total';
   }
 
   @override
@@ -59773,7 +59772,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String sessionTodoNow(String title) {
-    return '目前：${title}';
+    return '目前：$title';
   }
 
   @override
@@ -59781,4 +59780,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待處理';
-
+}

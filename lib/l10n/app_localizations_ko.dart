@@ -20441,7 +20441,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '${total}개 중 ${done}개 완료';
+    return '$total개 중 $done개 완료';
   }
 
   @override
@@ -20466,7 +20466,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sessionTodosEmpty => '아직 할 일 목록이 있는 세션이 없습니다.';
 
   @override
-  String get sessionTodosEmptyHint => '어시스턴트에게 여러 단계 작업을 계획하도록 요청하세요. 목록이 여기에 실시간으로 표시됩니다.';
+  String get sessionTodosEmptyHint =>
+      '어시스턴트에게 여러 단계 작업을 계획하도록 요청하세요. 목록이 여기에 실시간으로 표시됩니다.';
 
   @override
   String get sessionTodosActive => '활성 세션';
@@ -20476,7 +20477,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String sessionTodoNow(String title) {
-    return '지금: ${title}';
+    return '지금: $title';
   }
 
   @override

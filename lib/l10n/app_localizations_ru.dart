@@ -21482,7 +21482,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sessionTodoTitle => 'Задачи сеанса';
 
   @override
-  String get sessionTodoSubtitle => 'Создавать и обновлять живой список задач для этого чата.';
+  String get sessionTodoSubtitle =>
+      'Создавать и обновлять живой список задач для этого чата.';
 
   @override
   String get sessionTodosTitle => 'Задачи сеансов';
@@ -21492,14 +21493,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return 'Выполнено ${done} из ${total}';
+    return 'Выполнено $done из $total';
   }
 
   @override
   String get sessionTodoEmpty => 'В этом сеансе пока нет списка задач.';
 
   @override
-  String get sessionTodoEmptyHint => 'Попросите ассистента спланировать работу или добавьте пункт ниже.';
+  String get sessionTodoEmptyHint =>
+      'Попросите ассистента спланировать работу или добавьте пункт ниже.';
 
   @override
   String get sessionTodoAddHint => 'Добавить пункт';
@@ -21517,7 +21519,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sessionTodosEmpty => 'Пока ни у одного сеанса нет списка задач.';
 
   @override
-  String get sessionTodosEmptyHint => 'Попросите ассистента спланировать многошаговую задачу. Её список появится здесь в реальном времени.';
+  String get sessionTodosEmptyHint =>
+      'Попросите ассистента спланировать многошаговую задачу. Её список появится здесь в реальном времени.';
 
   @override
   String get sessionTodosActive => 'Активные сеансы';
@@ -21527,7 +21530,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String sessionTodoNow(String title) {
-    return 'Сейчас: ${title}';
+    return 'Сейчас: $title';
   }
 
   @override

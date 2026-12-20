@@ -21186,7 +21186,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sessionTodoTitle => 'Oturum yapılacakları';
 
   @override
-  String get sessionTodoSubtitle => 'Bu sohbet için canlı bir yapılacaklar listesi oluşturur ve günceller.';
+  String get sessionTodoSubtitle =>
+      'Bu sohbet için canlı bir yapılacaklar listesi oluşturur ve günceller.';
 
   @override
   String get sessionTodosTitle => 'Oturum yapılacakları';
@@ -21196,14 +21197,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String sessionTodoProgress(int done, int total) {
-    return '${total} öğeden ${done} tanesi tamam';
+    return '$total öğeden $done tanesi tamam';
   }
 
   @override
   String get sessionTodoEmpty => 'Bu oturumda henüz yapılacaklar listesi yok.';
 
   @override
-  String get sessionTodoEmptyHint => 'Asistandan işi planlamasını isteyin veya aşağıdan bir öğe ekleyin.';
+  String get sessionTodoEmptyHint =>
+      'Asistandan işi planlamasını isteyin veya aşağıdan bir öğe ekleyin.';
 
   @override
   String get sessionTodoAddHint => 'Öğe ekle';
@@ -21218,10 +21220,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sessionTodoDelete => 'Öğeyi sil';
 
   @override
-  String get sessionTodosEmpty => 'Henüz hiçbir oturumda yapılacaklar listesi yok.';
+  String get sessionTodosEmpty =>
+      'Henüz hiçbir oturumda yapılacaklar listesi yok.';
 
   @override
-  String get sessionTodosEmptyHint => 'Asistandan çok adımlı bir görevi planlamasını isteyin. Listesi burada canlı olarak görünür.';
+  String get sessionTodosEmptyHint =>
+      'Asistandan çok adımlı bir görevi planlamasını isteyin. Listesi burada canlı olarak görünür.';
 
   @override
   String get sessionTodosActive => 'Etkin oturumlar';
@@ -21231,7 +21235,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String sessionTodoNow(String title) {
-    return 'Şimdi: ${title}';
+    return 'Şimdi: $title';
   }
 
   @override
