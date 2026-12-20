@@ -74,6 +74,16 @@ flutter test test/perf/timeline_scroll_bench.dart
 - Lean on the dependencies already in the project before writing your own implementation or adding packages. Do not assume a library lacks a capability without checking its documentation and types.
 - Make architectural decisions for the long term. Do not accept a stopgap that only works for now and is meant to be replaced later.
 
+## Shift left
+
+When Minh corrects you, do not only fix the output. Move the fix earlier so the same mistake cannot return:
+
+- If the correction changes how to write code, add a rule here or a check that fails on the mistake (lint, test, `tool/` script, CI gate).
+- If it is a repeated process slip, add it to the pre-commit checklist.
+- Keep the check in the local gate and CI, so the mistake fails before Minh sees it.
+- Extend the existing rule instead of adding a near-duplicate.
+- Show the new rule or check before you rely on it.
+
 ## Local dependencies
 
 Several packages live under `dependencies/` and are referenced by path in `pubspec.yaml` (e.g. `markstream`, `mcp_client`, `flutter_tts`, `flutter_math_fork`, `downsize`). The analyzer excludes `dependencies/flutter_math_fork/**` and `dependencies/flutter_tts/**`.
