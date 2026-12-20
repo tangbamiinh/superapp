@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/asr/asr_service_options.dart';
 import '../../../icons/lucide_adapter.dart' as lucide;
 import '../../../l10n/app_localizations.dart';
@@ -292,7 +290,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    final settings = context.watch<SettingsProvider>();
     final hasModel = _settings.providerKey != null && _settings.modelId != null;
     final prompt = _settings.systemPrompt?.trim();
     final modelSubtitle = _settings.modelId ?? l10n.agentSettingsModelDefault;
@@ -372,14 +369,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
             title: Text(l10n.agentSettingsShowTranscript),
             onChanged: (value) =>
                 _apply(() => _settings.showTranscript = value),
-          ),
-          SwitchListTile.adaptive(
-            value: settings.isTranscriptRefinementEnabled,
-            title: Text(l10n.voiceTranscriptRefinementTitle),
-            subtitle: Text(l10n.voiceTranscriptRefinementSubtitle),
-            onChanged: (value) => context
-                .read<SettingsProvider>()
-                .setTranscriptRefinementEnabled(value),
           ),
           _SectionHeader(l10n.agentSettingsConversation),
           ListTile(
