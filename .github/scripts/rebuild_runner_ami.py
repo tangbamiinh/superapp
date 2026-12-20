@@ -19,6 +19,8 @@ set -euxo pipefail
 exec > >(tee /var/log/build.log | logger -t build -s 2>/dev/console) 2>&1
 rm -rf /home/ec2-user/.cache/hottest
 rm -rf /opt/actions-runner/_work/superapp
+install -d /opt/actions-runner/_work
+mount -t tmpfs -o size=8G,mode=755 tmpfs /opt/actions-runner/_work
 install -d -o ec2-user -g ec2-user /opt/actions-runner/_work/superapp
 runuser -u ec2-user -- env HOME=/home/ec2-user PATH=/home/ec2-user/.hottest/bin:/opt/flutter-3.47.6/bin:/usr/local/bin:/usr/bin:/bin bash -c '
 set -euxo pipefail
