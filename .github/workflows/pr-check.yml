@@ -15,6 +15,18 @@ name: PR Checks
 # The `checks` job keeps the ORIGINAL job name on purpose: it is the single
 # required status check for branch protection, so the old required context
 # still resolves and shard names can change without breaking merges.
+#
+# Public-repository safety (this repo is public):
+# - Fork pull requests run their OWN copy of this workflow file, so a check
+#   inside the YAML is convenience, not a boundary. The boundary is:
+#     1. Actions -> "Require approval for all external contributors".
+#     2. CODEOWNERS review for `.github/` (Require review from Code Owners).
+#   Never approve a held fork run that touches `.github/workflows/` without
+#   reading the diff.
+# - The `test` job sends fork PRs to GitHub-hosted `ubuntu-latest` and runs
+#   everything else on the self-hosted ARM64 pool (label `hottest`).
+# - The self-hosted pool is ephemeral (one fresh EC2 instance per job) and
+#   holds no secrets. See the Terraform stack in the private infra repo.
 
 on:
   pull_request:
@@ -222,7 +234,10 @@ jobs:
   # image cache). That took the full-suite leak count from 60 to 8.
   test:
     name: Test (shard ${{ matrix.shard }} of 8)
-    runs-on: ubuntu-latest
+    # Fork PRs -> GitHub-hosted; same-repo PRs, pushes to minh and manual
+    # runs -> self-hosted ARM64 pool. See the safety note at the top of this
+    # file: the approval setting and CODEOWNERS are the real boundary.
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
     timeout-minutes: 60
     strategy:
       # Do not cancel the sibling shards when one fails: one run should show
@@ -233,13 +248,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # This job never pushes; do not leave the token in .git/config.
+          persist-credentials: false
 
-      - name: Setup Flutter
+      - name: Setup Flutter (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
         uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      # The prebuilt ARM64 image already carries Flutter 3.47.6 at
+      # /opt/flutter-3.47.6. Skip the download and put it on PATH.
+      - name: Use preinstalled Flutter (self-hosted)
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
+          /opt/flutter-3.47.6/bin/flutter --version
 
       - name: Cache pub
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -279,10 +307,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jobs=2
+          # 2 workers on a hosted runner; up to 4 on the 16 vCPU c9g. Keep the
+          # cap low until memory use is measured on the ARM64 instance.
+          jobs=$(( $(nproc) / 4 ))
+          if [ "$jobs" -lt 2 ]; then jobs=2; fi
+          if [ "$jobs" -gt 4 ]; then jobs=4; fi
           export TMPDIR=/dev/shm
           df -h /dev/shm | tail -1
-          echo "Shard ${{ matrix.shard }} of $TOTAL_SHARDS, workers=$jobs, TMPDIR=$TMPDIR"
+          echo "Shard ${{ matrix.shard }} of $TOTAL_SHARDS, cpus=$(nproc), workers=$jobs, TMPDIR=$TMPDIR"
           hottest \
             --allow-network \
             --workers="$jobs" \
