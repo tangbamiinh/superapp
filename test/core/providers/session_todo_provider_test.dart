@@ -24,35 +24,38 @@ void main() {
     await database.close();
   });
 
-  test('applyAssistantList creates, updates, and returns the merged list', () async {
-    final first = await provider.applyAssistantList('chat-1', {
-      'todos': [
-        {'title': 'Plan the change', 'status': 'in_progress'},
-        {'title': 'Build the change', 'status': 'pending'},
-      ],
-    });
-    expect(first['status'], 'ok');
-    expect((first['items'] as List), hasLength(2));
-    expect(first['progress'], {'done': 0, 'total': 2});
-    final ids = [
-      for (final item in (first['items'] as List).cast<Map>())
-        item['id'] as String,
-    ];
-    await _waitFor(() => provider.itemsFor('chat-1').length == 2);
-    expect(provider.itemsFor('chat-1').first.isInProgress, isTrue);
+  test(
+    'applyAssistantList creates, updates, and returns the merged list',
+    () async {
+      final first = await provider.applyAssistantList('chat-1', {
+        'todos': [
+          {'title': 'Plan the change', 'status': 'in_progress'},
+          {'title': 'Build the change', 'status': 'pending'},
+        ],
+      });
+      expect(first['status'], 'ok');
+      expect((first['items'] as List), hasLength(2));
+      expect(first['progress'], {'done': 0, 'total': 2});
+      final ids = [
+        for (final item in (first['items'] as List).cast<Map>())
+          item['id'] as String,
+      ];
+      await _waitFor(() => provider.itemsFor('chat-1').length == 2);
+      expect(provider.itemsFor('chat-1').first.isInProgress, isTrue);
 
-    final second = await provider.applyAssistantList('chat-1', {
-      'todos': [
-        {'id': ids[0], 'title': 'Plan the change', 'status': 'done'},
-        {'id': ids[1], 'title': 'Build the change', 'status': 'in_progress'},
-      ],
-    });
-    expect(second['progress'], {'done': 1, 'total': 2});
-    final updated = (second['items'] as List).cast<Map>();
-    expect(updated[0]['id'], ids[0]);
-    expect(updated[1]['id'], ids[1]);
-    expect(updated[1]['status'], 'in_progress');
-  });
+      final second = await provider.applyAssistantList('chat-1', {
+        'todos': [
+          {'id': ids[0], 'title': 'Plan the change', 'status': 'done'},
+          {'id': ids[1], 'title': 'Build the change', 'status': 'in_progress'},
+        ],
+      });
+      expect(second['progress'], {'done': 1, 'total': 2});
+      final updated = (second['items'] as List).cast<Map>();
+      expect(updated[0]['id'], ids[0]);
+      expect(updated[1]['id'], ids[1]);
+      expect(updated[1]['status'], 'in_progress');
+    },
+  );
 
   test('a user change wins over a stale assistant write, then yields', () async {
     final first = await provider.applyAssistantList('chat-2', {
@@ -62,11 +65,7 @@ void main() {
     });
     final id = ((first['items'] as List).single as Map)['id'] as String;
 
-    await provider.updateItem(
-      'chat-2',
-      id,
-      status: SessionTodoStatus.done,
-    );
+    await provider.updateItem('chat-2', id, status: SessionTodoStatus.done);
 
     // The assistant call was already in flight and still says pending.
     final stale = await provider.applyAssistantList('chat-2', {
@@ -100,7 +99,9 @@ void main() {
     final userItem = items.firstWhere(
       (item) => item['title'] == 'Ask Minh for the key',
     );
-    final stepId = items.firstWhere((item) => item['title'] == 'Step one')['id'];
+    final stepId = items.firstWhere(
+      (item) => item['title'] == 'Step one',
+    )['id'];
 
     final second = await provider.applyAssistantList('chat-3', {
       'todos': [
@@ -131,11 +132,7 @@ void main() {
     });
     final id = ((first['items'] as List).single as Map)['id'] as String;
 
-    await provider.updateItem(
-      'chat-b',
-      id,
-      status: SessionTodoStatus.done,
-    );
+    await provider.updateItem('chat-b', id, status: SessionTodoStatus.done);
     await provider.deleteItem('chat-b', id);
     await _waitFor(() => provider.itemsFor('chat-a').length == 1);
     expect(provider.itemsFor('chat-a').single.isDone, isFalse);

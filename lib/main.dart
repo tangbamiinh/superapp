@@ -1074,9 +1074,8 @@ class MyApp extends StatelessWidget {
           value: databaseLease.extensionEntityStore,
         ),
         ChangeNotifierProvider(
-          create: (ctx) => SessionTodoProvider(
-            ctx.read<ExtensionEntityStore>(),
-          ),
+          create: (ctx) =>
+              SessionTodoProvider(ctx.read<ExtensionEntityStore>()),
         ),
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(

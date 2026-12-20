@@ -102,10 +102,9 @@ class ExtensionEntityStore {
   }
 
   Future<void> deleteByOwner(String kind, String ownerId) async {
-    await (_db.delete(_db.extensionEntityRows)..where(
-          (t) => t.kind.equals(kind) & t.ownerId.equals(ownerId),
-        ))
-        .go();
+    await (_db.delete(
+      _db.extensionEntityRows,
+    )..where((t) => t.kind.equals(kind) & t.ownerId.equals(ownerId))).go();
   }
 
   SimpleSelectStatement<$ExtensionEntityRowsTable, ExtensionEntityRow>

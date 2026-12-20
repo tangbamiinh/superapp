@@ -167,16 +167,18 @@ class SessionTodoProvider extends ChangeNotifier {
             status: nextStatus,
             note: nextNote,
             updatedBy: changed ? SessionTodoAuthor.assistant : old.updatedBy,
+            acknowledgedByAssistant: true,
             updatedAt: changed ? now : old.updatedAt,
           ),
         );
       }
 
-      // Keep items the user added until the assistant acknowledges them in a
-      // later full list.
+      // Keep user-added items the assistant has not listed yet. After the
+      // assistant includes an item once, omitting it removes the item.
       for (final old in existingItems.values) {
         if (usedIds.contains(old.id)) continue;
-        if (old.createdBy == SessionTodoAuthor.user) {
+        if (old.createdBy == SessionTodoAuthor.user &&
+            !old.acknowledgedByAssistant) {
           result.add(old);
         }
       }
@@ -257,8 +259,9 @@ class SessionTodoProvider extends ChangeNotifier {
     final entity = await _ownedEntity(conversationId, itemId);
     if (entity == null) return;
     final old = SessionTodoItem.fromJson(entity.id, entity.payload);
-    final nextTitle =
-        title != null && title.trim().isNotEmpty ? title.trim() : old.title;
+    final nextTitle = title != null && title.trim().isNotEmpty
+        ? title.trim()
+        : old.title;
     final nextNote = note != null ? note.trim() : old.note;
     final nextStatus = status ?? old.status;
     if (nextTitle == old.title &&

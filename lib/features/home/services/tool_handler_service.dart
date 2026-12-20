@@ -899,8 +899,7 @@ class ToolHandlerService {
                 ? null
                 : (todoArgs) async {
                     try {
-                      final todos =
-                          contextProvider.read<SessionTodoProvider>();
+                      final todos = contextProvider.read<SessionTodoProvider>();
                       final result = await todos.applyAssistantList(
                         conversationId,
                         todoArgs,

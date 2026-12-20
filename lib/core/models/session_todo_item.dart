@@ -32,6 +32,7 @@ class SessionTodoItem {
     this.note = '',
     this.createdBy = SessionTodoAuthor.assistant,
     this.updatedBy = SessionTodoAuthor.assistant,
+    this.acknowledgedByAssistant = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -42,6 +43,10 @@ class SessionTodoItem {
   final String note;
   final String createdBy;
   final String updatedBy;
+
+  /// True after an assistant tool call listed this item. User-added items
+  /// survive an assistant list that omits them only until that first listing.
+  final bool acknowledgedByAssistant;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -54,6 +59,7 @@ class SessionTodoItem {
     SessionTodoStatus? status,
     String? note,
     String? updatedBy,
+    bool? acknowledgedByAssistant,
     DateTime? updatedAt,
   }) {
     return SessionTodoItem(
@@ -63,6 +69,8 @@ class SessionTodoItem {
       note: note ?? this.note,
       createdBy: createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      acknowledgedByAssistant:
+          acknowledgedByAssistant ?? this.acknowledgedByAssistant,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -74,6 +82,7 @@ class SessionTodoItem {
     'note': note,
     'createdBy': createdBy,
     'updatedBy': updatedBy,
+    'acknowledgedByAssistant': acknowledgedByAssistant,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
@@ -88,6 +97,7 @@ class SessionTodoItem {
       note: (json['note'] ?? '').toString().trim(),
       createdBy: createdBy,
       updatedBy: _author(json['updatedBy'] ?? createdBy),
+      acknowledgedByAssistant: json['acknowledgedByAssistant'] == true,
       createdAt: _time(json['createdAt']),
       updatedAt: _time(json['updatedAt']),
     );

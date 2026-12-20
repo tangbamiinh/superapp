@@ -36,7 +36,10 @@ void main() {
         home: const Scaffold(
           body: SizedBox(
             height: 480,
-            child: SessionTodoPanel(conversationId: 'chat-1'),
+            child: SessionTodoPanel(
+              conversationId: 'chat-1',
+              showAllSessionsLink: true,
+            ),
           ),
         ),
       ),
@@ -63,7 +66,9 @@ void main() {
         {'title': 'Second step', 'status': 'pending'},
       ],
     });
-    await _waitFor(() => provider.itemsFor('chat-1').length == 2);
+    await tester.runAsync(
+      () => _waitFor(() => provider.itemsFor('chat-1').length == 2),
+    );
 
     await tester.pumpWidget(harness());
     expect(find.text('First step'), findsOneWidget);
