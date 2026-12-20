@@ -20,6 +20,7 @@ import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../utils/brand_assets.dart';
 import 'voice_service_widgets.dart';
+
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 /// The speech-recognition half of the Voice Services screen.
@@ -531,7 +532,9 @@ String? _kindBrandAsset(AsrServiceKind kind) {
     AsrServiceKind.volcengine => 'Doubao',
     AsrServiceKind.mimo => 'MiMo',
     AsrServiceKind.step => 'Step',
-    AsrServiceKind.sherpaOnnx || AsrServiceKind.system => '',
+    AsrServiceKind.cartesia ||
+    AsrServiceKind.sherpaOnnx ||
+    AsrServiceKind.system => '',
   };
   return hint.isEmpty ? null : BrandAssets.assetForName(hint);
 }
@@ -1067,6 +1070,25 @@ class _AsrEditorState extends State<_AsrEditor> {
           ),
         );
         return;
+      case AsrServiceKind.cartesia:
+        final initial = widget.initial is CartesiaAsrOptions
+            ? widget.initial as CartesiaAsrOptions
+            : null;
+        widget.onSubmit(
+          CartesiaAsrOptions(
+            id: id,
+            name: name,
+            apiKey: _apiKeyController.text.trim(),
+            websocketUrl: _valueOrDefault(
+              _endpointController.text,
+              _defaultEndpoint(_kind),
+            ),
+            model: _valueOrDefault(_modelController.text, _defaultModel(_kind)),
+            language: language,
+            sampleRate: initial?.sampleRate ?? 16000,
+          ),
+        );
+        return;
     }
   }
 
@@ -1341,6 +1363,7 @@ class _AsrEditorState extends State<_AsrEditor> {
                       AsrServiceKind.volcengine,
                       AsrServiceKind.mimo,
                       AsrServiceKind.step,
+                      AsrServiceKind.cartesia,
                     ],
                     labelFor: (kind) => _kindTitle(l10n, kind),
                     onSelected: _selectKind,
@@ -1463,6 +1486,7 @@ class _ProviderChoiceGrid extends StatelessWidget {
               AsrServiceKind.volcengine,
               AsrServiceKind.mimo,
               AsrServiceKind.step,
+              AsrServiceKind.cartesia,
             ])
               _ProviderChoice(
                 kind: kind,
@@ -2223,6 +2247,7 @@ IconData _kindIcon(AsrServiceKind kind) {
     case AsrServiceKind.elevenLabs:
       return Lucide.AudioWaveform;
     case AsrServiceKind.step:
+    case AsrServiceKind.cartesia:
       return Lucide.AudioWaveform;
   }
 }
@@ -2302,6 +2327,12 @@ bool _isDefaultServiceName(AsrServiceKind kind, String name) {
       '阶跃星辰',
       '階躍星辰',
     }.contains(name),
+    AsrServiceKind.cartesia => const {
+      'Cartesia',
+      'Cartesia ASR',
+      'Cartesia Ink',
+      'Cartesia Speech Recognition',
+    }.contains(name),
   };
 }
 
@@ -2331,6 +2362,8 @@ String _kindTitle(AppLocalizations l10n, AsrServiceKind kind) {
       return l10n.asrServicesMimoTitle;
     case AsrServiceKind.step:
       return l10n.asrServicesStepTitle;
+    case AsrServiceKind.cartesia:
+      return 'Cartesia';
   }
 }
 
@@ -2360,6 +2393,8 @@ String _kindSubtitle(AppLocalizations l10n, AsrServiceKind kind) {
       return l10n.asrServicesMimoSubtitle;
     case AsrServiceKind.step:
       return l10n.asrServicesStepSubtitle;
+    case AsrServiceKind.cartesia:
+      return 'Ink streaming transcription';
   }
 }
 
@@ -2372,6 +2407,7 @@ String _apiKeyOf(AsrServiceOptions? options) {
     VolcengineAsrOptions value => value.apiKey,
     MimoAsrOptions value => value.apiKey,
     StepAsrOptions value => value.apiKey,
+    CartesiaAsrOptions value => value.apiKey,
     _ => '',
   };
 }
@@ -2385,6 +2421,7 @@ String _endpointOf(AsrServiceOptions? options) {
     VolcengineAsrOptions value => value.websocketUrl,
     MimoAsrOptions value => value.baseUrl,
     StepAsrOptions value => value.baseUrl,
+    CartesiaAsrOptions value => value.websocketUrl,
     _ => '',
   };
 }
@@ -2397,6 +2434,7 @@ String _modelOf(AsrServiceOptions? options) {
     QwenAudioAsrOptions value => value.model,
     MimoAsrOptions value => value.model,
     StepAsrOptions value => value.model,
+    CartesiaAsrOptions value => value.model,
     _ => '',
   };
 }
@@ -2419,6 +2457,7 @@ String _languageOf(AsrServiceOptions? options) {
     VolcengineAsrOptions value => value.language,
     MimoAsrOptions value => value.language,
     StepAsrOptions value => value.language,
+    CartesiaAsrOptions value => value.language,
     _ => '',
   };
 }
@@ -2442,6 +2481,8 @@ String _defaultEndpoint(AsrServiceKind kind) {
       return 'https://api.xiaomimimo.com/v1';
     case AsrServiceKind.step:
       return 'https://api.stepfun.com';
+    case AsrServiceKind.cartesia:
+      return CartesiaAsrOptions.defaultWebsocketUrl;
     case AsrServiceKind.sherpaOnnx:
     case AsrServiceKind.system:
       return '';
@@ -2467,6 +2508,8 @@ String _defaultModel(AsrServiceKind kind) {
       return 'mimo-v2.5-asr';
     case AsrServiceKind.step:
       return 'stepaudio-2.5-asr';
+    case AsrServiceKind.cartesia:
+      return CartesiaAsrOptions.ink2Model;
     case AsrServiceKind.sherpaOnnx:
     case AsrServiceKind.system:
       return '';

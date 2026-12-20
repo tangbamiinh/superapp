@@ -14,7 +14,8 @@ enum AsrServiceKind {
   qwenAudio('qwen_audio'),
   volcengine('volcengine'),
   mimo('mimo'),
-  step('step');
+  step('step'),
+  cartesia('cartesia');
 
   const AsrServiceKind(this.id);
 
@@ -50,6 +51,8 @@ enum AsrServiceKind {
         return AsrServiceKind.mimo;
       case 'step':
         return AsrServiceKind.step;
+      case 'cartesia':
+        return AsrServiceKind.cartesia;
       default:
         throw FormatException('Unsupported ASR service kind: $value');
     }
@@ -191,6 +194,19 @@ abstract class AsrServiceOptions {
           enableItn: _bool(json['enableItn'], true),
           enableTimestamp: _bool(json['enableTimestamp'], false),
           hotwords: _stringList(json['hotwords']),
+        );
+      case AsrServiceKind.cartesia:
+        return CartesiaAsrOptions(
+          id: id,
+          name: _string(json['name'], 'Cartesia'),
+          apiKey: _string(json['apiKey']),
+          websocketUrl: _string(
+            json['websocketUrl'],
+            CartesiaAsrOptions.defaultWebsocketUrl,
+          ),
+          model: _string(json['model'], 'ink-2'),
+          language: _string(json['language']),
+          sampleRate: _positiveInt(json['sampleRate'], 16000),
         );
     }
   }
@@ -826,6 +842,73 @@ class StepAsrOptions extends AsrServiceOptions {
     'enableItn': enableItn,
     'enableTimestamp': enableTimestamp,
     'hotwords': hotwords,
+  };
+}
+
+/// Cartesia Ink speech-to-text over the manual-finalize WebSocket.
+///
+/// Models: `ink-2` (en, fr, hi, ja, es), `ink-preview` (44 languages,
+/// including vi and zh) and `ink-whisper` (legacy, ~99 languages).
+/// Only `ink-preview` accepts language hints; `ink-2` rejects them and
+/// detects the language itself. `ink-whisper` takes a `language` query.
+class CartesiaAsrOptions extends AsrServiceOptions {
+  static const String defaultWebsocketUrl =
+      'wss://api.cartesia.ai/stt/websocket';
+  static const String apiVersion = '2026-08-14';
+  static const String ink2Model = 'ink-2';
+  static const String previewModel = 'ink-preview';
+  static const String whisperModel = 'ink-whisper';
+
+  CartesiaAsrOptions({
+    super.id,
+    super.name = 'Cartesia',
+    this.apiKey = '',
+    this.websocketUrl = defaultWebsocketUrl,
+    this.model = ink2Model,
+    this.language = '',
+    this.sampleRate = 16000,
+  }) : super(kind: AsrServiceKind.cartesia);
+
+  final String apiKey;
+  final String websocketUrl;
+  final String model;
+  final String language;
+  final int sampleRate;
+
+  bool get acceptsLanguageHints => model.trim() == previewModel;
+
+  bool get usesLanguageParameter => model.trim() == whisperModel;
+
+  @override
+  bool get isConfigured =>
+      apiKey.trim().isNotEmpty && websocketUrl.trim().isNotEmpty;
+
+  CartesiaAsrOptions copyWith({
+    String? id,
+    String? name,
+    String? apiKey,
+    String? websocketUrl,
+    String? model,
+    String? language,
+    int? sampleRate,
+  }) => CartesiaAsrOptions(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    apiKey: apiKey ?? this.apiKey,
+    websocketUrl: websocketUrl ?? this.websocketUrl,
+    model: model ?? this.model,
+    language: language ?? this.language,
+    sampleRate: sampleRate ?? this.sampleRate,
+  );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ...baseJson(),
+    'apiKey': apiKey,
+    'websocketUrl': websocketUrl,
+    'model': model,
+    'language': language,
+    'sampleRate': sampleRate,
   };
 }
 

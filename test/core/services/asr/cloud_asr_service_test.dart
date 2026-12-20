@@ -830,6 +830,172 @@ void main() {
     });
   });
 
+  group('Cartesia Ink ASR', () {
+    test(
+      'streams pcm16 chunks and assembles final transcript deltas',
+      () async {
+        final socket = _FakeWebSocket();
+        late Uri connectedUri;
+        late Map<String, String> connectedHeaders;
+        final service = CloudAsrService(
+          websocketConnector: (uri, headers) async {
+            connectedUri = uri;
+            connectedHeaders = headers;
+            return socket;
+          },
+        );
+        final session = await service.startSession(
+          CartesiaAsrOptions(
+            apiKey: 'cartesia-secret',
+            model: 'ink-2',
+            language: 'vi',
+            sampleRate: 16000,
+          ),
+        );
+
+        expect(connectedUri.host, 'api.cartesia.ai');
+        expect(connectedUri.path, '/stt/websocket');
+        expect(connectedUri.queryParameters['model'], 'ink-2');
+        expect(connectedUri.queryParameters['encoding'], 'pcm_s16le');
+        expect(connectedUri.queryParameters['sample_rate'], '16000');
+        // ink-2 rejects language hints, so the configured language is ignored.
+        expect(
+          connectedUri.queryParameters.containsKey('language_hint'),
+          isFalse,
+        );
+        expect(connectedUri.queryParameters.containsKey('language'), isFalse);
+        expect(connectedHeaders['X-API-Key'], 'cartesia-secret');
+        expect(connectedHeaders['Cartesia-Version'], '2026-08-14');
+
+        final partials = <String>[];
+        final subscription = session.partialTranscripts.listen(partials.add);
+
+        final audio = Uint8List.fromList(List.generate(6000, (i) => i % 256));
+        await session.addPcm16(audio);
+        expect(socket.sentBinary, isNotEmpty);
+        expect(
+          socket.sentBinary.every((chunk) => chunk.length <= 2560),
+          isTrue,
+        );
+        expect(
+          socket.sentBinary.expand((chunk) => chunk).toList(),
+          audio.toList(),
+        );
+
+        final resultFuture = session.finish();
+        expect(socket.sent.last, 'finalize');
+
+        socket.serverJson({
+          'type': 'transcript',
+          'is_final': false,
+          'text': 'Xin',
+        });
+        socket.serverJson({
+          'type': 'transcript',
+          'is_final': true,
+          'text': 'Xin chào ',
+        });
+        socket.serverJson({
+          'type': 'transcript',
+          'is_final': true,
+          'text': 'bạn.',
+        });
+        expect(partials.last, 'Xin chào bạn.');
+        socket.serverJson({'type': 'flush_done'});
+
+        expect(await resultFuture, 'Xin chào bạn.');
+        expect(socket.sent, contains('close'));
+        expect(socket.closeCode, 1000);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'sends language hints only for ink-preview and language for whisper',
+      () async {
+        Future<Uri> connectFor(String model) async {
+          late Uri uri;
+          final socket = _FakeWebSocket();
+          final service = CloudAsrService(
+            websocketConnector: (value, _) async {
+              uri = value;
+              return socket;
+            },
+          );
+          final session = await service.startSession(
+            CartesiaAsrOptions(
+              apiKey: 'cartesia-secret',
+              model: model,
+              language: 'vi',
+            ),
+          );
+          await session.cancel();
+          return uri;
+        }
+
+        final preview = await connectFor('ink-preview');
+        expect(preview.queryParameters['language_hint'], 'vi');
+        expect(preview.queryParameters.containsKey('language'), isFalse);
+        final whisper = await connectFor('ink-whisper');
+        expect(whisper.queryParameters['language'], 'vi');
+        expect(whisper.queryParameters.containsKey('language_hint'), isFalse);
+        final ink2 = await connectFor('ink-2');
+        expect(ink2.queryParameters.containsKey('language_hint'), isFalse);
+        expect(ink2.queryParameters.containsKey('language'), isFalse);
+      },
+    );
+
+    test('surfaces server errors without waiting for the timeout', () async {
+      final socket = _FakeWebSocket();
+      final session = await CloudAsrService(
+        websocketConnector: (_, _) async => socket,
+        completionTimeout: const Duration(milliseconds: 100),
+      ).startSession(CartesiaAsrOptions(apiKey: 'cartesia-secret'));
+      await session.addPcm16(Uint8List(320));
+
+      final resultFuture = session.finish();
+      socket.serverJson({
+        'type': 'error',
+        'title': 'Model credits limit reached',
+        'message': 'Please upgrade your subscription',
+      });
+
+      await expectLater(
+        resultFuture,
+        throwsA(
+          isA<AsrException>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              contains('Cartesia ASR server error'),
+              contains('Please upgrade your subscription'),
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('redacts the API key from connection errors', () async {
+      const secret = 'cartesia-must-not-leak';
+      final service = CloudAsrService(
+        websocketConnector: (_, _) async {
+          throw Exception('connector rejected $secret');
+        },
+      );
+
+      await expectLater(
+        service.startSession(CartesiaAsrOptions(apiKey: secret)),
+        throwsA(
+          isA<AsrException>().having(
+            (error) => error.toString(),
+            'message',
+            allOf(contains('connection failed'), isNot(contains(secret))),
+          ),
+        ),
+      );
+    });
+  });
+
   test('rejects non-cloud options explicitly', () async {
     await expectLater(
       CloudAsrService().startSession(SystemAsrOptions()),

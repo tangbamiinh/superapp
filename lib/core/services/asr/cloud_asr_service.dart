@@ -115,6 +115,8 @@ class CloudAsrService {
           ownsClient: httpClient == null,
           completionTimeout: completionTimeout,
         );
+      case CartesiaAsrOptions():
+        return _startCartesia(options);
       default:
         throw AsrException('${options.name} is not a cloud ASR service');
     }
@@ -217,6 +219,25 @@ class CloudAsrService {
       unawaited(session.cancel());
       throw const AsrException('Volcengine ASR session setup failed');
     }
+  }
+
+  Future<CloudAsrSession> _startCartesia(CartesiaAsrOptions options) async {
+    final uri = _cartesiaEndpoint(options);
+    final socket = await _connect(
+      label: 'Cartesia',
+      apiKey: options.apiKey,
+      uri: uri,
+      headers: {
+        'X-API-Key': options.apiKey,
+        'Cartesia-Version': CartesiaAsrOptions.apiVersion,
+      },
+    );
+    return _CartesiaAsrSession(
+      socket: socket,
+      apiKey: options.apiKey,
+      completionTimeout: completionTimeout,
+      sampleRate: options.sampleRate,
+    );
   }
 
   Future<AsrWebSocketConnection> _connect({
@@ -809,6 +830,262 @@ class _RealtimeAsrSession implements CloudAsrSession {
     }
     if (_cleanedUp) {
       throw AsrException('$_label ASR session is already closed');
+    }
+  }
+
+  AsrException _safeException(Object error, String fallback) {
+    if (error is AsrException) {
+      return AsrException(_redact(error.message, _apiKey));
+    }
+    return AsrException(fallback);
+  }
+
+  Future<void> _cleanup(int code, String reason) async {
+    if (_cleanedUp) return;
+    _cleanedUp = true;
+    await _subscription.cancel();
+    try {
+      await _socket.close(code, reason);
+    } catch (_) {
+      // The session is already terminal; close failures cannot be recovered.
+    }
+    if (!_partialController.isClosed) await _partialController.close();
+  }
+}
+
+/// Cartesia Ink manual-finalize session.
+///
+/// Audio goes out as raw pcm_s16le binary frames in 80 ms slices. `finalize`
+/// flushes the buffered audio; `transcript` events are deltas, so the final
+/// text is the concatenation of every `is_final` event. `flush_done` marks
+/// the end of the finalize request.
+class _CartesiaAsrSession implements CloudAsrSession {
+  _CartesiaAsrSession({
+    required this._socket,
+    required this._apiKey,
+    required this._completionTimeout,
+    required int sampleRate,
+  }) : _chunkBytes = _cartesiaChunkBytes(sampleRate) {
+    _subscription = _socket.messages.listen(
+      _handleMessage,
+      onError: _handleSocketError,
+      onDone: _handleSocketDone,
+    );
+  }
+
+  static int _cartesiaChunkBytes(int sampleRate) {
+    final clamped = sampleRate < 8000
+        ? 8000
+        : (sampleRate > 48000 ? 48000 : sampleRate);
+    return (clamped * 80 ~/ 1000) * 2;
+  }
+
+  final AsrWebSocketConnection _socket;
+  final String _apiKey;
+  final Duration _completionTimeout;
+  final int _chunkBytes;
+  final StreamController<String> _partialController =
+      StreamController<String>.broadcast(sync: true);
+
+  late final StreamSubscription<Object?> _subscription;
+  Completer<String>? _finishCompleter;
+  Future<String>? _finishFuture;
+  var _finalText = '';
+  var _interimText = '';
+  var _lastPublished = '';
+  var _hasAudio = false;
+  var _cancelled = false;
+  var _cleanedUp = false;
+  var _errorPublished = false;
+  AsrException? _terminalError;
+
+  @override
+  Stream<String> get partialTranscripts => _partialController.stream;
+
+  String get _currentTranscript => _finalText + _interimText;
+
+  @override
+  Future<void> addPcm16(Uint8List chunk) async {
+    _ensureActive();
+    if (chunk.isEmpty) return;
+    _hasAudio = true;
+    for (var offset = 0; offset < chunk.length; offset += _chunkBytes) {
+      final end = offset + _chunkBytes < chunk.length
+          ? offset + _chunkBytes
+          : chunk.length;
+      try {
+        _socket.sendBinary(Uint8List.sublistView(chunk, offset, end));
+      } catch (_) {
+        throw const AsrException('Cartesia ASR WebSocket send failed');
+      }
+      if (end < chunk.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+  }
+
+  @override
+  Future<String> finish() => _finishFuture ??= _finishInternal();
+
+  Future<String> _finishInternal() async {
+    _ensureActive();
+    if (!_hasAudio) {
+      await _cleanup(1000, 'finished');
+      return '';
+    }
+    final completer = Completer<String>();
+    _finishCompleter = completer;
+    try {
+      _sendText('finalize');
+      final transcript = await completer.future.timeout(
+        _completionTimeout,
+        onTimeout: () => throw const AsrException(
+          'Cartesia ASR timed out waiting for the final transcript',
+        ),
+      );
+      _sendText('close');
+      await _cleanup(1000, 'finished');
+      return transcript.trim();
+    } catch (error, stackTrace) {
+      final exception = _safeException(error, 'Cartesia ASR failed');
+      _publishError(exception, stackTrace);
+      await _cleanup(1011, 'failed');
+      throw exception;
+    }
+  }
+
+  @override
+  Future<void> cancel() async {
+    if (_cleanedUp) return;
+    _cancelled = true;
+    final completer = _finishCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.completeError(
+        const AsrException('Cartesia ASR session was cancelled'),
+      );
+    }
+    try {
+      _socket.send('close');
+    } catch (_) {
+      // The session is already terminal; close failures are expected.
+    }
+    await _cleanup(1000, 'cancelled');
+  }
+
+  void _handleMessage(Object? message) {
+    if (_cleanedUp || _cancelled) return;
+
+    final String text;
+    if (message is String) {
+      text = message;
+    } else if (message is List<int>) {
+      text = utf8.decode(message, allowMalformed: true);
+    } else {
+      _fail(const AsrException('Cartesia ASR returned an unsupported event'));
+      return;
+    }
+
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } catch (_) {
+      _fail(const AsrException('Cartesia ASR returned invalid JSON'));
+      return;
+    }
+    if (decoded is! Map<String, dynamic>) {
+      _fail(const AsrException('Cartesia ASR returned an invalid event'));
+      return;
+    }
+
+    switch (decoded['type']?.toString() ?? '') {
+      case 'transcript':
+        final delta = decoded['text']?.toString() ?? '';
+        if (decoded['is_final'] == true) {
+          _finalText += delta;
+          _interimText = '';
+        } else {
+          _interimText = delta;
+        }
+        _publishTranscript();
+      case 'flush_done':
+      case 'done':
+        final completer = _finishCompleter;
+        if (completer != null && !completer.isCompleted) {
+          completer.complete(_currentTranscript);
+        }
+      case 'error':
+        final title = decoded['title']?.toString().trim() ?? '';
+        final detail = decoded['message']?.toString().trim() ?? '';
+        final summary = [
+          title,
+          detail,
+        ].where((part) => part.isNotEmpty).join(': ');
+        final message = summary.isEmpty
+            ? 'Cartesia ASR server returned an error'
+            : 'Cartesia ASR server error: $summary';
+        _fail(AsrException(_redact(message, _apiKey)));
+    }
+  }
+
+  void _handleSocketError(Object error, StackTrace stackTrace) {
+    _fail(
+      AsrException('Cartesia ASR WebSocket failed'),
+      stackTrace: stackTrace,
+    );
+  }
+
+  void _handleSocketDone() {
+    if (_cleanedUp || _cancelled) return;
+    final completer = _finishCompleter;
+    if (completer != null && completer.isCompleted) return;
+    _fail(
+      const AsrException(
+        'Cartesia ASR connection closed before the final transcript',
+      ),
+    );
+  }
+
+  void _fail(AsrException exception, {StackTrace? stackTrace}) {
+    if (_terminalError != null) return;
+    _terminalError = exception;
+    final completer = _finishCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.completeError(exception, stackTrace);
+    }
+    _publishError(exception, stackTrace);
+    unawaited(_cleanup(1011, 'failed'));
+  }
+
+  void _publishError(Object error, [StackTrace? stackTrace]) {
+    if (!_errorPublished && !_partialController.isClosed) {
+      _errorPublished = true;
+      _partialController.addError(error, stackTrace);
+    }
+  }
+
+  void _publishTranscript() {
+    final transcript = _currentTranscript;
+    if (transcript == _lastPublished || _partialController.isClosed) return;
+    _lastPublished = transcript;
+    _partialController.add(transcript);
+  }
+
+  void _sendText(String message) {
+    try {
+      _socket.send(message);
+    } catch (_) {
+      throw const AsrException('Cartesia ASR WebSocket send failed');
+    }
+  }
+
+  void _ensureActive() {
+    final terminalError = _terminalError;
+    if (terminalError != null) throw terminalError;
+    if (_cancelled) {
+      throw const AsrException('Cartesia ASR session was cancelled');
+    }
+    if (_cleanedUp) {
+      throw const AsrException('Cartesia ASR session is already closed');
     }
   }
 
@@ -1926,6 +2203,30 @@ Uri _dashScopeEndpoint(String value, String model) {
   final uri = _webSocketUri(value, 'DashScope');
   if (uri.queryParameters.containsKey('model')) return uri;
   return uri.replace(queryParameters: {...uri.queryParameters, 'model': model});
+}
+
+Uri _cartesiaEndpoint(CartesiaAsrOptions options) {
+  final base = _webSocketUri(options.websocketUrl, 'Cartesia');
+  final model = options.model.trim().isEmpty
+      ? CartesiaAsrOptions.ink2Model
+      : options.model.trim();
+  final query = <String, String>{
+    ...base.queryParameters,
+    'model': model,
+    'encoding': 'pcm_s16le',
+    'sample_rate': '${options.sampleRate}',
+  };
+  final language = options.language.trim();
+  if (language.isNotEmpty) {
+    // ink-2 rejects hints; ink-preview takes language_hint; ink-whisper
+    // takes a single language query parameter.
+    if (options.acceptsLanguageHints) {
+      query['language_hint'] = language;
+    } else if (options.usesLanguageParameter) {
+      query['language'] = language;
+    }
+  }
+  return base.replace(queryParameters: query);
 }
 
 Uri _webSocketUri(String value, String label) {

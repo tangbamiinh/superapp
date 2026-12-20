@@ -118,6 +118,7 @@ void main() {
       expect(AsrServiceKind.volcengine.id, 'volcengine');
       expect(AsrServiceKind.mimo.id, 'mimo');
       expect(AsrServiceKind.step.id, 'step');
+      expect(AsrServiceKind.cartesia.id, 'cartesia');
     });
 
     test('rejects unknown kinds instead of falling back', () {
@@ -287,6 +288,34 @@ void main() {
       expect(step.enableTimestamp, isFalse);
       expect(step.hotwords, isEmpty);
       expect(step.isConfigured, isFalse);
+    });
+
+    test('Cartesia defaults to ink-2 on the manual STT endpoint', () {
+      final cartesia = AsrServiceOptions.fromJson({'kind': 'cartesia'});
+      expect(cartesia, isA<CartesiaAsrOptions>());
+      final options = cartesia as CartesiaAsrOptions;
+      expect(options.websocketUrl, 'wss://api.cartesia.ai/stt/websocket');
+      expect(options.model, 'ink-2');
+      expect(options.sampleRate, 16000);
+      expect(options.language, isEmpty);
+      expect(options.isConfigured, isFalse);
+      expect(options.copyWith(apiKey: 'key').isConfigured, isTrue);
+      expect(
+        options.copyWith(apiKey: 'key', websocketUrl: '').isConfigured,
+        isFalse,
+      );
+
+      final preview = options.copyWith(model: 'ink-preview', language: 'vi');
+      expect(preview.acceptsLanguageHints, isTrue);
+      expect(preview.usesLanguageParameter, isFalse);
+      final whisper = options.copyWith(model: 'ink-whisper');
+      expect(whisper.acceptsLanguageHints, isFalse);
+      expect(whisper.usesLanguageParameter, isTrue);
+      expect(options.acceptsLanguageHints, isFalse);
+      expect(options.usesLanguageParameter, isFalse);
+
+      final restored = AsrServiceOptions.fromJson(preview.toJson());
+      expect(restored.toJson(), preview.toJson());
     });
 
     test('round-trips every provider and preserves instance ids', () {
