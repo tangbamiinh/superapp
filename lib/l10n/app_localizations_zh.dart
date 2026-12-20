@@ -19834,6 +19834,64 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceTranscriptRefinementSubtitle => '用聊天模型结合最近对话修正识别错误';
+
+  @override
+  String get sessionTodoTitle => '会话待办';
+
+  @override
+  String get sessionTodoSubtitle => '为当前对话创建并实时更新待办清单。';
+
+  @override
+  String get sessionTodosTitle => '会话待办总览';
+
+  @override
+  String get sessionTodoAllSessions => '全部会话';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '已完成 ${done}/${total}';
+  }
+
+  @override
+  String get sessionTodoEmpty => '此会话还没有待办清单。';
+
+  @override
+  String get sessionTodoEmptyHint => '让助手规划任务，或在下方添加一项。';
+
+  @override
+  String get sessionTodoAddHint => '添加待办事项';
+
+  @override
+  String get sessionTodoInProgress => '进行中';
+
+  @override
+  String get sessionTodoEditItem => '编辑事项';
+
+  @override
+  String get sessionTodoDelete => '删除事项';
+
+  @override
+  String get sessionTodosEmpty => '还没有任何会话有待办清单。';
+
+  @override
+  String get sessionTodosEmptyHint => '让助手规划一项多步骤任务，其清单会实时显示在这里。';
+
+  @override
+  String get sessionTodosActive => '进行中的会话';
+
+  @override
+  String get sessionTodosCompleted => '已完成';
+
+  @override
+  String sessionTodoNow(String title) {
+    return '当前：${title}';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => '标记为进行中';
+
+  @override
+  String get sessionTodoMarkPending => '移回待处理';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -39666,6 +39724,64 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get voiceTranscriptRefinementSubtitle => '用聊天模型结合最近对话修正识别错误';
+
+  @override
+  String get sessionTodoTitle => '会话待办';
+
+  @override
+  String get sessionTodoSubtitle => '为当前对话创建并实时更新待办清单。';
+
+  @override
+  String get sessionTodosTitle => '会话待办总览';
+
+  @override
+  String get sessionTodoAllSessions => '全部会话';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '已完成 ${done}/${total}';
+  }
+
+  @override
+  String get sessionTodoEmpty => '此会话还没有待办清单。';
+
+  @override
+  String get sessionTodoEmptyHint => '让助手规划任务，或在下方添加一项。';
+
+  @override
+  String get sessionTodoAddHint => '添加待办事项';
+
+  @override
+  String get sessionTodoInProgress => '进行中';
+
+  @override
+  String get sessionTodoEditItem => '编辑事项';
+
+  @override
+  String get sessionTodoDelete => '删除事项';
+
+  @override
+  String get sessionTodosEmpty => '还没有任何会话有待办清单。';
+
+  @override
+  String get sessionTodosEmptyHint => '让助手规划一项多步骤任务，其清单会实时显示在这里。';
+
+  @override
+  String get sessionTodosActive => '进行中的会话';
+
+  @override
+  String get sessionTodosCompleted => '已完成';
+
+  @override
+  String sessionTodoNow(String title) {
+    return '当前：${title}';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => '标记为进行中';
+
+  @override
+  String get sessionTodoMarkPending => '移回待处理';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -59607,3 +59723,62 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get voiceTranscriptRefinementSubtitle => '用聊天模型結合最近對話修正辨識錯誤';
 }
+
+  @override
+  String get sessionTodoTitle => '工作階段待辦';
+
+  @override
+  String get sessionTodoSubtitle => '為目前對話建立並即時更新待辦清單。';
+
+  @override
+  String get sessionTodosTitle => '工作階段待辦總覽';
+
+  @override
+  String get sessionTodoAllSessions => '全部工作階段';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '已完成 ${done}/${total}';
+  }
+
+  @override
+  String get sessionTodoEmpty => '此工作階段還沒有待辦清單。';
+
+  @override
+  String get sessionTodoEmptyHint => '讓助手規劃工作，或在下方新增一項。';
+
+  @override
+  String get sessionTodoAddHint => '新增待辦事項';
+
+  @override
+  String get sessionTodoInProgress => '進行中';
+
+  @override
+  String get sessionTodoEditItem => '編輯事項';
+
+  @override
+  String get sessionTodoDelete => '刪除事項';
+
+  @override
+  String get sessionTodosEmpty => '還沒有任何工作階段有待辦清單。';
+
+  @override
+  String get sessionTodosEmptyHint => '讓助手規劃一項多步驟任務，其清單會即時顯示在這裡。';
+
+  @override
+  String get sessionTodosActive => '進行中的工作階段';
+
+  @override
+  String get sessionTodosCompleted => '已完成';
+
+  @override
+  String sessionTodoNow(String title) {
+    return '目前：${title}';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => '標記為進行中';
+
+  @override
+  String get sessionTodoMarkPending => '移回待處理';
+

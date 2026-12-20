@@ -27638,5 +27638,90 @@
   "voiceTranscriptRefinementSubtitle": "Fix recognition errors with the chat model and recent context",
   "@voiceTranscriptRefinementSubtitle": {
     "description": "Subtitle: transcript refinement uses the chat model and recent conversation context."
+  },
+  "sessionTodoTitle": "Session to-do",
+  "@sessionTodoTitle": {
+    "description": "Title of the per-chat session to-do list, the sheet header, and the local tool label."
+  },
+  "sessionTodoSubtitle": "Create and update a live to-do list for this chat.",
+  "@sessionTodoSubtitle": {
+    "description": "Subtitle of the session_todo local tool row in assistant local tools settings."
+  },
+  "sessionTodosTitle": "Session to-dos",
+  "@sessionTodosTitle": {
+    "description": "Title of the dashboard page that lists to-do progress for all sessions."
+  },
+  "sessionTodoAllSessions": "All sessions",
+  "@sessionTodoAllSessions": {
+    "description": "Button in a session to-do panel that opens the all-sessions dashboard."
+  },
+  "sessionTodoProgress": "{done} of {total} done",
+  "@sessionTodoProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    },
+    "description": "Progress text for a to-do list; {done} is the completed item count and {total} is the item count."
+  },
+  "sessionTodoEmpty": "No to-do list for this session yet.",
+  "@sessionTodoEmpty": {
+    "description": "Empty-state title inside the session to-do panel."
+  },
+  "sessionTodoEmptyHint": "Ask the assistant to plan the work, or add an item below.",
+  "@sessionTodoEmptyHint": {
+    "description": "Empty-state hint inside the session to-do panel."
+  },
+  "sessionTodoAddHint": "Add an item",
+  "@sessionTodoAddHint": {
+    "description": "Placeholder of the text field that adds one item to the session to-do list."
+  },
+  "sessionTodoInProgress": "In progress",
+  "@sessionTodoInProgress": {
+    "description": "Status label for a to-do item that is currently being worked on."
+  },
+  "sessionTodoEditItem": "Edit item",
+  "@sessionTodoEditItem": {
+    "description": "Title of the dialog that edits one to-do item title."
+  },
+  "sessionTodoDelete": "Delete item",
+  "@sessionTodoDelete": {
+    "description": "Tooltip and semantic label of the button that deletes one to-do item."
+  },
+  "sessionTodosEmpty": "No session has a to-do list yet.",
+  "@sessionTodosEmpty": {
+    "description": "Empty-state title of the all-sessions to-do dashboard."
+  },
+  "sessionTodosEmptyHint": "Ask the assistant to plan a multi-step task. Its list appears here live.",
+  "@sessionTodosEmptyHint": {
+    "description": "Empty-state hint of the all-sessions to-do dashboard."
+  },
+  "sessionTodosActive": "Active sessions",
+  "@sessionTodosActive": {
+    "description": "Section header for sessions whose to-do list still has open items."
+  },
+  "sessionTodosCompleted": "Completed",
+  "@sessionTodosCompleted": {
+    "description": "Section header for sessions whose to-do list is fully done."
+  },
+  "sessionTodoNow": "Now: {title}",
+  "@sessionTodoNow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    },
+    "description": "Line on a dashboard session card that names the item in progress; {title} is the item title."
+  },
+  "sessionTodoMarkInProgress": "Mark in progress",
+  "@sessionTodoMarkInProgress": {
+    "description": "Tooltip of the button that marks a to-do item as in progress."
+  },
+  "sessionTodoMarkPending": "Move back to pending",
+  "@sessionTodoMarkPending": {
+    "description": "Tooltip of the button that moves an in-progress to-do item back to pending."
   }
 }

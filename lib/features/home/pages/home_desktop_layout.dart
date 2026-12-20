@@ -16,6 +16,7 @@ import '../../../desktop/macos_window_drag_area.dart';
 import '../../../l10n/app_localizations.dart';
 import '../widgets/side_drawer.dart';
 import '../widgets/conversation_title_builder.dart';
+import '../../session_todo/widgets/session_todo_button.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/providers/user_provider.dart';
@@ -582,6 +583,13 @@ class HomeDesktopScaffold extends StatelessWidget {
             ),
           ),
         ),
+      const SizedBox(width: 2),
+      SessionTodoButton(
+        conversationId: conversationId,
+        size: 20,
+        padding: const EdgeInsets.all(8),
+        minSize: 40,
+      ),
       const SizedBox(width: 2),
       IosIconButton(
         size: 20,

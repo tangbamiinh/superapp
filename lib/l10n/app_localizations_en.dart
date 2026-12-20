@@ -21073,4 +21073,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceTranscriptRefinementSubtitle =>
       'Fix recognition errors with the chat model and recent context';
+
+  @override
+  String get sessionTodoTitle => 'Session to-do';
+
+  @override
+  String get sessionTodoSubtitle => 'Create and update a live to-do list for this chat.';
+
+  @override
+  String get sessionTodosTitle => 'Session to-dos';
+
+  @override
+  String get sessionTodoAllSessions => 'All sessions';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '${done} of ${total} done';
+  }
+
+  @override
+  String get sessionTodoEmpty => 'No to-do list for this session yet.';
+
+  @override
+  String get sessionTodoEmptyHint => 'Ask the assistant to plan the work, or add an item below.';
+
+  @override
+  String get sessionTodoAddHint => 'Add an item';
+
+  @override
+  String get sessionTodoInProgress => 'In progress';
+
+  @override
+  String get sessionTodoEditItem => 'Edit item';
+
+  @override
+  String get sessionTodoDelete => 'Delete item';
+
+  @override
+  String get sessionTodosEmpty => 'No session has a to-do list yet.';
+
+  @override
+  String get sessionTodosEmptyHint => 'Ask the assistant to plan a multi-step task. Its list appears here live.';
+
+  @override
+  String get sessionTodosActive => 'Active sessions';
+
+  @override
+  String get sessionTodosCompleted => 'Completed';
+
+  @override
+  String sessionTodoNow(String title) {
+    return 'Now: ${title}';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => 'Mark in progress';
+
+  @override
+  String get sessionTodoMarkPending => 'Move back to pending';
 }

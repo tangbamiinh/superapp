@@ -20426,4 +20426,62 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voiceTranscriptRefinementSubtitle => '최근 대화 맥락과 채팅 모델로 인식 오류 수정';
+
+  @override
+  String get sessionTodoTitle => '세션 할 일';
+
+  @override
+  String get sessionTodoSubtitle => '이 대화의 실시간 할 일 목록을 만들고 업데이트합니다.';
+
+  @override
+  String get sessionTodosTitle => '세션 할 일 목록';
+
+  @override
+  String get sessionTodoAllSessions => '모든 세션';
+
+  @override
+  String sessionTodoProgress(int done, int total) {
+    return '${total}개 중 ${done}개 완료';
+  }
+
+  @override
+  String get sessionTodoEmpty => '이 세션에는 아직 할 일 목록이 없습니다.';
+
+  @override
+  String get sessionTodoEmptyHint => '어시스턴트에게 작업 계획을 요청하거나 아래에서 항목을 추가하세요.';
+
+  @override
+  String get sessionTodoAddHint => '항목 추가';
+
+  @override
+  String get sessionTodoInProgress => '진행 중';
+
+  @override
+  String get sessionTodoEditItem => '항목 편집';
+
+  @override
+  String get sessionTodoDelete => '항목 삭제';
+
+  @override
+  String get sessionTodosEmpty => '아직 할 일 목록이 있는 세션이 없습니다.';
+
+  @override
+  String get sessionTodosEmptyHint => '어시스턴트에게 여러 단계 작업을 계획하도록 요청하세요. 목록이 여기에 실시간으로 표시됩니다.';
+
+  @override
+  String get sessionTodosActive => '활성 세션';
+
+  @override
+  String get sessionTodosCompleted => '완료됨';
+
+  @override
+  String sessionTodoNow(String title) {
+    return '지금: ${title}';
+  }
+
+  @override
+  String get sessionTodoMarkInProgress => '진행 중으로 표시';
+
+  @override
+  String get sessionTodoMarkPending => '대기 중으로 되돌리기';
 }

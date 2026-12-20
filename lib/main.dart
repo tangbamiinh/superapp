@@ -69,6 +69,7 @@ import 'core/providers/s3_backup_provider.dart';
 import 'core/providers/backup_reminder_provider.dart';
 import 'core/providers/hotkey_provider.dart';
 import 'core/providers/workspace_provider.dart';
+import 'core/providers/session_todo_provider.dart';
 import 'core/services/workspace/workspace_binding_actions.dart';
 import 'core/providers/environment_provider.dart';
 import 'features/workspace/pages/environment_page.dart';
@@ -1071,6 +1072,11 @@ class MyApp extends StatelessWidget {
         ),
         Provider<ExtensionEntityStore>.value(
           value: databaseLease.extensionEntityStore,
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => SessionTodoProvider(
+            ctx.read<ExtensionEntityStore>(),
+          ),
         ),
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(

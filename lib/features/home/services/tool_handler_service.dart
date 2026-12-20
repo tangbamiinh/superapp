@@ -18,6 +18,7 @@ import '../../../core/providers/mcp_provider.dart';
 import '../../../core/providers/memory_provider.dart';
 import '../../../core/providers/memory_provider_v2.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/providers/session_todo_provider.dart';
 import '../../../core/providers/tts_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/builtin_tools.dart' as native_tools;
@@ -894,6 +895,25 @@ class ToolHandlerService {
               );
               return result.toJsonString();
             },
+            onSessionTodoTool: conversationId == null
+                ? null
+                : (todoArgs) async {
+                    try {
+                      final todos =
+                          contextProvider.read<SessionTodoProvider>();
+                      final result = await todos.applyAssistantList(
+                        conversationId,
+                        todoArgs,
+                      );
+                      return jsonEncode(result);
+                    } catch (error) {
+                      return _toolError(
+                        error: 'session_todo_failed',
+                        message: 'Session to-do update failed: $error',
+                        tool: name,
+                      );
+                    }
+                  },
           );
           if (localResult != null) {
             return localResult;

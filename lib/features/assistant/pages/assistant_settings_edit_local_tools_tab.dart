@@ -180,6 +180,17 @@ class _LocalToolsTab extends StatelessWidget {
               enabled: calculateEnabled,
               onChanged: (value) => toggleTool(LocalToolNames.calculate, value),
             ),
+            _iosDivider(context),
+            _LocalToolRow(
+              icon: Lucide.ListTodo,
+              title: l10n.sessionTodoTitle,
+              subtitle: l10n.sessionTodoSubtitle,
+              enabled: assistant.localToolIds.contains(
+                LocalToolNames.sessionTodo,
+              ),
+              onChanged: (value) =>
+                  toggleTool(LocalToolNames.sessionTodo, value),
+            ),
             if (DeviceLocalTools.screenTimeSupported) ...[
               _iosDivider(context),
               _LocalToolRow(

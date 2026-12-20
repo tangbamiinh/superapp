@@ -36311,6 +36311,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fix recognition errors with the chat model and recent context'**
   String get voiceTranscriptRefinementSubtitle;
+
+  /// Title of the per-chat session to-do list, the sheet header, and the local tool label.
+  ///
+  /// In en, this message translates to:
+  /// **'Session to-do'**
+  String get sessionTodoTitle;
+
+  /// Subtitle of the session_todo local tool row in assistant local tools settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and update a live to-do list for this chat.'**
+  String get sessionTodoSubtitle;
+
+  /// Title of the dashboard page that lists to-do progress for all sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Session to-dos'**
+  String get sessionTodosTitle;
+
+  /// Button in a session to-do panel that opens the all-sessions dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get sessionTodoAllSessions;
+
+  /// Progress text for a to-do list; {done} is the completed item count and {total} is the item count.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String sessionTodoProgress(int done, int total);
+
+  /// Empty-state title inside the session to-do panel.
+  ///
+  /// In en, this message translates to:
+  /// **'No to-do list for this session yet.'**
+  String get sessionTodoEmpty;
+
+  /// Empty-state hint inside the session to-do panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the assistant to plan the work, or add an item below.'**
+  String get sessionTodoEmptyHint;
+
+  /// Placeholder of the text field that adds one item to the session to-do list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get sessionTodoAddHint;
+
+  /// Status label for a to-do item that is currently being worked on.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get sessionTodoInProgress;
+
+  /// Title of the dialog that edits one to-do item title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get sessionTodoEditItem;
+
+  /// Tooltip and semantic label of the button that deletes one to-do item.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete item'**
+  String get sessionTodoDelete;
+
+  /// Empty-state title of the all-sessions to-do dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'No session has a to-do list yet.'**
+  String get sessionTodosEmpty;
+
+  /// Empty-state hint of the all-sessions to-do dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the assistant to plan a multi-step task. Its list appears here live.'**
+  String get sessionTodosEmptyHint;
+
+  /// Section header for sessions whose to-do list still has open items.
+  ///
+  /// In en, this message translates to:
+  /// **'Active sessions'**
+  String get sessionTodosActive;
+
+  /// Section header for sessions whose to-do list is fully done.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get sessionTodosCompleted;
+
+  /// Line on a dashboard session card that names the item in progress; {title} is the item title.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {title}'**
+  String sessionTodoNow(String title);
+
+  /// Tooltip of the button that marks a to-do item as in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark in progress'**
+  String get sessionTodoMarkInProgress;
+
+  /// Tooltip of the button that moves an in-progress to-do item back to pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Move back to pending'**
+  String get sessionTodoMarkPending;
 }
 
 class _AppLocalizationsDelegate
