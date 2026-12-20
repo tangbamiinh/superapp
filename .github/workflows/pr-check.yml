@@ -23,8 +23,9 @@ name: PR Checks
 #     2. CODEOWNERS review for `.github/` (Require review from Code Owners).
 #   Never approve a held fork run that touches `.github/workflows/` without
 #   reading the diff.
-# - The `test` job sends fork PRs to GitHub-hosted `ubuntu-latest` and runs
-#   everything else on the self-hosted ARM64 pool (label `hottest`).
+# - The `meta`, `analyze` and `test` jobs send fork PRs to GitHub-hosted
+#   `ubuntu-latest` and run everything else on the self-hosted ARM64 pool
+#   (label `hottest`).
 # - The self-hosted pool is ephemeral (one fresh EC2 instance per job) and
 #   holds no secrets. See the Terraform stack in the private infra repo.
 
@@ -57,7 +58,7 @@ jobs:
   # beside the test matrix instead of in front of it.
   meta:
     name: Format / L10n / Python gates
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -67,12 +68,21 @@ jobs:
           # required here (and only here).
           fetch-depth: 0
 
-      - name: Setup Flutter
+      - name: Setup Flutter (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
         uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      # The prebuilt ARM64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
+      - name: Use preinstalled Flutter (self-hosted)
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
+          /opt/flutter-3.47.6/bin/flutter --version
 
       - name: Cache pub
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -145,18 +155,27 @@ jobs:
   # so its duration is off the critical path.
   analyze:
     name: Analyze
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
     timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Setup Flutter
+      - name: Setup Flutter (GitHub-hosted)
+        if: runner.environment == 'github-hosted'
         uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+
+      # The prebuilt ARM64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
+      - name: Use preinstalled Flutter (self-hosted)
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -euo pipefail
+          echo "/opt/flutter-3.47.6/bin" >> "$GITHUB_PATH"
+          /opt/flutter-3.47.6/bin/flutter --version
 
       - name: Cache pub
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
