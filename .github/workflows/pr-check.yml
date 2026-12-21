@@ -9,11 +9,11 @@ name: PR Checks
 # logical CPUs, which is 1 on a 2-vCPU runner. Result: ~1h34m of wall clock.
 #
 # After: four independent jobs run in parallel, and the test job is sharded
-# 4 ways over a matrix, so the serial per-file compile is split across 4
-# machines. `--concurrency=$(nproc)` stops wasting the runner's second core.
+# 12 ways over a matrix, so the serial per-file compile is split across 12
+# machines. `--concurrency=$(nproc)` stops wasting runner cores.
 #
 # Branch protection requires each job directly: the format/analyze/markstream
-# jobs plus all eight shard checks. There is no aggregation job.
+# jobs plus all 12 shard checks. There is no aggregation job.
 #
 # Public-repository safety (this repo is public):
 # - Fork pull requests run their OWN copy of this workflow file, so a check
@@ -24,7 +24,7 @@ name: PR Checks
 #   reading the diff.
 # - The `meta`, `analyze`, `markstream` and `test` jobs send fork PRs to
 #   GitHub-hosted `ubuntu-latest` and run everything else on the self-hosted
-#   ARM64 pool (label `hottest`).
+#   x86_64 pool (label `hottest`).
 # - The self-hosted pool is ephemeral (one fresh EC2 instance per job) and
 #   holds no secrets. See the Terraform stack in the private infra repo.
 
@@ -57,7 +57,7 @@ jobs:
   # beside the test matrix instead of in front of it.
   meta:
     name: Format / L10n / Python gates
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "x64", "hottest"]') }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -75,7 +75,7 @@ jobs:
           channel: stable
           cache: true
 
-      # The prebuilt ARM64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
+      # The prebuilt x86_64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
       - name: Use preinstalled Flutter (self-hosted)
         if: runner.environment == 'self-hosted'
         run: |
@@ -150,7 +150,7 @@ jobs:
   # so its duration is off the critical path.
   analyze:
     name: Analyze
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "x64", "hottest"]') }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -164,7 +164,7 @@ jobs:
           channel: stable
           cache: true
 
-      # The prebuilt ARM64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
+      # The prebuilt x86_64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
       - name: Use preinstalled Flutter (self-hosted)
         if: runner.environment == 'self-hosted'
         run: |
@@ -190,7 +190,7 @@ jobs:
   # The bundle the app vendors as a git-free path dependency.
   markstream:
     name: Markstream
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "x64", "hottest"]') }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -204,7 +204,7 @@ jobs:
           channel: stable
           cache: true
 
-      # The prebuilt ARM64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
+      # The prebuilt x86_64 image carries Flutter 3.47.6 at /opt/flutter-3.47.6.
       - name: Use preinstalled Flutter (self-hosted)
         if: runner.environment == 'self-hosted'
         run: |
@@ -249,9 +249,9 @@ jobs:
   test:
     name: Test (shard ${{ matrix.shard }} of 12)
     # Fork PRs -> GitHub-hosted; same-repo PRs, pushes to minh and manual
-    # runs -> self-hosted ARM64 pool. See the safety note at the top of this
+    # runs -> self-hosted x86_64 pool. See the safety note at the top of this
     # file: the approval setting and CODEOWNERS are the real boundary.
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "arm64", "hottest"]') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "x64", "hottest"]') }}
     timeout-minutes: 60
     strategy:
       # Do not cancel the sibling shards when one fails: one run should show
@@ -274,7 +274,7 @@ jobs:
           channel: stable
           cache: true
 
-      # The prebuilt ARM64 image already carries Flutter 3.47.6 at
+      # The prebuilt x86_64 image already carries Flutter 3.47.6 at
       # /opt/flutter-3.47.6. Skip the download and put it on PATH.
       - name: Use preinstalled Flutter (self-hosted)
         if: runner.environment == 'self-hosted'
@@ -309,8 +309,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 2 workers on a hosted runner; up to 4 on the 16 vCPU c9g. Keep the
-          # cap low until memory use is measured on the ARM64 instance.
+          # 2 workers on a hosted runner; up to 4 on the 16 vCPU c8i. Keep the
+          # cap low until memory use is measured on the x86_64 instance.
           jobs=$(( $(nproc) / 4 ))
           if [ "$jobs" -lt 2 ]; then jobs=2; fi
           if [ "$jobs" -gt 4 ]; then jobs=4; fi
