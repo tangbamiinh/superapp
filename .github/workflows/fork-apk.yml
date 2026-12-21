@@ -14,13 +14,12 @@ name: Fork APK
 # Cut a version:   git tag v1.3.9-93 && git push origin v1.3.9-93
 # Manual build:    Actions -> Fork APK -> Run workflow
 
-# Toolchain: the self-hosted runner keeps Flutter 3.47.6 at
-# /home/ghrunner/flutter, JDK 17 at /usr/lib/jvm/java-17-openjdk-amd64, the pub
-# cache at /home/ghrunner/.pub-cache and the Gradle cache at
-# /home/ghrunner/.gradle. Nothing is downloaded per run. Do not add
-# subosito/flutter-action or actions/setup-java here: on this runner they
-# re-download a ~1 GB SDK (5-15 min) and save a Gradle cache for ~5 min on
-# every run, which is what made this job take 16-27 min.
+# Toolchain: the x86_64 AWS runner AMI keeps Flutter 3.47.6 at
+# /opt/flutter-3.47.6, JDK 17 at /usr/lib/jvm/java-17-openjdk-amd64, the
+# Android SDK at /opt/android-sdk, the pub cache at /home/ec2-user/.pub-cache
+# and the Gradle cache at /home/ec2-user/.gradle. Nothing is downloaded per run.
+# Do not add subosito/flutter-action or actions/setup-java here: they
+# re-download a ~1 GB SDK and save a Gradle cache on every run.
 
 on:
   push:
@@ -55,12 +54,12 @@ jobs:
     name: Signed release APK
     # Second gate: refuse to run on a fork or mirror of this repository.
     if: github.repository == 'tangbamiinh/superapp'
-    # Self-hosted runner on LIBKIPOS (48 cores, no billed minutes). Keep pr-check
-    # on GitHub-hosted; never give that runner this job.
-    runs-on: [self-hosted, linux, x64, kelivo-android]
-    # Signed builds run only after an owner approves the deployment in the
-    # `release` environment. The environment also restricts deployments to
-    # branch `minh` and tags `v*`.
+    # Shared x86_64 AWS Spot runner pool. Runners are ephemeral, one fresh
+    # instance per job, with the prewarmed AMI and no persistent host disk.
+    runs-on: [self-hosted, linux, x64, hottest]
+    # The `release` environment restricts deployments to branch `minh` and
+    # tags `v*` and supplies the signing secrets. The approval rule was removed
+    # after the secrets moved into the environment.
     environment:
       name: release
       url: ${{ github.server_url }}/${{ github.repository }}/releases
@@ -68,9 +67,9 @@ jobs:
     env:
       ANDROID_SDK_ROOT: /opt/android-sdk
       ANDROID_HOME: /opt/android-sdk
-      FLUTTER_ROOT: /home/ghrunner/flutter
-      PUB_CACHE: /home/ghrunner/.pub-cache
-      GRADLE_USER_HOME: /home/ghrunner/.gradle
+      FLUTTER_ROOT: /opt/flutter-3.47.6
+      PUB_CACHE: /home/ec2-user/.pub-cache
+      GRADLE_USER_HOME: /home/ec2-user/.gradle
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
 
     steps:
@@ -78,14 +77,14 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          # Keep build/ and .dart_tool between runs on the self-hosted runner.
-          # The default `git clean -ffdx` wipes them, which forces a full cold
-          # Gradle plus Dart AOT build every time (~16 min instead of ~6 min).
+          # Keep the prewarmed build/ and .dart_tool from the runner AMI.
+          # The default `git clean -ffdx` wipes them and forces a cold Flutter
+          # AOT plus Gradle build.
           clean: false
 
       # GitHub-hosted only: the image ships ~14 GB free and a release build with
       # NDK 28 fills it, killing the runner with "No space left on device".
-      # The self-hosted user ghrunner has no passwordless sudo.
+      # The self-hosted runner user has no passwordless sudo.
       - name: Free disk space
         if: runner.environment == 'github-hosted'
         run: |
@@ -254,9 +253,6 @@ jobs:
           path: build/app/outputs/flutter-apk/SuperApp_android_*.apk
           retention-days: 30
 
-      # Self-hosted only: keep an eye on the box root filesystem (~88% full).
-      # Do NOT run `flutter clean` or `rm -rf build` here: those caches are what
-      # make the next build fast. Stale APKs are cleared before the build.
       - name: Report disk usage
-        if: always() && runner.environment == 'self-hosted'
+        if: always()
         run: df -h /

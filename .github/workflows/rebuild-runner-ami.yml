@@ -6,6 +6,7 @@ on:
     paths:
       - 'pubspec.lock'
       - '**/pubspec.lock'
+      - '.github/scripts/rebuild_runner_ami.py'
   workflow_dispatch:
 
 permissions:
