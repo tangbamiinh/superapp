@@ -19,18 +19,18 @@ void main() {
     });
 
     test(
-      'first message timing is the default and the alternative persists',
+      'first reply timing is the default and the alternative persists',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
         final settings = SettingsProvider(harness.preferences);
         await settings.loaded;
-        expect(settings.titleOnFirstMessage, isTrue);
+        expect(settings.titleOnFirstMessage, isFalse);
 
-        await settings.setTitleOnFirstMessage(false);
+        await settings.setTitleOnFirstMessage(true);
         final restored = SettingsProvider(harness.preferences);
         await restored.loaded;
-        expect(restored.titleOnFirstMessage, isFalse);
-        expect(restored.copyWith().titleOnFirstMessage, isFalse);
+        expect(restored.titleOnFirstMessage, isTrue);
+        expect(restored.copyWith().titleOnFirstMessage, isTrue);
       },
     );
 

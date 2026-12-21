@@ -389,7 +389,7 @@ class DefaultModelPage extends StatelessWidget {
                               await settings.resetTitlePrompt();
                               await settings
                                   .resetTitleGenerationThinkingEnabled();
-                              await settings.setTitleOnFirstMessage(true);
+                              await settings.setTitleOnFirstMessage(false);
                               controller.text = settings.titlePrompt;
                             },
                             child: Text(l10n.defaultModelPageResetDefault),

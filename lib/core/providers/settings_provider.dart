@@ -972,7 +972,7 @@ class SettingsProvider extends ChangeNotifier {
     _titleGenerationEnabled = prefs.getBool(_titleGenerationEnabledKey) ?? true;
     _transcriptRefinementEnabled =
         prefs.getBool(_transcriptRefinementEnabledKey) ?? true;
-    _titleOnFirstMessage = prefs.getBool(_titleOnFirstMessageKey) ?? true;
+    _titleOnFirstMessage = prefs.getBool(_titleOnFirstMessageKey) ?? false;
     // load title prompt
     final tp = prefs.getString(_titlePromptKey);
     _titlePrompt = (tp == null || tp.trim().isEmpty) ? defaultTitlePrompt : tp;
@@ -4595,7 +4595,7 @@ class SettingsProvider extends ChangeNotifier {
 
   bool get isTitleGenerationEnabled => _titleGenerationEnabled;
 
-  bool _titleOnFirstMessage = true;
+  bool _titleOnFirstMessage = false;
   bool get titleOnFirstMessage => _titleOnFirstMessage;
 
   Future<void> setTitleOnFirstMessage(bool value) async {

@@ -112,12 +112,12 @@ void main() {
         await tester.tap(find.byTooltip('Settings').first);
         await tester.pumpAndSettle();
         expect(find.text('When to generate titles'), findsOneWidget);
-        await tester.tap(find.text('After first reply'));
-        await tester.pumpAndSettle();
-        expect(settings.titleOnFirstMessage, isFalse);
-        await tester.tap(find.text('Reset to default'));
+        await tester.tap(find.text('After first message'));
         await tester.pumpAndSettle();
         expect(settings.titleOnFirstMessage, isTrue);
+        await tester.tap(find.text('Reset to default'));
+        await tester.pumpAndSettle();
+        expect(settings.titleOnFirstMessage, isFalse);
       },
     );
   }

@@ -425,7 +425,7 @@ class DesktopDefaultModelPane extends StatelessWidget {
                             onTap: () async {
                               await sp.resetTitlePrompt();
                               await sp.resetTitleGenerationThinkingEnabled();
-                              await sp.setTitleOnFirstMessage(true);
+                              await sp.setTitleOnFirstMessage(false);
                               ctrl.text = sp.titlePrompt;
                             },
                           ),
