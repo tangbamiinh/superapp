@@ -32,6 +32,7 @@ test -s /home/ec2-user/.cache/hottest/kernel/*.dill
 cd /opt/actions-runner/_work/superapp
 rm -rf superapp
 '
+sync
 echo BUILD_READY
 """
 
@@ -136,9 +137,6 @@ def main():
         if not ready:
             print(console[-4000:], flush=True)
             raise RuntimeError("builder did not reach BUILD_READY")
-
-        ec2.stop_instances(InstanceIds=[instance_id])
-        ec2.get_waiter("instance_stopped").wait(InstanceIds=[instance_id])
 
         stamp = time.strftime("%Y%m%d%H%M%S", time.gmtime())
         image_name = f"superapp-ci-runner-arm64-{stamp}"
