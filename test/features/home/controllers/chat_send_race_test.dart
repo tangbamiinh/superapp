@@ -1031,7 +1031,9 @@ void main() {
       await tester.runAsync(() async {
         await settings.setTitleModel('SiliconFlow', 'title-model');
         await settings.setTitlePrompt('{content}');
-        if (mode == 'first reply') await settings.setTitleOnFirstMessage(false);
+        if (mode == 'first message') {
+          await settings.setTitleOnFirstMessage(true);
+        }
         await settings.disableSuggestionGeneration();
         final convo = await service.createConversation(title: 'New Chat');
         await controller.chatController.setCurrentConversationAndLoad(convo);
