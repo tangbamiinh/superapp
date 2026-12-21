@@ -10,6 +10,7 @@ name: Fork APK
 # version tag and `workflow_dispatch` (= write access) reach it, and the job
 # checks the repository name as a second gate.
 #
+# Auto build:      push app changes to minh (build = 1000 + workflow run number)
 # Cut a version:   git tag v1.3.9-93 && git push origin v1.3.9-93
 # Manual build:    Actions -> Fork APK -> Run workflow
 
@@ -23,7 +24,15 @@ name: Fork APK
 
 on:
   push:
+    branches: [minh]
     tags: ['v*']
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'assets/**'
+      - 'dependencies/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
   workflow_dispatch:
     inputs:
       build_number:
@@ -212,7 +221,7 @@ jobs:
           unzip -l "$out" | grep -c 'lib/arm64-v8a/' | sed 's/^/  arm64 entries: /'
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/') || inputs.publish_release
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && github.ref == 'refs/heads/minh') || inputs.publish_release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('apk-v{0}-{1}', steps.version.outputs.name, steps.version.outputs.build) }}
