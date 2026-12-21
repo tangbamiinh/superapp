@@ -27,7 +27,9 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
+        // Flutter injects the build number into Dart defines. Keep that value
+        // stable for the build cache and override only the Android versionCode.
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: flutter.versionCode
         versionName = flutter.versionName
         // Flutter controls APK ABI filtering, including --split-per-abi.
         externalNativeBuild {
