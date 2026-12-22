@@ -2125,13 +2125,21 @@ class _HomePageState extends State<HomePage>
       onContextOperations: _showContextOperations,
       backgroundImageActive: _assistantBackgroundActive(context),
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SubagentRunsBar(conversationId: _controller.currentConversation?.id),
-        inputBar,
-      ],
+    // ChatInputSection requires a host with a bounded height. Forward the
+    // incoming height bound through the Column so the bar above it does not
+    // relax it.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SubagentRunsBar(conversationId: _controller.currentConversation?.id),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+            child: inputBar,
+          ),
+        ],
+      ),
     );
   }
 
