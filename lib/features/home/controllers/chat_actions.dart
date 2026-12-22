@@ -3221,6 +3221,8 @@ class ChatActions {
         _scheduleStreamingCheckpoint(state);
       case Usage():
         _scheduleStreamingCheckpoint(state);
+      case RouterCost():
+        break;
       case ProviderArtifact():
         await _persistProviderArtifact(state, chunk);
       case Finish():

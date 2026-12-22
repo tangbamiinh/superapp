@@ -233,6 +233,13 @@ Map<String, dynamic> _chunkSnapshot(StreamChunk chunk) {
       'cachedTokens': usage.cachedTokens,
       'totalTokens': usage.totalTokens,
     },
+    RouterCost(:final costMicros, :final currency, :final replayId) =>
+      <String, dynamic>{
+        'type': 'router_cost',
+        'costMicros': costMicros,
+        'currency': currency,
+        if (replayId != null) 'replayId': replayId,
+      },
     Finish(:final finishReason) => <String, dynamic>{
       'type': 'finish',
       if (finishReason != null) 'finishReason': finishReason,

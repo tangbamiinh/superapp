@@ -272,4 +272,56 @@ void main() {
       UsagePurpose.title,
     ]);
   });
+
+  test('router cost replaces the static price', () {
+    final m = meter(
+      price: const UsagePrice(
+        input: 100,
+        output: 500,
+        cacheRead: 10,
+        cacheWrite: 100,
+        currency: 'USD',
+      ),
+    );
+    m.dispatched();
+    m.add(const TextDelta(id: 't', text: 'hello'));
+    m.add(
+      const Usage(
+        TokenUsage(promptTokens: 1000, completionTokens: 100),
+        startsRequest: true,
+      ),
+    );
+    m.add(
+      const RouterCost(costMicros: 1234, currency: 'USD', replayId: 'abc12345'),
+    );
+    m.finish(UsageStatus.ok);
+
+    final event = events.single;
+    expect(event.costMicros, 1234);
+    expect(event.currency, 'USD');
+    // The static price would have billed 150000 micros.
+    expect(event.usage.promptTokens, 1000);
+  });
+
+  test('each round uses the router cost it reported', () {
+    final m = meter();
+    m.dispatched();
+    m.add(const TextDelta(id: 't', text: 'a'));
+    m.add(const Usage(TokenUsage(promptTokens: 100, completionTokens: 10)));
+    m.add(const RouterCost(costMicros: 50, currency: 'USD'));
+    m.add(const AssistantRoundEnd());
+    m.add(const ToolCallResult(id: 'call', output: 'ok'));
+    m.add(const TextDelta(id: 't2', text: 'b'));
+    m.add(
+      const Usage(
+        TokenUsage(promptTokens: 200, completionTokens: 20),
+        startsRequest: true,
+      ),
+    );
+    m.add(const RouterCost(costMicros: 900, currency: 'USD'));
+    m.finish(UsageStatus.ok);
+
+    expect(events.map((e) => e.costMicros), [50, 900]);
+    expect(events.map((e) => e.currency), ['USD', 'USD']);
+  });
 }

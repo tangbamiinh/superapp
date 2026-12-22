@@ -256,6 +256,27 @@ final class Usage extends StreamChunk {
   final bool startsRequest;
 }
 
+/// Cost of one upstream request reported by the routing gateway that served it.
+///
+/// The amount is already settled by the router, so it is used as-is instead of
+/// the provider list price. [replayId] identifies the router request record.
+final class RouterCost extends StreamChunk {
+  const RouterCost({
+    required this.costMicros,
+    required this.currency,
+    this.replayId,
+  });
+
+  /// Cost in millionths of [currency], the unit of the usage ledger.
+  final int costMicros;
+
+  /// ISO currency code in capitals, for example USD.
+  final String currency;
+
+  /// Router replay id of the request this cost belongs to.
+  final String? replayId;
+}
+
 final class Finish extends StreamChunk {
   const Finish({this.finishReason, this.responseId, this.model});
 

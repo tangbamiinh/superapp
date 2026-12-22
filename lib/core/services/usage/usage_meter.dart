@@ -80,6 +80,9 @@ final class UsageMeter {
         _usage = startsRequest || _usage == null ? usage : _usage!.merge(usage);
         _usageEstimated =
             (startsRequest ? false : _usageEstimated) || estimated;
+      case RouterCost(:final costMicros, :final currency):
+        _round.routerCostMicros = costMicros;
+        _round.routerCurrency = currency;
       case AssistantRoundEnd():
         _roundEnded = true;
         // Tools can wait on approval past midnight; the request is dated now.
@@ -179,10 +182,15 @@ final class UsageMeter {
       cacheWriteTokens: reportedUsage?.cacheWriteTokens ?? 0,
       reasoningTokens: reportedUsage?.reasoningTokens ?? 0,
     );
-    if (!_priceResolved) {
+    final routerCostMicros = round.routerCostMicros;
+    if (routerCostMicros == null && !_priceResolved) {
       _priceResolved = true;
       _price = price();
     }
+    final costMicros = routerCostMicros ?? _price?.micros(usage).round();
+    final currency = routerCostMicros != null
+        ? (round.routerCurrency ?? 'USD')
+        : _price?.currency;
     final first = round.firstAt;
     final end = round.lastAt ?? _clock.elapsedMicroseconds;
     final purpose = _written > 0 && attribution.purpose == UsagePurpose.chat
@@ -203,8 +211,8 @@ final class UsageMeter {
         status: status,
         durationMs: (end - round.startAt) ~/ 1000,
         ttftMs: first == null ? null : (first - round.startAt) ~/ 1000,
-        costMicros: _price?.micros(usage).round(),
-        currency: _price?.currency,
+        costMicros: costMicros,
+        currency: currency,
       ),
     );
   }
@@ -218,5 +226,10 @@ class _Round {
   int? lastAt;
   bool dispatched = false;
   DateTime? endedAt;
+
+  /// Cost reported by the router for this request, when it reported one.
+  int? routerCostMicros;
+  String? routerCurrency;
+
   final TokenTextSize output = TokenTextSize();
 }
