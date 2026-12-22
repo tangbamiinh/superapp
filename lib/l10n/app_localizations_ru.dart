@@ -18029,6 +18029,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statsPagePurposeMedia => 'Создание';
 
   @override
+  String get statsPagePurposeSubagent => 'Субагенты';
+
+  @override
   String get statsPageModelTitle => 'Модели';
 
   @override

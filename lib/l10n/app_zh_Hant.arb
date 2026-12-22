@@ -5113,6 +5113,7 @@
   "statsPagePurposeCompression": "上下文壓縮",
   "statsPagePurposeScheduled": "定時任務",
   "statsPagePurposeMedia": "創作",
+  "statsPagePurposeSubagent": "子代理",
   "statsPageModelTitle": "模型",
   "statsPageRequestsColumn": "請求",
   "statsPageInputColumn": "輸入",

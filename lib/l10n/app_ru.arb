@@ -5113,6 +5113,7 @@
   "statsPagePurposeCompression": "Сжатие контекста",
   "statsPagePurposeScheduled": "Запланированные задачи",
   "statsPagePurposeMedia": "Создание",
+  "statsPagePurposeSubagent": "Субагенты",
   "statsPageModelTitle": "Модели",
   "statsPageRequestsColumn": "Запросы",
   "statsPageInputColumn": "Ввод",

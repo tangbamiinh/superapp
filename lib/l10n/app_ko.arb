@@ -5113,6 +5113,7 @@
   "statsPagePurposeCompression": "컨텍스트 압축",
   "statsPagePurposeScheduled": "예약 작업",
   "statsPagePurposeMedia": "창작",
+  "statsPagePurposeSubagent": "서브에이전트",
   "statsPageModelTitle": "모델",
   "statsPageRequestsColumn": "요청",
   "statsPageInputColumn": "입력",

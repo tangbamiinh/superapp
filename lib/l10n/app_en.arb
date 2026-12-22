@@ -9799,6 +9799,10 @@
     "description": "Request purpose on the statistics page: scheduled tasks."
   },
   "statsPagePurposeMedia": "Creation",
+  "statsPagePurposeSubagent": "Subagents",
+  "@statsPagePurposeSubagent": {
+    "description": "Request purpose on the statistics page: helper subagent runs started from a chat (text under a subagent tool call)."
+  },
   "@statsPagePurposeMedia": {
     "description": "Request purpose on the statistics page: text requests made by the media creation workspace, such as prompt enhancement."
   },

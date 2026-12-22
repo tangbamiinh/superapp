@@ -17818,6 +17818,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsPagePurposeMedia => 'Oluşturma';
 
   @override
+  String get statsPagePurposeSubagent => 'Alt ajanlar';
+
+  @override
   String get statsPageModelTitle => 'Modeller';
 
   @override

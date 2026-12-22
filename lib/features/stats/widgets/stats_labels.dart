@@ -41,6 +41,7 @@ class StatsLabels {
     UsagePurpose.compression => l10n.statsPagePurposeCompression,
     UsagePurpose.scheduled => l10n.statsPagePurposeScheduled,
     UsagePurpose.media => l10n.statsPagePurposeMedia,
+    UsagePurpose.subagent => l10n.statsPagePurposeSubagent,
     UsagePurpose.other => l10n.statsPageOther,
   };
 
