@@ -38,6 +38,7 @@ import 'chat_completions_api.dart';
 import 'chat_completions_decoder.dart';
 import 'openai_request_shaping.dart';
 import 'reasoning_details_replay.dart';
+import 'router_cost.dart';
 import 'responses_api.dart';
 import 'responses_decoder.dart';
 import 'responses_history.dart';
@@ -303,6 +304,12 @@ Stream<StreamChunk> sendOpenAIStream(
     final errorBody = await response.stream.bytesToString();
     throw ProviderHttpException(response, errorBody);
   }
+  // A routing gateway reports the settled request cost. Non-streaming responses
+  // carry it in a header; streaming responses only carry a replay id and are
+  // looked up after the stream ends.
+  final routerReplayId = response.headers['x-vsr-replay-id'];
+  final routerCostHeader = response.headers['x-vsr-cost'];
+  final routerCurrencyHeader = response.headers['x-vsr-cost-currency'];
 
   // Only estimate missing provider usage. The wire projection excludes image
   // bytes, and a large request is counted off the UI isolate.
@@ -321,6 +328,14 @@ Stream<StreamChunk> sendOpenAIStream(
       rethrow;
     } on FormatException catch (error) {
       throw HttpException('Invalid JSON: $error');
+    }
+    final routerCost = parseRouterCostHeader(routerCostHeader);
+    if (routerCost != null) {
+      yield RouterCost(
+        costMicros: routerCost,
+        currency: routerCurrency(routerCurrencyHeader),
+        replayId: routerReplayId,
+      );
     }
     try {
       // Responses API non-stream
@@ -601,6 +616,21 @@ Stream<StreamChunk> sendOpenAIStream(
     usage = chatDecoder.usage ?? usage;
     if (usage != null) totalTokens = usage.totalTokens;
     approxCompletionBytes = chatDecoder.completionSize.bytes;
+    final routerCost = await routerCostFor(
+      client,
+      config,
+      modelId,
+      replayId: routerReplayId,
+      headerCost: routerCostHeader,
+      headerCurrency: routerCurrencyHeader,
+    );
+    if (routerCost != null) {
+      yield RouterCost(
+        costMicros: routerCost.costMicros,
+        currency: routerCost.currency,
+        replayId: routerReplayId,
+      );
+    }
   } else {
     await for (final event in parseSseEventStrings(sse)) {
       final data = event.data;

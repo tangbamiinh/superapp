@@ -35,6 +35,7 @@ import 'chat_completions_decoder.dart';
 import 'openai_tool_transcript.dart';
 import 'reasoning_details_replay.dart';
 import 'openai_request_shaping.dart';
+import 'router_cost.dart';
 
 Map<String, dynamic> copyChatCompletionMessage(Map<String, dynamic> m) {
   final role = (m['role'] ?? 'user').toString();
@@ -1009,6 +1010,22 @@ Stream<StreamChunk> runOpenAIChatCompletionsToolFollowUps({
           roundDecoder,
         ),
       );
+      final roundReplayId = resp2.headers['x-vsr-replay-id'];
+      final roundCost = await routerCostFor(
+        client,
+        config,
+        modelId,
+        replayId: roundReplayId,
+        headerCost: resp2.headers['x-vsr-cost'],
+        headerCurrency: resp2.headers['x-vsr-cost-currency'],
+      );
+      if (roundCost != null) {
+        yield RouterCost(
+          costMicros: roundCost.costMicros,
+          currency: roundCost.currency,
+          replayId: roundReplayId,
+        );
+      }
       usage = roundDecoder.usage ?? usage;
       completionBytes = roundDecoder.completionSize.bytes;
       lastRound = roundDecoder;

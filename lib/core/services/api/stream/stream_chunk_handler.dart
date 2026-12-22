@@ -386,6 +386,9 @@ class StreamChunkHandler {
       case Usage(:final usage, :final startsRequest):
         if (startsRequest) startRequest();
         this.usage = (this.usage ?? const TokenUsage()).merge(usage);
+      case RouterCost():
+        // Accounting only; the ledger meter reads the cost itself.
+        break;
       case final RetryPending pending:
         onRetry?.call(pending);
       case RetryAttemptStart():
