@@ -620,5 +620,8 @@ const _remoteOAuthConfig = <String, Object?>{
 class _StdioRuntime extends FakeWorkspaceRuntime
     implements WorkspaceStdioRuntime {
   @override
+  bool get supportsRtkRewrite => false;
+
+  @override
   Future<void> writeStdin(String runId, Uint8List data) async {}
 }

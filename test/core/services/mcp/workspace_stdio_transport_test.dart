@@ -12,6 +12,9 @@ import '../../../support/fake_workspace_runtime.dart';
 
 class StdioTestRuntime extends FakeWorkspaceRuntime
     implements WorkspaceStdioRuntime {
+  @override
+  bool get supportsRtkRewrite => false;
+
   final events = StreamController<CommandEvent>();
   final writes = <String>[];
   bool started = true;
@@ -278,6 +281,9 @@ void main() {
 class _ProcessRuntime extends FakeWorkspaceRuntime
     implements WorkspaceStdioRuntime {
   Process? process;
+  @override
+  bool get supportsRtkRewrite => false;
+
   @override
   Stream<CommandEvent> run(CommandRequest request) async* {
     final child = await Process.start('/bin/sh', [
