@@ -17,11 +17,8 @@ class _RewriteRuntime extends WorkspaceRuntime {
   int? failAfter;
 
   @override
-  Future<RuntimeStatus> status() async => const RuntimeStatus(
-    ready: true,
-    engine: 'proot',
-    sandboxed: true,
-  );
+  Future<RuntimeStatus> status() async =>
+      const RuntimeStatus(ready: true, engine: 'proot', sandboxed: true);
 
   @override
   Stream<CommandEvent> run(CommandRequest request) async* {
@@ -87,10 +84,7 @@ void main() {
   });
 
   test('keeps the command when RTK has no filter or denies it', () async {
-    final runtime = _RewriteRuntime({
-      'rm -rf /': (2, ''),
-      'echo hi': (1, ''),
-    });
+    final runtime = _RewriteRuntime({'rm -rf /': (2, ''), 'echo hi': (1, '')});
     final env = {'PATH': '/usr/local/bin:/usr/bin'};
 
     for (final command in ['rm -rf /', 'echo hi']) {
@@ -187,8 +181,10 @@ void main() {
         command: 'git status',
         cwd: 'C:/work',
         env: const {},
-        shell: const DesktopShell('C:\\Windows\\System32\\cmd.exe',
-            DesktopShellKind.cmd),
+        shell: const DesktopShell(
+          'C:\\Windows\\System32\\cmd.exe',
+          DesktopShellKind.cmd,
+        ),
       ),
       'git status',
     );

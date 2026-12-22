@@ -19,8 +19,7 @@ const String kRtkCommandVariable = 'RTK_REWRITE_COMMAND';
 String? rtkRewriteCommandLine(DesktopShell? shell) {
   return switch (shell?.kind) {
     DesktopShellKind.cmd => null,
-    DesktopShellKind.powerShell =>
-      'rtk rewrite -- "\$env:RTK_REWRITE_COMMAND"',
+    DesktopShellKind.powerShell => 'rtk rewrite -- "\$env:RTK_REWRITE_COMMAND"',
     _ => 'rtk rewrite -- "\$RTK_REWRITE_COMMAND"',
   };
 }

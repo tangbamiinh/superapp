@@ -25,9 +25,6 @@ class IosIshRuntime implements WorkspaceStdioRuntime {
   bool get supportsRtkRewrite => false;
 
   @override
-  bool get supportsRtkRewrite => false;
-
-  @override
   Future<RuntimeStatus> status() async {
     final probe = await channel.probe();
     if (!probe.supported) {

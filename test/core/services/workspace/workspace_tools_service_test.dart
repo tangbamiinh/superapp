@@ -1316,9 +1316,7 @@ void main() {
       'shell runs the RTK rewrite after approval and reports the executed command',
       () async {
         final approval = _RecordingApproval();
-        final runtime = _RtkRuntime({
-          'git status': (3, 'rtk git status'),
-        });
+        final runtime = _RtkRuntime({'git status': (3, 'rtk git status')});
         final tools = service(runtime: runtime);
         final raw = await tools.handle(
           ctx(sandboxed: true, fullAccess: false, shellNeedsApproval: true),
@@ -1362,28 +1360,28 @@ void main() {
       expect(runtime.requests, isEmpty);
     });
 
-    test('shell rewrites sandboxed commands without approval in full access', () async {
-      final runtime = _RtkRuntime({'pytest -q': (0, 'rtk pytest -q')});
-      final tools = service(runtime: runtime);
-      final raw = await tools.handle(
-        ctx(sandboxed: true, fullAccess: true),
-        'shell',
-        {'command': 'pytest -q'},
-        toolCallId: 'rtk-full',
-      );
-      expect(metaOf(raw).command, 'rtk pytest -q');
-      expect(runtime.requests.single.command, 'rtk pytest -q');
-    });
+    test(
+      'shell rewrites sandboxed commands without approval in full access',
+      () async {
+        final runtime = _RtkRuntime({'pytest -q': (0, 'rtk pytest -q')});
+        final tools = service(runtime: runtime);
+        final raw = await tools.handle(
+          ctx(sandboxed: true, fullAccess: true),
+          'shell',
+          {'command': 'pytest -q'},
+          toolCallId: 'rtk-full',
+        );
+        expect(metaOf(raw).command, 'rtk pytest -q');
+        expect(runtime.requests.single.command, 'rtk pytest -q');
+      },
+    );
 
     test('shell skips the RTK rewrite for runtimes without RTK', () async {
       final runtime = _SandboxedRuntime();
       final tools = service(runtime: runtime);
-      await tools.handle(
-        ctx(sandboxed: true, fullAccess: true),
-        'shell',
-        {'command': 'git status'},
-        toolCallId: 'rtk-off',
-      );
+      await tools.handle(ctx(sandboxed: true, fullAccess: true), 'shell', {
+        'command': 'git status',
+      }, toolCallId: 'rtk-off');
       expect(runtime.requests.single.command, 'git status');
     });
 
