@@ -161,9 +161,9 @@ void main() {
     );
 
     final result = jsonDecode(raw!) as Map<String, dynamic>;
-    expect(result['command'], 'rtk ls -l /sdcard/Download');
+    expect(result['command'], '/data/local/tmp/rtk ls -l /sdcard/Download');
     expect(result['stdout'], 'rewritten-output');
-    expect(commands.last, 'rtk ls -l /sdcard/Download');
+    expect(commands.last, '/data/local/tmp/rtk ls -l /sdcard/Download');
   });
 
   test('device_shell keeps the command when rtk has no filter', () async {

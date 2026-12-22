@@ -44,7 +44,7 @@ void main() {
     await rewriter.prepare();
     final rewritten = await rewriter.rewrite('git status');
 
-    expect(rewritten, 'rtk git status');
+    expect(rewritten, '$kDeviceRtkBinary git status');
     final line = commands.last;
     expect(line, startsWith('$kDeviceRtkBinary rewrite -- '));
     final match = RegExp(
@@ -74,6 +74,49 @@ void main() {
     expect(utf8.decode(base64Decode(match.group(1)!)), original);
   });
 
+  test('rewrite gives every rtk in a chain the absolute path', () async {
+    final rewriter = DeviceRtkRewriter(
+      arch: 'arm64',
+      exec: fake((command) async {
+        if (command.contains('rtk rewrite -- ')) {
+          return _result(
+            exitCode: 3,
+            stdout:
+                'cd /sdcard && rtk ls -l Download | head -3; rtk git status',
+          );
+        }
+        return _result();
+      }),
+    );
+    await rewriter.prepare();
+
+    expect(
+      await rewriter.rewrite(
+        'cd /sdcard && ls -l Download | head -3; git status',
+      ),
+      'cd /sdcard && $kDeviceRtkBinary ls -l Download | head -3; '
+      '$kDeviceRtkBinary git status',
+    );
+  });
+
+  test('rewrite keeps plain words that contain rtk', () async {
+    final rewriter = DeviceRtkRewriter(
+      arch: 'arm64',
+      exec: fake((command) async {
+        if (command.contains('rtk rewrite -- ')) {
+          return _result(exitCode: 3, stdout: 'grep rtk /sdcard/notes.txt');
+        }
+        return _result();
+      }),
+    );
+    await rewriter.prepare();
+
+    expect(
+      await rewriter.rewrite('grep -n rtk /sdcard/notes.txt'),
+      'grep rtk /sdcard/notes.txt',
+    );
+  });
+
   test('rewrite accepts exit 0 as a rewrite too', () async {
     final rewriter = DeviceRtkRewriter(
       arch: 'arm64',
@@ -85,7 +128,10 @@ void main() {
       }),
     );
     await rewriter.prepare();
-    expect(await rewriter.rewrite('git status'), 'rtk git status');
+    expect(
+      await rewriter.rewrite('git status'),
+      '$kDeviceRtkBinary git status',
+    );
   });
 
   test('rewrite returns the command for exit 1, 2 and 127', () async {
