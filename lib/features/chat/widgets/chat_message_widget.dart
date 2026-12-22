@@ -623,6 +623,7 @@ IconData? _localToolIconFor(String name, Map<String, dynamic> args) {
     LocalToolNames.remindersCreate => Lucide.ListPlus,
     LocalToolNames.remindersComplete => Lucide.CheckCircle,
     LocalToolNames.sessionTodo => Lucide.ListTodo,
+    LocalToolNames.subagent => Lucide.Bot,
     _ => null,
   };
 }
@@ -667,6 +668,7 @@ String? _localToolTitleFor(
     LocalToolNames.remindersComplete =>
       l10n.assistantEditLocalToolRemindersCompleteTitle,
     LocalToolNames.sessionTodo => l10n.sessionTodoTitle,
+    LocalToolNames.subagent => _subagentToolTitleFor(l10n, args),
     _ => null,
   };
 }
@@ -748,6 +750,22 @@ String _askUserToolTitleFor(AppLocalizations l10n, Map<String, dynamic> args) {
     return l10n.askUserCardQuestionCount(questions.length);
   }
   return l10n.assistantEditLocalToolAskUserTitle;
+}
+
+String _subagentToolTitleFor(
+  AppLocalizations l10n,
+  Map<String, dynamic> args, {
+  int maxChars = 60,
+}) {
+  final raw = (args['objective'] ?? '')
+      .toString()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (raw.isEmpty) return l10n.subagentTitle;
+  final head = raw.length <= maxChars
+      ? raw
+      : '${raw.substring(0, maxChars).trimRight()}…';
+  return '${l10n.subagentTitle}: ${UnicodeSanitizer.sanitize(head)}';
 }
 
 String _toolTitleFor(
@@ -7322,6 +7340,9 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.part.toolName == LocalToolNames.subagent) {
+      return _SubagentToolCard(part: widget.part);
+    }
     final workspacePart = _workspacePartFromUi(widget.part);
     if (!shouldUseWorkspaceToolUi(workspacePart)) return _buildStep(context);
     return WorkspaceStepBuilder(
@@ -7704,6 +7725,9 @@ class _ToolCallItemState extends State<_ToolCallItem> {
     if (widget.part.toolName == LocalToolNames.askUser) {
       return _AskUserToolCard(part: widget.part);
     }
+    if (widget.part.toolName == LocalToolNames.subagent) {
+      return _SubagentToolCard(part: widget.part);
+    }
 
     final tone = workspace?.toneColor(context) ?? fg.strong;
 
@@ -7903,6 +7927,138 @@ class _ToolCallItemState extends State<_ToolCallItem> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SubagentToolCard extends StatefulWidget {
+  const _SubagentToolCard({required this.part});
+
+  final ToolUIPart part;
+
+  @override
+  State<_SubagentToolCard> createState() => _SubagentToolCardState();
+}
+
+class _SubagentToolCardState extends State<_SubagentToolCard> {
+  bool _expanded = false;
+
+  Map<String, dynamic>? _result() {
+    final content = widget.part.content?.trim() ?? '';
+    if (content.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(content);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = chatSurfaceForegroundPalette(context);
+    final l10n = AppLocalizations.of(context)!;
+    final result = _result();
+    final status = (result?['status'] ?? '').toString();
+    final text = (result?['text'] ?? '').toString().trim();
+    final error = (result?['error'] ?? '').toString().trim();
+    final fallback = (widget.part.content ?? '').trim();
+    final body = text.isNotEmpty
+        ? text
+        : error.isNotEmpty
+        ? error
+        : fallback;
+    final title = _subagentToolTitleFor(l10n, widget.part.arguments);
+    return buildSharedChatSurface(
+      context,
+      target: ChatBubbleStyleTarget.thinkingToolCard,
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      defaultColor: cs.primaryContainer.withValues(alpha: isDark ? 0.25 : 0.30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IosCardPress(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(10),
+            baseColor: Colors.transparent,
+            pressedScale: 1,
+            padding: EdgeInsets.zero,
+            child: Row(
+              children: [
+                if (widget.part.loading)
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: LoadingIndicator(
+                      height: 12,
+                      dotSize: 3,
+                      spacing: 2,
+                      color: fg.accent,
+                    ),
+                  )
+                else
+                  Icon(Lucide.Bot, size: 18, color: fg.strong),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFontWeights.emphasis,
+                      color: fg.strong,
+                    ),
+                  ),
+                ),
+                if (!widget.part.loading && status.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    status,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: AppFontWeights.emphasis,
+                      color: fg.muted,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 6),
+                Icon(
+                  _expanded ? Lucide.ChevronUp : Lucide.ChevronDown,
+                  size: 16,
+                  color: fg.muted,
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topLeft,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: body.isEmpty
+                        ? Text(
+                            l10n.chatMessageWidgetNoResultYet,
+                            style: TextStyle(fontSize: 12, color: fg.muted),
+                          )
+                        : SelectableText(
+                            body,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: fg.body,
+                            ),
+                          ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

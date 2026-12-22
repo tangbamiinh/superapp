@@ -27727,5 +27727,13 @@
   "sessionTodoMarkPending": "Move back to pending",
   "@sessionTodoMarkPending": {
     "description": "Tooltip of the button that moves an in-progress to-do item back to pending."
+  },
+  "subagentTitle": "Subagent",
+  "@subagentTitle": {
+    "description": "Title of the subagent local tool row, its settings label, and the subagent chat card."
+  },
+  "subagentSubtitle": "Delegate a read-only research task to a helper agent in a clean context.",
+  "@subagentSubtitle": {
+    "description": "Subtitle of the subagent local tool row in assistant local tools settings."
   }
 }

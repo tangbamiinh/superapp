@@ -45,6 +45,7 @@ void main() {
       LocalToolNames.remindersComplete,
       LocalToolNames.generateMusic,
       LocalToolNames.sessionTodo,
+      LocalToolNames.subagent,
     ]);
   });
 }

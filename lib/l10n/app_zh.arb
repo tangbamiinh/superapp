@@ -7440,5 +7440,7 @@
   "sessionTodosCompleted": "已完成",
   "sessionTodoNow": "当前：{title}",
   "sessionTodoMarkInProgress": "标记为进行中",
-  "sessionTodoMarkPending": "移回待处理"
+  "sessionTodoMarkPending": "移回待处理",
+  "subagentTitle": "子代理",
+  "subagentSubtitle": "在独立上下文中把只读研究任务交给辅助代理完成。"
 }

@@ -6044,5 +6044,7 @@
   "sessionTodosCompleted": "Завершённые",
   "sessionTodoNow": "Сейчас: {title}",
   "sessionTodoMarkInProgress": "Отметить как «в работе»",
-  "sessionTodoMarkPending": "Вернуть в ожидание"
+  "sessionTodoMarkPending": "Вернуть в ожидание",
+  "subagentTitle": "Субагент",
+  "subagentSubtitle": "Делегировать задачу только на чтение вспомогательному агенту в чистом контексте."
 }

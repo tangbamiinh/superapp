@@ -21137,4 +21137,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Move back to pending';
+
+  @override
+  String get subagentTitle => 'Subagent';
+
+  @override
+  String get subagentSubtitle =>
+      'Delegate a read-only research task to a helper agent in a clean context.';
 }

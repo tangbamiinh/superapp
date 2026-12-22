@@ -13,6 +13,7 @@ import '../../../core/models/assistant.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/environment_provider.dart';
+import '../../../core/providers/external_mounts_provider.dart';
 import '../../../core/providers/mcp_provider.dart';
 import '../../../core/providers/memory_provider.dart';
 import '../../../core/providers/memory_provider_v2.dart';
@@ -34,6 +35,7 @@ import '../../../core/services/memory/memory_tools.dart';
 import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/search/web_fetch_service.dart';
 import '../../../core/services/search/web_fetch_tool_service.dart';
+import '../../../core/services/subagent/subagent_runner.dart';
 import '../../../core/services/tools/tool_provider_source.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
 import '../../../core/services/tools/view_image_tool.dart';
@@ -537,6 +539,7 @@ class ToolHandlerService {
     String? conversationId,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
+    SubagentGenerate? subagentGenerate,
   }) {
     final mcp = providerSource.read<McpProvider>();
     final toolSvc = providerSource.read<McpToolService>();
@@ -651,6 +654,74 @@ class ToolHandlerService {
     final workspaceTools = workspaceContext == null ? null : _workspaceTools();
     final askUserEnabled =
         assistant?.localToolIds.contains(LocalToolNames.askUser) ?? false;
+
+    Future<String> runSubagentTool(Map<String, dynamic> rawArgs) async {
+      try {
+        final chat = providerSource.readOrNull<ChatService>();
+        if (chat == null) {
+          return jsonEncode(<String, dynamic>{
+            'status': 'failed',
+            'error': 'subagent_unavailable',
+          });
+        }
+        final rawTools = rawArgs['tools'];
+        final requestedTools = <String>[];
+        if (rawTools is List) {
+          for (final item in rawTools) {
+            final tool = item?.toString().trim() ?? '';
+            if (tool.isNotEmpty) requestedTools.add(tool);
+          }
+        } else if (rawTools is String && rawTools.trim().isNotEmpty) {
+          requestedTools.add(rawTools.trim());
+        }
+        final subagentRunner = SubagentRunner(
+          providers: ToolServiceProviders(
+            chatService: chat,
+            mcpProvider: mcp,
+            mcpToolService: toolSvc,
+            assistantProvider: assistantProvider,
+            workspaceProvider: providerSource.readOrNull<WorkspaceProvider>(),
+            workspaceRuntimeProvider: providerSource
+                .readOrNull<WorkspaceRuntimeProvider>(),
+            externalMountsProvider: providerSource
+                .readOrNull<ExternalMountsProvider>(),
+            skillsService: providerSource.readOrNull<SkillsService>(),
+            toolRunRegistry: providerSource.readOrNull<ToolRunRegistry>(),
+            environmentProvider: providerSource
+                .readOrNull<EnvironmentProvider>(),
+            sessionTodoProvider: providerSource
+                .readOrNull<SessionTodoProvider>(),
+            memoryProviderV2: providerSource.readOrNull<MemoryProviderV2>(),
+            memoryPipelineService: providerSource
+                .readOrNull<MemoryPipelineService>(),
+            memoryProvider: providerSource.readOrNull<MemoryProvider>(),
+            ttsProvider: providerSource.readOrNull<TtsProvider>(),
+            mediaGenerationRunner: runner,
+          ),
+          settings: settings,
+          workspaceContext: workspaceContext,
+          generate: subagentGenerate,
+        );
+        final model = (rawArgs['model'] ?? '').toString().trim();
+        final outputFormat = (rawArgs['output_format'] ?? '').toString().trim();
+        final result = await subagentRunner.run(
+          SubagentTask(
+            objective: (rawArgs['objective'] ?? '').toString(),
+            outputFormat: outputFormat.isEmpty ? null : outputFormat,
+            allowedTools: rawTools == null ? null : requestedTools,
+            modelAlias: model.isEmpty ? null : model,
+          ),
+          parentConversationId: conversationId,
+          assistant: assistant,
+        );
+        return jsonEncode(result.toJson());
+      } catch (error) {
+        return jsonEncode(<String, dynamic>{
+          'status': 'failed',
+          'error': error.toString(),
+        });
+      }
+    }
 
     return (name, args, {toolCallId}) async {
       final permission = permissionFor(name, toolCallId);
@@ -812,6 +883,7 @@ class ToolHandlerService {
 
           // Memory tools
           final memoryResult = await _handleMemoryToolCall(
+            settings,
             name,
             args,
             assistant,
@@ -887,7 +959,6 @@ class ToolHandlerService {
               );
             },
             onRunMediaTool: (toolName, mediaArgs) async {
-              final settings = providerSource.read<SettingsProvider>();
               final root = await AppDirectories.getContentDirectory();
               final executor = MediaToolExecutor(
                 providers: settings.mediaProviders,
@@ -918,6 +989,7 @@ class ToolHandlerService {
                       );
                     }
                   },
+            onSubagentTool: runSubagentTool,
           );
           if (localResult != null) {
             return localResult;
@@ -1002,13 +1074,13 @@ class ToolHandlerService {
   ///
   /// Returns null if the tool is not a memory tool or the relevant gate is off.
   Future<String?> _handleMemoryToolCall(
+    SettingsProvider settings,
     String name,
     Map<String, dynamic> args,
     Assistant? assistant, {
     String? conversationId,
     required bool Function() canUseUserProfile,
   }) async {
-    final settings = providerSource.read<SettingsProvider>();
     if (settings.legacyMemoryMode) {
       if (MemoryTools.allToolNames.contains(name)) return null;
       return _handleLegacyMemoryToolCall(name, args, assistant);

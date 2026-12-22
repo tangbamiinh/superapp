@@ -36425,6 +36425,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move back to pending'**
   String get sessionTodoMarkPending;
+
+  /// Title of the subagent local tool row, its settings label, and the subagent chat card.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent'**
+  String get subagentTitle;
+
+  /// Subtitle of the subagent local tool row in assistant local tools settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegate a read-only research task to a helper agent in a clean context.'**
+  String get subagentSubtitle;
 }
 
 class _AppLocalizationsDelegate
