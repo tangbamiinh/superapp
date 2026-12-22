@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/health_data_type.dart';
 import '../../../core/services/browser/browser_tools_service.dart';
+import '../../../core/services/device/device_rtk_rewriter.dart';
 import '../../../core/services/device/shizuku_bridge.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
 import 'calculator_service.dart';
@@ -462,6 +463,17 @@ class DeviceLocalTools {
 
 class LocalToolsService {
   const LocalToolsService._();
+
+  /// Longest wait for the first device RTK install before the shell continues.
+  static const Duration _deviceRtkPrepareWait = Duration(seconds: 8);
+
+  static DeviceRtkRewriter? _deviceRtk;
+
+  /// Drops the cached device rewriter so a test starts from a clean state.
+  @visibleForTesting
+  static void resetDeviceRtk() {
+    _deviceRtk = null;
+  }
 
   /// Whether this local tool is offered on the current platform, matching the
   /// assistant "Local tools" tab.
@@ -1712,7 +1724,15 @@ class LocalToolsService {
       }
     }
 
-    final result = await bridge.exec(command, timeoutMs: timeoutMs);
+    final rewriter = _deviceRtk ??= DeviceRtkRewriter(
+      exec: (command, {int timeoutMs = 15000}) =>
+          bridge.exec(command, timeoutMs: timeoutMs),
+    );
+    // Approval covered the command the model wrote. The rewrite only maps it
+    // to the filtered form and fails open on any problem.
+    await rewriter.prepare().timeout(_deviceRtkPrepareWait, onTimeout: () {});
+    final executed = await rewriter.rewrite(command);
+    final result = await bridge.exec(executed, timeoutMs: timeoutMs);
     return jsonEncode(<String, dynamic>{
       'exitCode': result.exitCode,
       'stdout': result.stdout,
@@ -1720,6 +1740,7 @@ class LocalToolsService {
       'timedOut': result.timedOut,
       'truncated': result.truncated,
       'durationMs': result.durationMs,
+      if (executed != command) 'command': executed,
       if (result.error != null) 'error': result.error,
     });
   }
