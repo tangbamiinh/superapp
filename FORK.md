@@ -52,9 +52,10 @@ Termux PRoot runtime from `dependencies/termux/*.tar.xz` — no network needed.
 - Palette: `lib/theme/palettes.dart` → `ThemePalettes.defaultPalette`. Primary
   family is `primary` / `onPrimary` / `primaryContainer` / `onPrimaryContainer` /
   `inversePrimary` / `surfaceTint`, light + dark.
-- Icon: `assets/app_icon.png` (web/windows), `app_icon_2.png` (legacy + iOS),
-  `app_icon_dark.png` (iOS dark), `app_icon_fg.png` (adaptive foreground), then
-  `dart run flutter_launcher_icons`.
+- Icon: the v2 ribbon-S mark lives in `brand/superapp-v2/`. Apply it with
+  `python brand/superapp-v2/build_icons.py` then `python brand/superapp-v2/apply_brand.py`
+  (writes Android adaptive layers, splash, `assets/app_icon*.png`, iOS/macOS/web/Windows
+  icons). `flutter_launcher_icons.yaml` stays consistent with those sources.
 - Name: manifest label (launcher) + `app_en.arb` (about page).
 
 ## Pulling upstream later

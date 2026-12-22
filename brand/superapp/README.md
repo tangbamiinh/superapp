@@ -1,5 +1,7 @@
 # SuperApp — brand pack
 
+> Superseded for app icons by the v2 ribbon-S mark in `../superapp-v2/` (see `apply_brand.py` there).
+
 The mark is an **orbit around a hub**: a thick ring is the hub itself (one place where every
 conversation and every model lands), the solid core is the session you are in, and the two nodes on
 the ring are the models and tools that plug into it. Ring + core + satellites read as "many things,
