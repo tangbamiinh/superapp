@@ -23,7 +23,8 @@ typedef SessionTodoToolRunner =
     Future<String> Function(Map<String, dynamic> args);
 
 /// Runs one `subagent` tool call and returns its JSON result.
-typedef SubagentToolRunner = Future<String> Function(Map<String, dynamic> args);
+typedef SubagentToolRunner =
+    Future<String> Function(Map<String, dynamic> args, String? callId);
 
 class LocalToolNames {
   const LocalToolNames._();
@@ -623,6 +624,7 @@ class LocalToolsService {
     MediaToolRunner? onRunMediaTool,
     SessionTodoToolRunner? onSessionTodoTool,
     SubagentToolRunner? onSubagentTool,
+    String? toolCallId,
   }) async {
     if (assistant == null || !assistant.localToolIds.contains(name)) {
       return null;
@@ -634,7 +636,7 @@ class LocalToolsService {
           'error': 'subagent is not available in this context',
         });
       }
-      return onSubagentTool(args);
+      return onSubagentTool(args, toolCallId);
     }
     if (name == LocalToolNames.sessionTodo) {
       if (onSessionTodoTool == null) {

@@ -108,8 +108,9 @@ void main() {
         'model': 'auto-cheap',
       },
       _assistant,
-      onSubagentTool: (args) async {
+      onSubagentTool: (args, callId) async {
         seen = args;
+        expect(callId, 'call-9');
         return jsonEncode({
           'status': 'done',
           'text': 'helper answer',
@@ -117,6 +118,7 @@ void main() {
           'elapsed_ms': 12,
         });
       },
+      toolCallId: 'call-9',
     );
     expect(seen?['objective'], 'Compare two papers');
     expect(jsonDecode(result!), {

@@ -51,6 +51,7 @@ import 'features/search/controllers/conversation_search_controller.dart';
 import 'core/providers/tag_provider.dart';
 import 'core/providers/update_provider.dart';
 import 'core/providers/quick_phrase_provider.dart';
+import 'core/providers/subagent_run_provider.dart';
 import 'core/providers/instruction_injection_provider.dart';
 import 'core/providers/instruction_injection_group_provider.dart';
 import 'core/providers/world_book_provider.dart';
@@ -1076,6 +1077,10 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (ctx) =>
               SessionTodoProvider(ctx.read<ExtensionEntityStore>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) =>
+              SubagentRunProvider(ctx.read<ExtensionEntityStore>()),
         ),
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(

@@ -61,11 +61,13 @@ import '../api/providers/openai/responses_history.dart';
 import '../../models/message_part.dart';
 import '../../models/conversation.dart';
 import '../../models/conversation_mcp_settings.dart';
+import '../../models/subagent_conversation.dart';
 import '../../models/workspace_binding.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../utils/app_directories.dart';
 import '../mcp/mcp_image_snapshot.dart';
 import '../storage/storage_attachment_usage.dart';
+import '../subagent/subagent_activity.dart';
 import '../storage/attachment_file_lock.dart';
 import '../workspace/workspace_session_sync.dart'
     show deleteSessionAttachmentCopies;
@@ -1348,12 +1350,26 @@ class ChatService extends ChangeNotifier {
       return List<Conversation>.of(cached);
     }
     final conversations = _conversationsCache.values
-        .where((conversation) => !_unpublishedForks.contains(conversation.id))
+        .where(
+          (conversation) =>
+              !_unpublishedForks.contains(conversation.id) &&
+              !SubagentConversation.isHidden(conversation),
+        )
         .toList();
     conversations.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     _sortedConversationsCache = conversations;
     _sortedConversationsCacheRevision = _conversationListRevision;
     return List<Conversation>.of(conversations);
+  }
+
+  /// Conversations including hidden helper rows, for cleanup paths.
+  List<Conversation> getAllConversationsIncludingHidden() {
+    if (!_initialized) return [];
+    final conversations = _conversationsCache.values
+        .where((conversation) => !_unpublishedForks.contains(conversation.id))
+        .toList();
+    conversations.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return conversations;
   }
 
   List<Conversation> getAllCompleteConversations() {
@@ -2279,6 +2295,7 @@ class ChatService extends ChangeNotifier {
     String? title,
     String? assistantId,
     bool activate = true,
+    Map<String, dynamic>? extras,
   }) async {
     if (!_initialized) await init();
     if (activate) _discardTemporaryConversation(_currentConversationId);
@@ -2286,7 +2303,10 @@ class ChatService extends ChangeNotifier {
     final conversation = Conversation(
       title: title ?? _defaultConversationTitle,
       assistantId: assistantId,
-      extras: _extrasForNewConversation(assistantId),
+      extras: {
+        ..._extrasForNewConversation(assistantId),
+        if (extras != null) ...extras,
+      },
     );
 
     await _saveConversation(conversation);
@@ -2366,6 +2386,7 @@ class ChatService extends ChangeNotifier {
 
   void _discardTemporaryConversation(String? id) {
     if (id == null || !_temporaryConversationIds.remove(id)) return;
+    SubagentActivity.cancelForConversation(id);
     _temporaryImageSettings.remove(id);
     _temporaryCompressionSettings.remove(id);
     _contextCompression?.forget(id);
@@ -2411,6 +2432,7 @@ class ChatService extends ChangeNotifier {
   Future<void> deleteConversation(String id) async {
     _temporaryImageSettings.remove(id);
     _temporaryCompressionSettings.remove(id);
+    SubagentActivity.cancelForConversation(id);
     if (!_initialized) return;
     _contextCompression?.forget(id);
 
@@ -2466,7 +2488,27 @@ class ChatService extends ChangeNotifier {
     final conversation = _conversationsCache[id];
     if (conversation == null) return false;
 
+    final childIds = _conversationsCache.values
+        .where(
+          (candidate) =>
+              candidate.id != id &&
+              SubagentConversation.parentId(candidate.extras) == id,
+        )
+        .map((candidate) => candidate.id)
+        .toList(growable: false);
+
     await _repo.deleteConversation(id);
+    _forgetPersistedConversationCaches(id);
+    for (final childId in childIds) {
+      _forgetPersistedConversationCaches(childId);
+    }
+    if (bump) {
+      _bumpConversationListRevision();
+    }
+    return true;
+  }
+
+  void _forgetPersistedConversationCaches(String id) {
     _conversationsCache.remove(id);
     // Stop any deferred/in-flight order backfill before clearing caches so a
     // late getMessageIds cannot resurrect order/count for a deleted id.
@@ -2487,10 +2529,6 @@ class ChatService extends ChangeNotifier {
       _currentConversationId = null;
     }
     _forgetContextRevision(id);
-    if (bump) {
-      _bumpConversationListRevision();
-    }
-    return true;
   }
 
   Future<void> deleteConversationsForAssistant(String assistantId) async {
@@ -2507,6 +2545,10 @@ class ChatService extends ChangeNotifier {
         .where((conversation) => conversation.assistantId == targetId)
         .map((conversation) => conversation.id)
         .toList(growable: false);
+    SubagentActivity.cancelForConversations([
+      ...persistedConversationIds,
+      ...draftConversationIds,
+    ]);
 
     var deleted = false;
     for (final id in _repo.composerDrafts.newEntriesForAssistant(targetId)) {

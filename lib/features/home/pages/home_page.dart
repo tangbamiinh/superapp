@@ -87,6 +87,7 @@ import '../../chat/utils/ensure_conversation.dart';
 import '../../chat/widgets/context_management_sheet.dart';
 import '../../chat/widgets/reasoning_level_sheet.dart';
 import '../../search/widgets/search_settings_sheet.dart';
+import '../../subagent/widgets/subagent_runs_bar.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../../model/widgets/model_select_sheet.dart';
@@ -1945,7 +1946,7 @@ class _HomePageState extends State<HomePage>
     final owner = assistants.resolveConversationAssistant(
       conversation?.assistantId,
     );
-    return ChatInputSection(
+    final inputBar = ChatInputSection(
       documentRoute: resolveComposerDocumentRoute(
         context,
         conversation: conversation,
@@ -2123,6 +2124,22 @@ class _HomePageState extends State<HomePage>
       onQuickCompression: (id, notice) => _quickCompress(id, notice: notice),
       onContextOperations: _showContextOperations,
       backgroundImageActive: _assistantBackgroundActive(context),
+    );
+    // ChatInputSection requires a host with a bounded height. Forward the
+    // incoming height bound through the Column so the bar above it does not
+    // relax it.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SubagentRunsBar(conversationId: _controller.currentConversation?.id),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+            child: inputBar,
+          ),
+        ],
+      ),
     );
   }
 

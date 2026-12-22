@@ -48,6 +48,7 @@ import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/api/stream/stream_chunk_handler.dart';
 import '../../../core/services/api/tool_call_cancellation.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/subagent/subagent_activity.dart';
 import '../../../core/services/app_exit_flush.dart';
 import '../../../core/services/mobile_background.dart';
 import '../../../core/services/logging/flutter_logger.dart';
@@ -301,6 +302,7 @@ class ChatActions {
     String conversationId, {
     String? expectedMessageId,
   }) async {
+    SubagentActivity.cancelForConversation(conversationId);
     final actions = _current;
     if (actions == null || !actions._hasActiveGeneration(conversationId)) {
       return;
@@ -319,13 +321,16 @@ class ChatActions {
   static Future<void> cancelActiveGenerationsForAssistant(
     String assistantId,
   ) async {
+    final conversationIds = _current == null
+        ? <String>[]
+        : _current!.chatService
+              .getAllConversationsIncludingHidden()
+              .where((c) => c.assistantId == assistantId)
+              .map((c) => c.id)
+              .toList();
+    SubagentActivity.cancelForConversations(conversationIds);
     final actions = _current;
     if (actions == null) return;
-    final conversationIds = actions.chatService
-        .getAllConversations()
-        .where((c) => c.assistantId == assistantId)
-        .map((c) => c.id)
-        .toList();
     for (final id in conversationIds) {
       if (actions._hasActiveGeneration(id)) {
         await actions.cancelStreamingById(id);
@@ -2267,6 +2272,7 @@ class ChatActions {
   }) async {
     // Also prevents a deadlock: a tool handler blocked on an approval would
     // never return.
+    SubagentActivity.cancelForConversation(cid);
     _withdrawPendingInteractions(cid);
 
     // Reset file processing state on cancel, for this conversation's message

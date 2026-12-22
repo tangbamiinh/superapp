@@ -79,6 +79,7 @@ const Set<String> parallelSafeToolNames = {
   'view_image',
   'search_web',
   'fetch_url',
+  'subagent',
 };
 
 /// How many look-only tools of one round run at the same time.
