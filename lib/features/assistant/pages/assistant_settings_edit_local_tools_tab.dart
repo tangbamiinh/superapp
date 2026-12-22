@@ -191,6 +191,14 @@ class _LocalToolsTab extends StatelessWidget {
               onChanged: (value) =>
                   toggleTool(LocalToolNames.sessionTodo, value),
             ),
+            _iosDivider(context),
+            _LocalToolRow(
+              icon: Lucide.Bot,
+              title: l10n.subagentTitle,
+              subtitle: l10n.subagentSubtitle,
+              enabled: assistant.localToolIds.contains(LocalToolNames.subagent),
+              onChanged: (value) => toggleTool(LocalToolNames.subagent, value),
+            ),
             if (DeviceLocalTools.screenTimeSupported) ...[
               _iosDivider(context),
               _LocalToolRow(

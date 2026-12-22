@@ -6044,5 +6044,7 @@
   "sessionTodosCompleted": "Tamamlananlar",
   "sessionTodoNow": "Şimdi: {title}",
   "sessionTodoMarkInProgress": "Devam ediyor olarak işaretle",
-  "sessionTodoMarkPending": "Beklemeye geri taşı"
+  "sessionTodoMarkPending": "Beklemeye geri taşı",
+  "subagentTitle": "Alt ajan",
+  "subagentSubtitle": "Salt okunur bir araştırma görevini temiz bir bağlamda yardımcı ajana devret."
 }

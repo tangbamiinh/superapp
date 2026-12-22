@@ -21,6 +21,9 @@ typedef MediaToolRunner =
 typedef SessionTodoToolRunner =
     Future<String> Function(Map<String, dynamic> args);
 
+/// Runs one `subagent` tool call and returns its JSON result.
+typedef SubagentToolRunner = Future<String> Function(Map<String, dynamic> args);
+
 class LocalToolNames {
   const LocalToolNames._();
 
@@ -51,6 +54,22 @@ class LocalToolNames {
   static const String generateVideo = 'generate_video';
   static const String generateMusic = 'generate_music';
   static const String sessionTodo = 'session_todo';
+  static const String subagent = 'subagent';
+
+  /// Read-only tool names the `subagent` tool can advertise.
+  static const List<String> subagentReadOnlyTools = [
+    'read_file',
+    'list_dir',
+    'glob',
+    'grep',
+    'view_image',
+    'search_web',
+    'fetch_url',
+    'read_chat_context',
+    'memory_read',
+    'memory_search_profile',
+    'chat_search',
+  ];
 
   static const List<String> all = [
     generateImage,
@@ -75,6 +94,7 @@ class LocalToolNames {
     remindersComplete,
     generateMusic,
     sessionTodo,
+    subagent,
   ];
 
   static const List<String> requiresUserApproval = [
@@ -532,6 +552,8 @@ class LocalToolsService {
         return _shizukuStatusDefinition;
       case LocalToolNames.sessionTodo:
         return _sessionTodoDefinition;
+      case LocalToolNames.subagent:
+        return _subagentDefinition;
       default:
         throw ArgumentError.value(name, 'name', 'Unknown local tool');
     }
@@ -588,9 +610,19 @@ class LocalToolsService {
     TextToSpeechStarter? onSpeakText,
     MediaToolRunner? onRunMediaTool,
     SessionTodoToolRunner? onSessionTodoTool,
+    SubagentToolRunner? onSubagentTool,
   }) async {
     if (assistant == null || !assistant.localToolIds.contains(name)) {
       return null;
+    }
+    if (name == LocalToolNames.subagent) {
+      if (onSubagentTool == null) {
+        return jsonEncode(<String, dynamic>{
+          'status': 'failed',
+          'error': 'subagent is not available in this context',
+        });
+      }
+      return onSubagentTool(args);
     }
     if (name == LocalToolNames.sessionTodo) {
       if (onSessionTodoTool == null) {
@@ -696,6 +728,55 @@ class LocalToolsService {
   }
 
   static const MethodChannel _deviceToolsChannel = DeviceLocalTools._channel;
+
+  static const Map<String, dynamic> _subagentDefinition = {
+    'type': 'function',
+    'function': {
+      'name': LocalToolNames.subagent,
+      'description':
+          'Delegate a read-only research or analysis task to a helper agent '
+          'with a clean context window. Use it for breadth-first, read-heavy '
+          'work that the lead can split into clear objectives. The helper '
+          'sees only the objective and output format, never this chat history. '
+          'It cannot ask the user, write files, run shell commands, or start '
+          'another subagent. State the objective, boundaries, and output '
+          'format clearly; the helper returns its final text as JSON.',
+      'parameters': {
+        'type': 'object',
+        'properties': {
+          'objective': {
+            'type': 'string',
+            'description':
+                'The complete task for the helper, including the boundary of '
+                'what to inspect and what to return.',
+          },
+          'output_format': {
+            'type': 'string',
+            'description':
+                'Optional required shape of the answer, such as a short list '
+                'or a JSON object.',
+          },
+          'tools': {
+            'type': 'array',
+            'description':
+                'Optional subset of read-only tool names the helper may use. '
+                'Omit to allow all available read-only tools.',
+            'items': {
+              'type': 'string',
+              'enum': LocalToolNames.subagentReadOnlyTools,
+            },
+          },
+          'model': {
+            'type': 'string',
+            'description':
+                'Optional model alias or id for the helper, such as '
+                'auto-cheap. Omit to use the lead model.',
+          },
+        },
+        'required': ['objective'],
+      },
+    },
+  };
 
   static const Map<String, dynamic> _sessionTodoDefinition = {
     'type': 'function',

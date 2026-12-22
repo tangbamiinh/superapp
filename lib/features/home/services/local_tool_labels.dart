@@ -58,6 +58,8 @@ IconData localToolIcon(String id) {
       return Lucide.CheckCircle;
     case LocalToolNames.sessionTodo:
       return Lucide.ListTodo;
+    case LocalToolNames.subagent:
+      return Lucide.Bot;
     default:
       return Lucide.Wrench;
   }
@@ -109,6 +111,8 @@ String localToolTitle(AppLocalizations l10n, String id) {
       return l10n.assistantEditLocalToolRemindersCompleteTitle;
     case LocalToolNames.sessionTodo:
       return l10n.sessionTodoTitle;
+    case LocalToolNames.subagent:
+      return l10n.subagentTitle;
     default:
       return id;
   }

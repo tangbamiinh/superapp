@@ -11,7 +11,7 @@ A later release adds **swarm handoffs** between helpers. Swarm handoffs need a
 shared artifact store and a handoff contract. Do not build them before the
 worker path works.
 
-Status: plan only. No code exists yet.
+Status: M1 is merged (PR #85). M2 is in progress. M3 to M5 are plan only.
 
 ## Why this shape
 

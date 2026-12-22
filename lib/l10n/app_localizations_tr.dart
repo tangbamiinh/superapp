@@ -21246,4 +21246,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Beklemeye geri taşı';
+
+  @override
+  String get subagentTitle => 'Alt ajan';
+
+  @override
+  String get subagentSubtitle =>
+      'Salt okunur bir araştırma görevini temiz bir bağlamda yardımcı ajana devret.';
 }

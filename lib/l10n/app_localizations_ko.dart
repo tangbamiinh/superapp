@@ -20488,4 +20488,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '대기 중으로 되돌리기';
+
+  @override
+  String get subagentTitle => '서브에이전트';
+
+  @override
+  String get subagentSubtitle => '읽기 전용 조사 작업을 별도 컨텍스트의 보조 에이전트에게 맡깁니다.';
 }

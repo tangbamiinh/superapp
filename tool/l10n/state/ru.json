@@ -6044,5 +6044,7 @@
   "sessionTodosCompleted": "89ca801799a5533e662ab78a0a5e2b17358da986349ffcbfb322b10ef02c8f0e",
   "sessionTodoNow": "f352e08ca103ba96062967f0831d7d56aa31505417d889d4f2d501bbffde5ba4",
   "sessionTodoMarkInProgress": "6c3405ae282b08f3c69eb434a4dd321ebf6dec44046d183bb755dbdd713c3904",
-  "sessionTodoMarkPending": "b086f1259f33d9597d5119dcd3fa7f1bd6907791ae348ed9868badf0dc536d33"
+  "sessionTodoMarkPending": "b086f1259f33d9597d5119dcd3fa7f1bd6907791ae348ed9868badf0dc536d33",
+  "subagentTitle": "4dcc045ba52e6a289a2991de8597bf740ec7a076579eb1d48abe479ece53a2f4",
+  "subagentSubtitle": "3472983fb496b752c0281e44aa8a9aead20566c03f968bc182745ddc3f1631ed"
 }

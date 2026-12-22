@@ -21541,4 +21541,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Вернуть в ожидание';
+
+  @override
+  String get subagentTitle => 'Субагент';
+
+  @override
+  String get subagentSubtitle =>
+      'Делегировать задачу только на чтение вспомогательному агенту в чистом контексте.';
 }

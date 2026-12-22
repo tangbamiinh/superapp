@@ -19895,6 +19895,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
+
+  @override
+  String get subagentTitle => '子代理';
+
+  @override
+  String get subagentSubtitle => '在独立上下文中把只读研究任务交给辅助代理完成。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -39788,6 +39794,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
+
+  @override
+  String get subagentTitle => '子代理';
+
+  @override
+  String get subagentSubtitle => '在独立上下文中把只读研究任务交给辅助代理完成。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -59789,4 +59801,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待處理';
+
+  @override
+  String get subagentTitle => '子代理';
+
+  @override
+  String get subagentSubtitle => '在獨立上下文中將唯讀研究任務交給輔助代理完成。';
 }
