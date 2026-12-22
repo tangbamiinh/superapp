@@ -22,6 +22,7 @@ import 'environment_output_redactor.dart';
 import 'file_link_resolver.dart';
 import 'host_file_tools.dart';
 import 'rtk_command_rewriter.dart';
+import 'rtk_provisioner.dart';
 import 'workspace_file_access.dart';
 import 'workspace_image_download.dart';
 import '../conversation_tool_permissions.dart';
@@ -782,6 +783,14 @@ class WorkspaceToolsService {
     if (runtime.supportsRtkRewrite) {
       // Approval covered the command the model wrote. The rewrite runs after
       // it and only maps that command to its RTK-filtered form.
+      cancellation?.throwIfCancelled();
+      if (runtime case final RtkProvisioningRuntime provisioner) {
+        try {
+          await provisioner.prepareRtkRewrite();
+        } catch (_) {
+          // An install problem must not block the command.
+        }
+      }
       cancellation?.throwIfCancelled();
       command = await rewriteWithRtk(
         runtime: runtime,
