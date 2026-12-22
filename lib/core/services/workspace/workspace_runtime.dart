@@ -149,6 +149,11 @@ abstract class WorkspaceRuntime {
   bool get supportsSystemTerminal => false;
   bool get supportsFileManager => false;
 
+  /// True when the guest can run `rtk rewrite` to filter shell output.
+  ///
+  /// The shell tool keeps the command unchanged when the binary is missing.
+  bool get supportsRtkRewrite => false;
+
   Future<PtySession> openPty({
     required List<Mount> mounts,
     required String cwd,

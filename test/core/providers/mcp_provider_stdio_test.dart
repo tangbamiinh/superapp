@@ -1152,6 +1152,9 @@ class _McpRuntime extends FakeWorkspaceRuntime
     this.stallToolsList = false,
     this.cancellationGate,
   });
+  @override
+  bool get supportsRtkRewrite => false;
+
   final bool holdFirstInitialization;
   final bool failInitialization;
   final bool stallToolCalls;
