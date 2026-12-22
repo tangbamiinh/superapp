@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../database/extension_entity_store.dart';
 import '../../providers/assistant_provider.dart';
 import '../../providers/environment_provider.dart';
 import '../../providers/external_mounts_provider.dart';
@@ -65,6 +66,7 @@ class ToolServiceProviders {
     this.toolRunRegistry,
     this.environmentProvider,
     this.sessionTodoProvider,
+    this.extensionEntityStore,
     this.memoryProviderV2,
     this.memoryPipelineService,
     this.memoryProvider,
@@ -83,6 +85,7 @@ class ToolServiceProviders {
   final ToolRunRegistry? toolRunRegistry;
   final EnvironmentProvider? environmentProvider;
   final SessionTodoProvider? sessionTodoProvider;
+  final ExtensionEntityStore? extensionEntityStore;
   final MemoryProviderV2? memoryProviderV2;
   final MemoryPipelineService? memoryPipelineService;
   final MemoryProvider? memoryProvider;
@@ -119,6 +122,7 @@ final class DirectToolProviderSource implements ToolProviderSource {
       const (ToolRunRegistry) => providers.toolRunRegistry as T?,
       const (EnvironmentProvider) => providers.environmentProvider as T?,
       const (SessionTodoProvider) => providers.sessionTodoProvider as T?,
+      const (ExtensionEntityStore) => providers.extensionEntityStore as T?,
       const (MemoryProviderV2) => providers.memoryProviderV2 as T?,
       const (MemoryPipelineService) => providers.memoryPipelineService as T?,
       const (MemoryProvider) => providers.memoryProvider as T?,

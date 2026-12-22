@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+import '../../../core/database/extension_entity_store.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -655,7 +656,10 @@ class ToolHandlerService {
     final askUserEnabled =
         assistant?.localToolIds.contains(LocalToolNames.askUser) ?? false;
 
-    Future<String> runSubagentTool(Map<String, dynamic> rawArgs) async {
+    Future<String> runSubagentTool(
+      Map<String, dynamic> rawArgs,
+      String? callId,
+    ) async {
       try {
         final chat = providerSource.readOrNull<ChatService>();
         if (chat == null) {
@@ -691,6 +695,8 @@ class ToolHandlerService {
                 .readOrNull<EnvironmentProvider>(),
             sessionTodoProvider: providerSource
                 .readOrNull<SessionTodoProvider>(),
+            extensionEntityStore: providerSource
+                .readOrNull<ExtensionEntityStore>(),
             memoryProviderV2: providerSource.readOrNull<MemoryProviderV2>(),
             memoryPipelineService: providerSource
                 .readOrNull<MemoryPipelineService>(),
@@ -713,6 +719,7 @@ class ToolHandlerService {
           ),
           parentConversationId: conversationId,
           assistant: assistant,
+          callId: callId,
         );
         return jsonEncode(result.toJson());
       } catch (error) {
@@ -990,6 +997,7 @@ class ToolHandlerService {
                     }
                   },
             onSubagentTool: runSubagentTool,
+            toolCallId: toolCallId,
           );
           if (localResult != null) {
             return localResult;

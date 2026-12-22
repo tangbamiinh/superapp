@@ -4287,7 +4287,8 @@ ORDER BY message_order
           WHERE h.token_index=t.token_index AND mx.conversation_id=c.id AND mx.role IN ('user','assistant')
             ${includeAllRevisions ? '' : 'AND EXISTS (SELECT 1 FROM visible_groups v WHERE v.conversation_id=mx.conversation_id AND v.group_id=COALESCE(mx.group_id,mx.id) AND v.selected_version=mx.version)'}
         ))
-      ) $scopeSql
+      ) AND NOT (json_valid(c.extras_json)
+        AND json_extract(c.extras_json, '\$."subagent.parent_id"') IS NOT NULL) $scopeSql
       ORDER BY c.updated_at DESC, c.id, m.message_order ASC, m.id
       LIMIT ? OFFSET ?
     ''';
@@ -6552,6 +6553,7 @@ WHERE g.conversation_id=? AND g.anchor_order>?
         var skipped = 0;
         final remapped = <String, String>{};
         final importedIds = <String>[];
+        final importedPairs = <({String sourceId, String targetId})>[];
         final skippedIds = <String>{};
         final creationRows = await _db
             .customSelect(
@@ -6646,6 +6648,30 @@ WHERE g.conversation_id=? AND g.anchor_order>?
           );
           imported += 1;
           importedIds.add(targetId);
+          importedPairs.add((sourceId: sourceId, targetId: targetId));
+        }
+
+        // Helper conversations keep a link to their lead conversation. Merge
+        // can assign a new id to either side; rewrite the parent link after
+        // every source id has its final destination.
+        for (final pair in importedPairs) {
+          final row = await _db
+              .customSelect(
+                'SELECT extras_json FROM main.conversation_rows WHERE id = ?',
+                variables: [Variable<String>(pair.targetId)],
+              )
+              .getSingleOrNull();
+          if (row == null) continue;
+          final extras = _decodeExtrasJson(row.read<String>('extras_json'));
+          final sourceParent = extras['subagent.parent_id'];
+          if (sourceParent is! String || sourceParent.trim().isEmpty) continue;
+          final mappedParent = remapped[sourceParent] ?? sourceParent;
+          if (mappedParent == sourceParent) continue;
+          extras['subagent.parent_id'] = mappedParent;
+          await _db.customStatement(
+            'UPDATE main.conversation_rows SET extras_json = ? WHERE id = ?',
+            [jsonEncode(extras), pair.targetId],
+          );
         }
 
         // A quote can refer to a different conversation, including one sorted
@@ -8054,11 +8080,32 @@ WHERE g.conversation_id=? AND g.anchor_order>?
     await composerDrafts.delete(
       id,
       deleteConversation: () async {
-        genUiStates.invalidateAfterCommit(conversations: {id});
-        final deleted = await (_db.delete(
-          _db.conversationRows,
-        )..where((t) => t.id.equals(id))).go();
-        if (deleted == 0) return;
+        final exists =
+            await (_db.selectOnly(_db.conversationRows)
+                  ..addColumns([_db.conversationRows.id])
+                  ..where(_db.conversationRows.id.equals(id)))
+                .getSingleOrNull();
+        if (exists == null) return;
+        final childRows = await _db
+            .customSelect(
+              'SELECT id FROM conversation_rows WHERE json_valid(extras_json) '
+              'AND json_extract(extras_json, \'\$."subagent.parent_id"\') = ?',
+              variables: [Variable<String>(id)],
+            )
+            .get();
+        final deletedIds = <String>[
+          id,
+          for (final row in childRows) row.read<String>('id'),
+        ];
+        genUiStates.invalidateAfterCommit(conversations: deletedIds.toSet());
+        var primaryDeleted = 0;
+        for (final targetId in deletedIds.reversed) {
+          final deleted = await (_db.delete(
+            _db.conversationRows,
+          )..where((t) => t.id.equals(targetId))).go();
+          if (targetId == id) primaryDeleted = deleted;
+        }
+        if (primaryDeleted == 0) return;
         await (_db.delete(_db.extensionEntityRows)..where(
               (row) =>
                   row.kind.isIn([
@@ -8068,20 +8115,23 @@ WHERE g.conversation_id=? AND g.anchor_order>?
                     ImageContextSettings.entityKind,
                     MessageFavoritesRepository.kind,
                     ExtensionEntityStore.kindSessionTodo,
+                    ExtensionEntityStore.kindSubagent,
                   ]) &
-                  row.ownerId.equals(id),
+                  row.ownerId.isIn(deletedIds),
             ))
             .go();
         final now = DateTime.now().toUtc();
-        await _db
-            .into(_db.tombstoneRows)
-            .insertOnConflictUpdate(
-              TombstoneRowsCompanion.insert(
-                scope: tombstoneScopeConversation,
-                entityId: id,
-                deletedAt: now,
-              ),
-            );
+        for (final deletedId in deletedIds) {
+          await _db
+              .into(_db.tombstoneRows)
+              .insertOnConflictUpdate(
+                TombstoneRowsCompanion.insert(
+                  scope: tombstoneScopeConversation,
+                  entityId: deletedId,
+                  deletedAt: now,
+                ),
+              );
+        }
         await (_db.delete(_db.tombstoneRows)..where(
               (t) => t.deletedAt.isSmallerThanValue(
                 now.subtract(tombstoneRetention).microsecondsSinceEpoch,
@@ -8414,7 +8464,7 @@ FROM json_each(?2) s WHERE NOT EXISTS (
   Future<void> _clearChatRows() async {
     genUiStates.invalidateAfterCommit(all: true);
     await _db.customUpdate(
-      "DELETE FROM extension_entity_rows WHERE kind IN ('composerDraft','composerNewEntry','composerPrivateFile','composerPublishedFile','conversationContext','contextCompressionTask','conversationImageContext','conversationCompression','messageFavorite','sessionTodo')",
+      "DELETE FROM extension_entity_rows WHERE kind IN ('composerDraft','composerNewEntry','composerPrivateFile','composerPublishedFile','conversationContext','contextCompressionTask','conversationImageContext','conversationCompression','messageFavorite','sessionTodo','subagent')",
       updates: {_db.extensionEntityRows},
       updateKind: UpdateKind.delete,
     );
