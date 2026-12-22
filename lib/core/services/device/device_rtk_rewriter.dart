@@ -100,10 +100,21 @@ class DeviceRtkRewriter {
       if (result.exitCode != 0 && result.exitCode != 3) return command;
       final rewritten = result.stdout.trim();
       if (rewritten.isEmpty || rewritten == command) return command;
-      return rewritten;
+      return _localize(rewritten);
     } catch (_) {
       return command;
     }
+  }
+
+  /// Replaces the bare `rtk` at each command start with the absolute path.
+  ///
+  /// Android PATH has no `/data/local/tmp`, so `rtk ls` fails with exit 127.
+  /// RTK prints `rtk` at the start of a chain or after `&&`, `||`, `;` or `|`.
+  String _localize(String command) {
+    return command.replaceAllMapped(
+      RegExp(r'(^|(?:&&|\|\||;|\|)\s*)rtk(?=\s|$)'),
+      (match) => '${match.group(1)}$kDeviceRtkBinary',
+    );
   }
 
   Future<bool> _install(Uri uri, RtkRelease release) async {
