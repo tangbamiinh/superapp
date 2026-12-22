@@ -30834,6 +30834,12 @@ abstract class AppLocalizations {
   /// **'Creation'**
   String get statsPagePurposeMedia;
 
+  /// Request purpose on the statistics page: helper subagent runs started from a chat (text under a subagent tool call).
+  ///
+  /// In en, this message translates to:
+  /// **'Subagents'**
+  String get statsPagePurposeSubagent;
+
   /// Title of the statistics card listing usage per model.
   ///
   /// In en, this message translates to:

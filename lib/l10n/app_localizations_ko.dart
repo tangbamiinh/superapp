@@ -17176,6 +17176,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsPagePurposeMedia => '창작';
 
   @override
+  String get statsPagePurposeSubagent => '서브에이전트';
+
+  @override
   String get statsPageModelTitle => '모델';
 
   @override

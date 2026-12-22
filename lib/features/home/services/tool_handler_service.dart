@@ -9,7 +9,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
-import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -35,6 +34,7 @@ import '../../../core/services/memory/memory_tools.dart';
 import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/search/web_fetch_service.dart';
 import '../../../core/services/search/web_fetch_tool_service.dart';
+import '../../../core/services/tools/tool_provider_source.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
 import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/skills/skills_service.dart';
@@ -56,19 +56,24 @@ import 'tool_approval_service.dart';
 /// - Memory 工具 (§10)
 /// - Search 工具
 class ToolHandlerService {
-  ToolHandlerService({required this.contextProvider});
+  ToolHandlerService({required BuildContext contextProvider})
+    : providerSource = BuildContextToolProviderSource(contextProvider);
 
-  /// Build context (used for accessing providers)
-  final BuildContext contextProvider;
+  /// A tool handler that runs without a widget tree, such as a subagent.
+  ToolHandlerService.fromProviders(this.providerSource);
+
+  /// Provider lookups. Widget chats read from the tree; unattended work
+  /// passes fixed services.
+  final ToolProviderSource providerSource;
 
   WorkspaceToolsService _workspaceTools() {
     try {
-      final chat = contextProvider.read<ChatService>();
-      final workspaces = contextProvider.read<WorkspaceProvider>();
-      final skills = contextProvider.read<SkillsService?>();
+      final chat = providerSource.read<ChatService>();
+      final workspaces = providerSource.read<WorkspaceProvider>();
+      final skills = providerSource.readOrNull<SkillsService>();
       return WorkspaceToolsService(
-        registry: contextProvider.read<ToolRunRegistry>(),
-        runtimeProvider: contextProvider.read<WorkspaceRuntimeProvider>(),
+        registry: providerSource.read<ToolRunRegistry>(),
+        runtimeProvider: providerSource.read<WorkspaceRuntimeProvider>(),
         updateConversationExtras: chat.updateConversationExtras,
         readPermissionState: ConversationToolPermissions.forChat(chat).read,
         permissionChanges: chat,
@@ -76,8 +81,8 @@ class ToolHandlerService {
         onSkillRead: skills?.incrementUseCount,
         refreshSkills: skills?.rescan,
         isLinkedSkillEntrypoint: skills?.isLinkedEntrypointTarget,
-        loadEnvironment: contextProvider
-            .read<EnvironmentProvider?>()
+        loadEnvironment: providerSource
+            .readOrNull<EnvironmentProvider>()
             ?.loadExecutionConfig,
         isToolEnabled: (id, name) =>
             workspaces.byId(id)?.isToolEnabled(name) ?? false,
@@ -274,12 +279,12 @@ class ToolHandlerService {
     String? conversationId,
     bool discoverWorkspaceTools = false,
   }) async {
-    final service = contextProvider.read<McpToolService>();
-    final provider = contextProvider.read<McpProvider>();
-    final assistants = contextProvider.read<AssistantProvider>();
+    final service = providerSource.read<McpToolService>();
+    final provider = providerSource.read<McpProvider>();
+    final assistants = providerSource.read<AssistantProvider>();
     final conversation = conversationId == null
         ? null
-        : contextProvider.read<ChatService>().getConversation(conversationId);
+        : providerSource.read<ChatService>().getConversation(conversationId);
     if (discoverWorkspaceTools) {
       return service.prepareRoutesForAssistant(
         provider,
@@ -309,7 +314,7 @@ class ToolHandlerService {
   /// Scheduled sends can target a different conversation from the visible one.
   bool _isTemporaryConversation(String? conversationId) {
     try {
-      final chatService = contextProvider.read<ChatService>();
+      final chatService = providerSource.read<ChatService>();
       return chatService.isTemporaryConversation(
         conversationId ?? chatService.currentConversationId,
       );
@@ -448,15 +453,15 @@ class ToolHandlerService {
   }) {
     if (!supportsTools) return [];
 
-    final mcp = contextProvider.read<McpProvider>();
-    final toolSvc = contextProvider.read<McpToolService>();
+    final mcp = providerSource.read<McpProvider>();
+    final toolSvc = providerSource.read<McpToolService>();
     final tools = toolSvc.listAvailableToolsForAssistant(
       mcp,
-      contextProvider.read<AssistantProvider>(),
+      providerSource.read<AssistantProvider>(),
       assistant?.id,
       conversation: conversationId == null
           ? null
-          : contextProvider.read<ChatService>().getConversation(conversationId),
+          : providerSource.read<ChatService>().getConversation(conversationId),
       routeSnapshot: mcpRouteSnapshot,
       reservedNames: BuiltInToolNames.all,
     );
@@ -533,16 +538,16 @@ class ToolHandlerService {
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
   }) {
-    final mcp = contextProvider.read<McpProvider>();
-    final toolSvc = contextProvider.read<McpToolService>();
+    final mcp = providerSource.read<McpProvider>();
+    final toolSvc = providerSource.read<McpToolService>();
     // Capture AssistantProvider reference before async gap to avoid
     // use_build_context_synchronously warning
-    final assistantProvider = contextProvider.read<AssistantProvider>();
+    final assistantProvider = providerSource.read<AssistantProvider>();
     ChatService? permissionChat;
     try {
-      permissionChat = contextProvider.read<ChatService>();
+      permissionChat = providerSource.read<ChatService>();
     } catch (_) {}
-    final runner = contextProvider.read<MediaGenerationRunner?>();
+    final runner = providerSource.readOrNull<MediaGenerationRunner>();
     final imageGeneration = runner == null || permissionChat == null
         ? null
         : ChatImageGenerationService(
@@ -864,7 +869,7 @@ class ToolHandlerService {
             args,
             assistant,
             onSpeakText: (text) async {
-              final tts = contextProvider.read<TtsProvider>();
+              final tts = providerSource.read<TtsProvider>();
               if (!tts.isAvailable) {
                 throw StateError('Text-to-speech is unavailable.');
               }
@@ -882,7 +887,7 @@ class ToolHandlerService {
               );
             },
             onRunMediaTool: (toolName, mediaArgs) async {
-              final settings = contextProvider.read<SettingsProvider>();
+              final settings = providerSource.read<SettingsProvider>();
               final root = await AppDirectories.getContentDirectory();
               final executor = MediaToolExecutor(
                 providers: settings.mediaProviders,
@@ -899,7 +904,7 @@ class ToolHandlerService {
                 ? null
                 : (todoArgs) async {
                     try {
-                      final todos = contextProvider.read<SessionTodoProvider>();
+                      final todos = providerSource.read<SessionTodoProvider>();
                       final result = await todos.applyAssistantList(
                         conversationId,
                         todoArgs,
@@ -1003,7 +1008,7 @@ class ToolHandlerService {
     String? conversationId,
     required bool Function() canUseUserProfile,
   }) async {
-    final settings = contextProvider.read<SettingsProvider>();
+    final settings = providerSource.read<SettingsProvider>();
     if (settings.legacyMemoryMode) {
       if (MemoryTools.allToolNames.contains(name)) return null;
       return _handleLegacyMemoryToolCall(name, args, assistant);
@@ -1012,17 +1017,17 @@ class ToolHandlerService {
     if (assistant == null) return null;
     if (!MemoryTools.allToolNames.contains(name)) return null;
 
-    final memoryV2 = contextProvider.read<MemoryProviderV2>();
+    final memoryV2 = providerSource.read<MemoryProviderV2>();
     ChatService? chatService;
     try {
-      chatService = contextProvider.read<ChatService>();
+      chatService = providerSource.read<ChatService>();
     } catch (_) {
       chatService = null;
     }
 
     MemoryPipelineService? pipeline;
     try {
-      pipeline = contextProvider.read<MemoryPipelineService>();
+      pipeline = providerSource.read<MemoryPipelineService>();
     } catch (_) {
       pipeline = null;
     }
@@ -1091,7 +1096,7 @@ class ToolHandlerService {
     }
 
     try {
-      final mp = contextProvider.read<MemoryProvider>();
+      final mp = providerSource.read<MemoryProvider>();
 
       if (name == 'create_memory') {
         final content = (args['content'] ?? '').toString();

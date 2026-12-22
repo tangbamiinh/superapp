@@ -5113,6 +5113,7 @@
   "statsPagePurposeCompression": "Bağlam sıkıştırma",
   "statsPagePurposeScheduled": "Zamanlanmış görevler",
   "statsPagePurposeMedia": "Oluşturma",
+  "statsPagePurposeSubagent": "Alt ajanlar",
   "statsPageModelTitle": "Modeller",
   "statsPageRequestsColumn": "İstekler",
   "statsPageInputColumn": "Girdi",

@@ -16785,6 +16785,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsPagePurposeMedia => '创作';
 
   @override
+  String get statsPagePurposeSubagent => '子代理';
+
+  @override
   String get statsPageModelTitle => '模型';
 
   @override
@@ -36673,6 +36676,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get statsPagePurposeMedia => '创作';
+
+  @override
+  String get statsPagePurposeSubagent => '子代理';
 
   @override
   String get statsPageModelTitle => '模型';
@@ -56594,6 +56600,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get statsPagePurposeMedia => '創作';
+
+  @override
+  String get statsPagePurposeSubagent => '子代理';
 
   @override
   String get statsPageModelTitle => '模型';

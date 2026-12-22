@@ -181,6 +181,7 @@
   "statsPagePurposeCompression": "上下文压缩",
   "statsPagePurposeScheduled": "定时任务",
   "statsPagePurposeMedia": "创作",
+  "statsPagePurposeSubagent": "子代理",
   "statsPageModelTitle": "模型",
   "statsPageRequestsColumn": "请求",
   "statsPageInputColumn": "输入",

@@ -17713,6 +17713,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsPagePurposeMedia => 'Creation';
 
   @override
+  String get statsPagePurposeSubagent => 'Subagents';
+
+  @override
   String get statsPageModelTitle => 'Models';
 
   @override
