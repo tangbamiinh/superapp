@@ -58,6 +58,37 @@ class _SandboxedRuntime extends FakeWorkspaceRuntime {
   }
 }
 
+/// Sandboxed runtime that behaves like a PRoot guest with the RTK binary.
+class _RtkRuntime extends _SandboxedRuntime {
+  final Map<String, (int, String)> rewrites;
+
+  _RtkRuntime(this.rewrites);
+
+  @override
+  bool get supportsRtkRewrite => true;
+
+  @override
+  Stream<CommandEvent> run(CommandRequest request) async* {
+    if (request.command.startsWith('rtk rewrite')) {
+      final command = request.env['RTK_REWRITE_COMMAND'] ?? '';
+      final (code, output) = rewrites[command] ?? (1, '');
+      requests.add(request);
+      if (output.isNotEmpty) {
+        yield CommandOutput(OutputStreamKind.stdout, utf8.encode(output));
+      }
+      yield CommandExited(
+        exitCode: code,
+        timedOut: false,
+        cancelled: false,
+        interrupted: false,
+        duration: Duration.zero,
+      );
+      return;
+    }
+    yield* super.run(request);
+  }
+}
+
 class _InterruptedWriter extends FakeWorkspaceRuntime {
   _InterruptedWriter(this.throwError);
   final bool throwError;
@@ -1279,6 +1310,81 @@ void main() {
       );
       expect(approval.calls, 1);
       expect(approval.lastName, 'shell');
+    });
+
+    test(
+      'shell runs the RTK rewrite after approval and reports the executed command',
+      () async {
+        final approval = _RecordingApproval();
+        final runtime = _RtkRuntime({
+          'git status': (3, 'rtk git status'),
+        });
+        final tools = service(runtime: runtime);
+        final raw = await tools.handle(
+          ctx(sandboxed: true, fullAccess: false, shellNeedsApproval: true),
+          'shell',
+          {'command': 'git status'},
+          toolCallId: 'appr-3',
+          approvalService: approval,
+        );
+        expect(approval.calls, 1);
+        expect(runtime.requests.last.command, 'rtk git status');
+        expect(metaOf(raw).command, 'rtk git status');
+        expect(jsonOf(raw)['exit_code'], 0);
+      },
+    );
+
+    test('shell keeps the command when RTK has no filter', () async {
+      final runtime = _RtkRuntime({'echo hi': (1, '')});
+      final tools = service(runtime: runtime);
+      final raw = await tools.handle(
+        ctx(sandboxed: true, fullAccess: true),
+        'shell',
+        {'command': 'echo hi'},
+        toolCallId: 'rtk-none',
+      );
+      expect(runtime.requests.last.command, 'echo hi');
+      expect(metaOf(raw).command, 'echo hi');
+    });
+
+    test('shell drops the rewrite when approval is denied', () async {
+      final approval = _RecordingApproval()..allow = false;
+      final runtime = _RtkRuntime({'git status': (3, 'rtk git status')});
+      final tools = service(runtime: runtime);
+      final raw = await tools.handle(
+        ctx(sandboxed: true, fullAccess: false, shellNeedsApproval: true),
+        'shell',
+        {'command': 'git status'},
+        toolCallId: 'rtk-denied',
+        approvalService: approval,
+      );
+      expect(metaOf(raw).code, 'approval_denied');
+      expect(runtime.requests, isEmpty);
+    });
+
+    test('shell rewrites sandboxed commands without approval in full access', () async {
+      final runtime = _RtkRuntime({'pytest -q': (0, 'rtk pytest -q')});
+      final tools = service(runtime: runtime);
+      final raw = await tools.handle(
+        ctx(sandboxed: true, fullAccess: true),
+        'shell',
+        {'command': 'pytest -q'},
+        toolCallId: 'rtk-full',
+      );
+      expect(metaOf(raw).command, 'rtk pytest -q');
+      expect(runtime.requests.single.command, 'rtk pytest -q');
+    });
+
+    test('shell skips the RTK rewrite for runtimes without RTK', () async {
+      final runtime = _SandboxedRuntime();
+      final tools = service(runtime: runtime);
+      await tools.handle(
+        ctx(sandboxed: true, fullAccess: true),
+        'shell',
+        {'command': 'git status'},
+        toolCallId: 'rtk-off',
+      );
+      expect(runtime.requests.single.command, 'git status');
     });
 
     test('shell skips approval when fullAccess', () async {

@@ -21,6 +21,7 @@ import '../chat/chat_service.dart';
 import 'environment_output_redactor.dart';
 import 'file_link_resolver.dart';
 import 'host_file_tools.dart';
+import 'rtk_command_rewriter.dart';
 import 'workspace_file_access.dart';
 import 'workspace_image_download.dart';
 import '../conversation_tool_permissions.dart';
@@ -719,7 +720,7 @@ class WorkspaceToolsService {
     const tool = 'shell';
     final cancellation = ToolCallCancellation.current;
     cancellation?.throwIfCancelled();
-    final command = _stringArg(args, 'command');
+    var command = _stringArg(args, 'command');
     if (command.isEmpty) {
       return _errorResult(
         tool: tool,
@@ -777,6 +778,21 @@ class WorkspaceToolsService {
         name: sandboxed ? '/tmp' : ctx.paths.tmpHostRoot,
       ...environment,
     };
+
+    if (runtime.supportsRtkRewrite) {
+      // Approval covered the command the model wrote. The rewrite runs after
+      // it and only maps that command to its RTK-filtered form.
+      cancellation?.throwIfCancelled();
+      command = await rewriteWithRtk(
+        runtime: runtime,
+        command: command,
+        cwd: cwd,
+        env: env,
+        shell: ctx.runtimeStatus?.shell,
+        isCancelled: cancellation?.isCancelled,
+      );
+      cancellation?.throwIfCancelled();
+    }
 
     final runtimeRunId = const Uuid().v4();
     final run = registry.start(

@@ -36,6 +36,9 @@ class AndroidProotRuntime implements WorkspaceStdioRuntime {
   bool get supportsFileManager => false;
 
   @override
+  bool get supportsRtkRewrite => true;
+
+  @override
   Future<RuntimeStatus> status() async {
     await env.loaded;
     if (!{
