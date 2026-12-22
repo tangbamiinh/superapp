@@ -20,6 +20,7 @@ import 'package:Kelivo/core/services/workspace/tool_run_registry.dart';
 import 'package:Kelivo/core/services/workspace/workspace_app_storage.dart';
 import 'package:Kelivo/core/services/workspace/workspace_paths.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
+import 'package:Kelivo/core/services/workspace/rtk_provisioner.dart';
 import 'package:Kelivo/core/services/workspace/desktop_shell.dart';
 import 'package:Kelivo/core/services/workspace/workspace_tools_service.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
@@ -59,13 +60,23 @@ class _SandboxedRuntime extends FakeWorkspaceRuntime {
 }
 
 /// Sandboxed runtime that behaves like a PRoot guest with the RTK binary.
-class _RtkRuntime extends _SandboxedRuntime {
+class _RtkRuntime extends _SandboxedRuntime implements RtkProvisioningRuntime {
   final Map<String, (int, String)> rewrites;
 
   _RtkRuntime(this.rewrites);
 
+  int prepareCalls = 0;
+  Object? prepareError;
+
   @override
   bool get supportsRtkRewrite => true;
+
+  @override
+  Future<void> prepareRtkRewrite() async {
+    prepareCalls++;
+    final error = prepareError;
+    if (error != null) throw error;
+  }
 
   @override
   Stream<CommandEvent> run(CommandRequest request) async* {
@@ -1358,6 +1369,7 @@ void main() {
       );
       expect(metaOf(raw).code, 'approval_denied');
       expect(runtime.requests, isEmpty);
+      expect(runtime.prepareCalls, 0);
     });
 
     test(
@@ -1375,6 +1387,29 @@ void main() {
         expect(runtime.requests.last.command, 'rtk pytest -q');
       },
     );
+
+    test('shell prepares RTK before the rewrite and the command', () async {
+      final runtime = _RtkRuntime({'git status': (3, 'rtk git status')});
+      final tools = service(runtime: runtime);
+      await tools.handle(ctx(sandboxed: true, fullAccess: true), 'shell', {
+        'command': 'git status',
+      }, toolCallId: 'rtk-prepare');
+      expect(runtime.prepareCalls, 1);
+      expect(runtime.requests.first.command, startsWith('rtk rewrite'));
+    });
+
+    test('shell keeps the command when RTK preparation throws', () async {
+      final runtime = _RtkRuntime({'git status': (3, 'rtk git status')});
+      runtime.prepareError = StateError('disk full');
+      final tools = service(runtime: runtime);
+      final raw = await tools.handle(
+        ctx(sandboxed: true, fullAccess: true),
+        'shell',
+        {'command': 'git status'},
+        toolCallId: 'rtk-prepare-fail',
+      );
+      expect(metaOf(raw).command, 'rtk git status');
+    });
 
     test('shell skips the RTK rewrite for runtimes without RTK', () async {
       final runtime = _SandboxedRuntime();

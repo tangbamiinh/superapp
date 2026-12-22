@@ -10,10 +10,12 @@ import 'package:Kelivo/core/services/sandbox/channel_command_run.dart';
 import 'package:Kelivo/core/services/sandbox/channel_pty_session.dart';
 import 'package:Kelivo/core/services/sandbox/environment_installer.dart';
 import 'package:Kelivo/core/services/sandbox/workspace_channel.dart';
+import 'package:Kelivo/core/services/workspace/rtk_provisioner.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
 
 /// Android proot [WorkspaceRuntime] over [WorkspaceChannel].
-class AndroidProotRuntime implements WorkspaceStdioRuntime {
+class AndroidProotRuntime
+    implements WorkspaceStdioRuntime, RtkProvisioningRuntime {
   AndroidProotRuntime({
     required this.channel,
     required this.env,
@@ -37,6 +39,27 @@ class AndroidProotRuntime implements WorkspaceStdioRuntime {
 
   @override
   bool get supportsRtkRewrite => true;
+
+  /// Longest wait for the first RTK install before the shell continues.
+  static const Duration rtkPrepareWait = Duration(seconds: 8);
+
+  RtkProvisioner? _rtkProvisioner;
+
+  @override
+  Future<void> prepareRtkRewrite() async {
+    try {
+      await env.loaded;
+      if (!await rootfsDir.exists()) return;
+      final provisioner = _rtkProvisioner ??= RtkProvisioner(
+        rootfsDir: rootfsDir,
+      );
+      await provisioner
+          .ensureInstalled(env.state.arch)
+          .timeout(rtkPrepareWait, onTimeout: () {});
+    } catch (_) {
+      // The rewrite fails open, so a broken install never blocks the shell.
+    }
+  }
 
   @override
   Future<RuntimeStatus> status() async {
