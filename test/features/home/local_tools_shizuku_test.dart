@@ -20,6 +20,7 @@ void main() {
 
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    LocalToolsService.resetDeviceRtk();
   });
 
   tearDown(() {
@@ -38,6 +39,31 @@ void main() {
         'rationale': false,
         'serviceConnected': false,
       });
+
+  String shellJson({int exitCode = 0, String stdout = ''}) => jsonEncode({
+    'exitCode': exitCode,
+    'stdout': stdout,
+    'stderr': '',
+    'timedOut': false,
+    'truncated': false,
+    'durationMs': 1,
+  });
+
+  /// Answers the RTK probe and rewrite calls that device_shell makes first.
+  /// Returns the JSON reply, or null when [command] is the real command.
+  String? rtkReply(String command, {String? rewrite}) {
+    if (command.startsWith('test -x /data/local/tmp/rtk')) {
+      return shellJson();
+    }
+    if (command.contains('.kelivo-rtk-')) return shellJson();
+    if (command.contains('rtk rewrite -- ')) {
+      return shellJson(
+        exitCode: rewrite == null ? 1 : 3,
+        stdout: rewrite ?? '',
+      );
+    }
+    return null;
+  }
 
   test('Shizuku tools are registered, Android-only and approval-gated', () {
     expect(LocalToolNames.all, contains(LocalToolNames.deviceShell));
@@ -84,21 +110,19 @@ void main() {
 
   test('device_shell runs a command when Shizuku is ready', () async {
     final calls = <String>[];
+    final commands = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
       if (call.method == 'status') return statusJson();
       expect(call.method, 'exec');
       final args = jsonDecode(call.arguments as String) as Map;
-      expect(args['command'], 'id');
+      final command = args['command'] as String;
+      commands.add(command);
+      final rtk = rtkReply(command);
+      if (rtk != null) return rtk;
+      expect(command, 'id');
       expect(args['timeoutMs'], 5000);
-      return jsonEncode({
-        'exitCode': 0,
-        'stdout': 'uid=2000(shell) gid=2000(shell)',
-        'stderr': '',
-        'timedOut': false,
-        'truncated': false,
-        'durationMs': 12,
-      });
+      return shellJson(stdout: 'uid=2000(shell) gid=2000(shell)');
     });
 
     final raw = await LocalToolsService.tryHandleToolCall(
@@ -112,7 +136,56 @@ void main() {
     expect(result['exitCode'], 0);
     expect(result['stdout'], contains('uid=2000(shell)'));
     expect(result['timedOut'], isFalse);
-    expect(calls, ['status', 'exec']);
+    expect(result.containsKey('command'), isFalse);
+    expect(commands.last, 'id');
+    expect(calls.first, 'status');
+  });
+
+  test('device_shell runs the rewritten command and reports it', () async {
+    final commands = <String>[];
+    var rewriteReply = 'rtk ls -l /sdcard/Download';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return statusJson();
+      final command =
+          (jsonDecode(call.arguments as String) as Map)['command'] as String;
+      commands.add(command);
+      final rtk = rtkReply(command, rewrite: rewriteReply);
+      if (rtk != null) return rtk;
+      return shellJson(stdout: 'rewritten-output');
+    });
+
+    final raw = await LocalToolsService.tryHandleToolCall(
+      LocalToolNames.deviceShell,
+      {'command': 'ls -l /sdcard/Download'},
+      androidAssistant,
+    );
+
+    final result = jsonDecode(raw!) as Map<String, dynamic>;
+    expect(result['command'], 'rtk ls -l /sdcard/Download');
+    expect(result['stdout'], 'rewritten-output');
+    expect(commands.last, 'rtk ls -l /sdcard/Download');
+  });
+
+  test('device_shell keeps the command when rtk has no filter', () async {
+    final commands = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return statusJson();
+      final command =
+          (jsonDecode(call.arguments as String) as Map)['command'] as String;
+      commands.add(command);
+      // rtkReply with no rewrite answers exit 1, so nothing changes.
+      return rtkReply(command) ?? shellJson(stdout: 'uid=2000(shell)');
+    });
+
+    final raw = await LocalToolsService.tryHandleToolCall(
+      LocalToolNames.deviceShell,
+      {'command': 'pm list packages'},
+      androidAssistant,
+    );
+
+    final result = jsonDecode(raw!) as Map<String, dynamic>;
+    expect(result.containsKey('command'), isFalse);
+    expect(commands.last, 'pm list packages');
   });
 
   test('device_shell asks for permission once when it is denied', () async {
@@ -127,14 +200,10 @@ void main() {
           granted = true;
           return jsonEncode({'granted': true});
         case 'exec':
-          return jsonEncode({
-            'exitCode': 0,
-            'stdout': 'ok',
-            'stderr': '',
-            'timedOut': false,
-            'truncated': false,
-            'durationMs': 5,
-          });
+          final command =
+              (jsonDecode(call.arguments as String) as Map)['command']
+                  as String;
+          return rtkReply(command) ?? shellJson(stdout: 'ok');
       }
       fail('unexpected call ${call.method}');
     });
@@ -147,8 +216,9 @@ void main() {
 
     final result = jsonDecode(raw!) as Map<String, dynamic>;
     expect(result['stdout'], 'ok');
-    expect(calls, ['status', 'requestPermission', 'status', 'exec']);
+    expect(calls.take(3), ['status', 'requestPermission', 'status']);
     expect(calls.where((c) => c == 'requestPermission').length, 1);
+    expect(calls.last, 'exec');
   });
 
   test(
