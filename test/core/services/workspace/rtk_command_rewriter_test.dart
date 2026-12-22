@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,14 +21,15 @@ class _RewriteRuntime extends WorkspaceRuntime {
 
   @override
   Stream<CommandEvent> run(CommandRequest request) async* {
+    final index = requests.length;
     requests.add(request);
-    if (failAfter != null && requests.length > failAfter!) {
-      throw StateError('runtime down');
-    }
     if (request.command == 'rtk --version') {
       yield CommandOutput(OutputStreamKind.stdout, utf8.encode('rtk 1.4.0\n'));
       yield _exit(0);
       return;
+    }
+    if (failAfter != null && index >= failAfter!) {
+      throw StateError('runtime down');
     }
     final command = request.env[kRtkCommandVariable] ?? '';
     final (code, output) = answers[command] ?? (1, '');
@@ -102,7 +102,7 @@ void main() {
 
   test('keeps the command when the runtime throws or times out', () async {
     final runtime = _RewriteRuntime({'git status': (3, 'rtk git status\n')})
-      ..failAfter = 1;
+      ..failAfter = 0;
     expect(
       await rewriteWithRtk(
         runtime: runtime,

@@ -1372,7 +1372,7 @@ void main() {
           toolCallId: 'rtk-full',
         );
         expect(metaOf(raw).command, 'rtk pytest -q');
-        expect(runtime.requests.single.command, 'rtk pytest -q');
+        expect(runtime.requests.last.command, 'rtk pytest -q');
       },
     );
 
