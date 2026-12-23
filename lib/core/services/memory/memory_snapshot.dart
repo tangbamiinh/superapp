@@ -1,6 +1,7 @@
 import '../../database/chat_database_repository.dart';
 import '../../models/assistant.dart';
 import '../../models/memory_entry.dart';
+import '../../utils/token_estimator.dart';
 import 'memory_block_builder.dart';
 import 'memory_prompts.dart';
 
@@ -26,12 +27,17 @@ Future<MemorySnapshotState> readMemorySnapshot({
   final profileBlock = assistant.canUseUserProfile
       ? MemoryBlockBuilder.buildProfileBlock(fields: fields, lang: lang)
       : '';
+  final prefixReserve =
+      estimateTokens(profileBlock) +
+      estimateTokens(MemoryPrompts.introFullFor(lang)) +
+      4;
   final memoryBlock = MemoryBlockBuilder.buildMemoryBlock(
     visible: visible,
     totalByType: totals,
     lang: lang,
     maxItems: maxItems,
     fullInjectionTypes: assistant.memoryFullInjectionTypes,
+    maxTokens: MemoryBlockBuilder.snapshotMaxTokens - prefixReserve,
   );
   return (
     prefix: MemoryBlockBuilder.buildFullSnapshotPrefix(
