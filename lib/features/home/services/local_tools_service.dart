@@ -112,6 +112,7 @@ class LocalToolNames {
     remindersCreate,
     remindersComplete,
     deviceShell,
+    skillManage,
   ];
 
   /// Tools handled by the media lane instead of the ordinary local-tool switch.
