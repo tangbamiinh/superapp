@@ -5,7 +5,15 @@ import '../../utils/token_estimator.dart';
 import 'memory_block_builder.dart';
 import 'memory_prompts.dart';
 
-typedef MemorySnapshotState = ({String prefix, String hash, bool isEmpty});
+typedef MemorySnapshotState = ({
+  String prefix,
+  String hash,
+  bool isEmpty,
+  // Every visible entry line per type, without the token cap.
+  Map<MemoryType, Set<String>> lines,
+  // Entry lines that fit the token cap and reach the prompt.
+  Map<MemoryType, Set<String>> shown,
+});
 
 /// The same effective profile and memory blocks for requests and usage caches.
 Future<MemorySnapshotState> readMemorySnapshot({
@@ -39,6 +47,12 @@ Future<MemorySnapshotState> readMemorySnapshot({
     fullInjectionTypes: assistant.memoryFullInjectionTypes,
     maxTokens: MemoryBlockBuilder.snapshotMaxTokens - prefixReserve,
   );
+  final lines = <MemoryType, Set<String>>{};
+  for (final entry in visible) {
+    lines
+        .putIfAbsent(entry.type, () => <String>{})
+        .add(MemoryBlockBuilder.entryLine(entry));
+  }
   return (
     prefix: MemoryBlockBuilder.buildFullSnapshotPrefix(
       profileBlock,
@@ -48,5 +62,7 @@ Future<MemorySnapshotState> readMemorySnapshot({
     hash: MemoryBlockBuilder.hashBlocks(profileBlock, memoryBlock),
     isEmpty:
         visible.isEmpty && fields.every((field) => field.value.trim().isEmpty),
+    lines: lines,
+    shown: MemoryBlockBuilder.memoryLinesOf(memoryBlock),
   );
 }

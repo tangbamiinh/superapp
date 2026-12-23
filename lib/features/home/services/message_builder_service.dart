@@ -15,6 +15,7 @@ import '../../../core/database/chat_database_repository.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/chat_message.dart';
+import '../../../core/models/memory_entry.dart';
 import '../../../core/models/context_operation.dart';
 import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
@@ -1743,6 +1744,16 @@ class MessageBuilderService {
       live = carriers.last;
     }
 
+    // Delta snapshots: when the live carrier speaks as an update, carriers
+    // before it stay byte-identical so the provider prompt cache holds. The
+    // live carrier states whatever those carriers no longer get right. A live
+    // carrier that speaks as a full snapshot still drops the others, because a
+    // second full snapshot would repeat the same entries.
+    final liveSplit = MemoryBlockBuilder.splitInjectedPrefix(
+      apiMessages[live]['content'] as String,
+    );
+    final liveUnchanged = wanted == null || wanted == liveSplit?.prefix;
+    final keepEarlier = liveUnchanged && liveSplit?.kind == 'update';
     for (final i in carriers) {
       final message = apiMessages[i];
       final split = MemoryBlockBuilder.splitInjectedPrefix(
@@ -1760,6 +1771,7 @@ class MessageBuilderService {
         );
         continue;
       }
+      if (i < live && keepEarlier) continue;
       message['content'] = split.rest;
       ContextSegmentTags.replaceWithSingle(
         message,
@@ -2045,6 +2057,22 @@ class MessageBuilderService {
             ? historyUserIds.any(retainedCarriers.contains)
             : await repo.anyPromptCarriesMemorySnapshot(historyUserIds));
 
+    // Memory entry lines the model can still read from the carriers of this
+    // conversation. Carriers stay byte-identical, so a change is announced as
+    // a delta against exactly the lines still visible in the prompt.
+    var shownLines = <MemoryType, Set<String>>{};
+    if (historyUserIds.isNotEmpty) {
+      final carrierRows = await repo.getMessagePrompts(historyUserIds);
+      for (final id in historyUserIds) {
+        final row = carrierRows[id];
+        if (row == null || !row.carriesMemorySnapshot) continue;
+        shownLines = MemoryBlockBuilder.applyInjectedPrefix(
+          shownLines,
+          row.payload,
+        );
+      }
+    }
+
     // CRITICAL: compare against the prior hash BEFORE any write (appendix §6).
     // Writing first makes currentHash == injectedMemoryHash and no change is
     // ever detected again.
@@ -2061,31 +2089,59 @@ class MessageBuilderService {
         ? pass.injectedHash
         : await repo.getConversationInjectedMemoryHash(conversation.id);
 
-    // Nothing visible left. The snapshots already frozen into history are
-    // dropped on the way out by [refreshMemorySnapshots], so no update
-    // block has to announce the emptiness — but the conversation must record
-    // that its context now carries no snapshot at all. Skipping that write
-    // would leave the hash of the vanished snapshot behind, and re-adding the
-    // same content later would hash equal to it and never be injected again.
+    // Nothing visible left. Old carriers stay frozen, so the removal must be
+    // announced, and the conversation must record that its context now carries
+    // no snapshot. Skipping that write would leave the hash of the vanished
+    // snapshot behind, and re-adding the same content later would hash equal
+    // to it and never be injected again.
     if (current.isEmpty) {
       if (!hasSnapshot && previousHash == null) return _noMemoryPrefix;
       pass?.recordInjectedHash(null);
+      final delta = MemoryBlockBuilder.buildDeltaPrefix(
+        previous: shownLines,
+        current: const {},
+        shown: const {},
+        lang: lang,
+      );
       return (
-        prefix: '',
+        prefix: delta,
         hash: null,
         // Already cleared on an earlier turn: recording it again would rewrite
         // the same null every turn the memory stays empty.
         persistHash: previousHash != null,
-        snapshotKind: null,
+        snapshotKind: delta.isEmpty ? null : 'update',
       );
     }
 
-    // Already the snapshot in context, and a message still carries it.
-    if (hasSnapshot && currentHash == previousHash) return _noMemoryPrefix;
+    final delta = shownLines.isEmpty
+        ? ''
+        : MemoryBlockBuilder.buildDeltaPrefix(
+            previous: shownLines,
+            current: current.lines,
+            shown: current.shown,
+            lang: lang,
+          );
+
+    // Already the snapshot in context, nothing to correct.
+    if (hasSnapshot && currentHash == previousHash && delta.isEmpty) {
+      return _noMemoryPrefix;
+    }
 
     // The hash lands in the database through freezeMessagePrompt, in the same
     // transaction as the prompt row.
     pass?.recordInjectedHash(currentHash);
+
+    // Carriers exist and entries changed: correct them in place of rewriting.
+    if (hasSnapshot && delta.isNotEmpty) {
+      return (
+        prefix: delta,
+        hash: currentHash,
+        persistHash: true,
+        snapshotKind: 'update',
+      );
+    }
+
+    // No carrier to correct, or only the profile changed.
     return (
       prefix: current.prefix,
       hash: currentHash,

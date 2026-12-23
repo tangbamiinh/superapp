@@ -724,6 +724,139 @@ void main() {
       expect(result.hash, isNot('oldhash012345678'));
     });
 
+    test(
+      'edited entry is removed by a delta and the carrier stays frozen',
+      () async {
+        await seedAssistant('assistant-1');
+        await putEntry(id: 'mem_01', content: 'User likes Flutter.');
+        final conversation = await seedConversation('conv-1');
+        await seedUserMessage(id: 'u1', conversationId: 'conv-1');
+        await seedUserMessage(
+          id: 'u-new',
+          conversationId: 'conv-1',
+          content: 'next',
+          messageOrder: 1,
+        );
+        final service = buildService();
+
+        final first = await service.resolveMemoryPrefix(
+          conversation: conversation,
+          assistant: assistant,
+          apiMessages: [
+            {
+              'role': 'user',
+              'content': 'hi',
+              MessageBuilderService.internalRevisionIdKey: 'u1',
+            },
+          ],
+          currentMessageId: 'u1',
+          lang: MemoryPromptLang.zh,
+        );
+        expect(first.snapshotKind, 'full');
+        await chatRepository.freezeMessagePrompt(
+          revisionId: 'u1',
+          conversationId: 'conv-1',
+          payload: '${first.prefix}hi',
+          carriesMemorySnapshot: true,
+          injectedMemoryHash: Value(first.hash),
+        );
+
+        // The entry is edited between turns.
+        await putEntry(id: 'mem_01', content: 'User likes Compose.');
+
+        final second = await service.resolveMemoryPrefix(
+          conversation: conversation,
+          assistant: assistant,
+          apiMessages: [
+            {
+              'role': 'user',
+              'content': '${first.prefix}hi',
+              MessageBuilderService.internalRevisionIdKey: 'u1',
+            },
+            {
+              'role': 'user',
+              'content': 'next',
+              MessageBuilderService.internalRevisionIdKey: 'u-new',
+            },
+          ],
+          currentMessageId: 'u-new',
+          lang: MemoryPromptLang.zh,
+        );
+
+        // The delta states the stale entry as removed and the edit as added.
+        expect(second.snapshotKind, 'update');
+        expect(second.prefix, isNot(contains(MemoryPrompts.introFullZh)));
+        expect(second.prefix, contains('change="remove"'));
+        expect(second.prefix, contains('User likes Flutter.'));
+        expect(second.prefix, contains('change="add"'));
+        expect(second.prefix, contains('User likes Compose.'));
+        expect(second.persistHash, isTrue);
+        expect(second.hash, isNot(first.hash));
+        expect(
+          MemoryBlockBuilder.endOfInjectedPrefix(second.prefix),
+          isNotNull,
+        );
+
+        // The carrier row is byte-identical, so message 1 keeps its cache.
+        final frozen = await chatRepository.getMessagePrompt('u1');
+        expect(frozen!.payload, '${first.prefix}hi');
+        expect(frozen.carriesMemorySnapshot, isTrue);
+
+        // Replaying the history leaves no stale entry in the state.
+        final replayed = MemoryBlockBuilder.applyInjectedPrefix(
+          MemoryBlockBuilder.applyInjectedPrefix(
+            <MemoryType, Set<String>>{},
+            first.prefix,
+          ),
+          second.prefix,
+        );
+        final lines = replayed.values.expand((line) => line).toList();
+        expect(
+          lines.any((line) => line.contains('User likes Flutter.')),
+          isFalse,
+        );
+        expect(
+          lines.any((line) => line.contains('User likes Compose.')),
+          isTrue,
+        );
+
+        // Persist the delta carrier like the send path does.
+        await chatRepository.freezeMessagePrompt(
+          revisionId: 'u-new',
+          conversationId: 'conv-1',
+          payload: '${second.prefix}next',
+          carriesMemorySnapshot: true,
+          injectedMemoryHash: Value(second.hash),
+        );
+
+        // A third turn with unchanged memory injects nothing.
+        final third = await service.resolveMemoryPrefix(
+          conversation: conversation,
+          assistant: assistant,
+          apiMessages: [
+            {
+              'role': 'user',
+              'content': '${first.prefix}hi',
+              MessageBuilderService.internalRevisionIdKey: 'u1',
+            },
+            {
+              'role': 'user',
+              'content': '${second.prefix}next',
+              MessageBuilderService.internalRevisionIdKey: 'u-new',
+            },
+            {
+              'role': 'user',
+              'content': 'later',
+              MessageBuilderService.internalRevisionIdKey: 'u-next',
+            },
+          ],
+          currentMessageId: 'u-next',
+          lang: MemoryPromptLang.zh,
+        );
+        expect(third.prefix, isEmpty);
+      },
+    );
+
     test('deleting the last memory clears the hash, injects nothing', () async {
       await seedAssistant('assistant-1');
       await putEntry(id: 'mem_01', content: 'User likes Flutter.');
@@ -780,10 +913,11 @@ void main() {
         lang: MemoryPromptLang.zh,
       );
 
-      // The stale snapshot on u1 is dropped at send time instead of being
-      // corrected by an empty update block, so nothing is injected here — but
-      // the conversation must record that its context now carries none.
-      expect(cleared.prefix, isEmpty);
+      // The snapshot on u1 stays frozen, so the removal is announced by a
+      // delta block instead of stripping the carrier.
+      expect(cleared.prefix, contains('change="remove"'));
+      expect(cleared.prefix, contains('User likes Flutter.'));
+      expect(cleared.snapshotKind, 'update');
       expect(cleared.persistHash, isTrue);
       expect(cleared.hash, isNull);
       expect(
@@ -1528,11 +1662,19 @@ void main() {
           sourceMessages: [u1, u2],
         );
 
-        final sent = secondTurn.map((m) => m['content'].toString()).join('\n');
-        expect(sent, isNot(contains('User likes Flutter.')));
-        expect(sent, isNot(contains('<user_profile/>')));
-        expect(sent, isNot(contains(MemoryPrompts.introFullZh)));
-        expect(secondTurn.first['content'], 'hi');
+        // The frozen carrier stays byte-identical, so the prompt cache holds.
+        expect(secondTurn.first['content'], contains('User likes Flutter.'));
+        expect(
+          secondTurn.first['content'],
+          contains(MemoryPrompts.introFullZh),
+        );
+
+        // The newest user message announces the removal instead.
+        final delta = secondTurn[2]['content'].toString();
+        expect(delta, contains(MemoryPrompts.introUpdateZh));
+        expect(delta, contains('change="remove"'));
+        expect(delta, contains('- [2026-08-01] User likes Flutter.'));
+
         expect(
           await chatRepository.getConversationInjectedMemoryHash('conv-2'),
           isNull,
@@ -1634,11 +1776,15 @@ void main() {
         sourceMessages: [u1, u2, u3],
       );
 
-      expect(apiMessages[0]['content'], 'hi');
+      // Carriers stay byte-identical, so the provider prompt cache holds.
+      expect(apiMessages[0]['content'], '${stale}hi');
       expect(apiMessages[1]['content'], contains('User likes Flutter.'));
-      expect(apiMessages[2]['content'], 'third');
-      final sent = apiMessages.map((m) => m['content'].toString()).join('\n');
-      expect(sent, isNot(contains('stale entry')));
+
+      // The stale entry is retired by a delta on the newest user message.
+      final delta = apiMessages[2]['content'].toString();
+      expect(delta, contains('change="remove"'));
+      expect(delta, contains('- [2026-08-01] stale entry'));
+      expect(MemoryBlockBuilder.endOfInjectedPrefix(delta), isNotNull);
     });
   });
 
@@ -1737,7 +1883,9 @@ void main() {
         }
         final sent = apiMessages.map((m) => m['content']).join('\n');
         expect(sent, contains('Memory after the update.'));
-        expect(sent, isNot(contains('Memory before the update.')));
+        // Frozen carriers stay byte-identical, so a delta retires the old line.
+        expect(sent, contains('change="remove"'));
+        expect(sent, contains('- [2026-08-01] Memory before the update.'));
         expect(sent, isNot(contains('Extracted PDF contents')));
         expect(MemoryPrompts.introFullZh.allMatches(sent), hasLength(1));
         expect(
@@ -1860,8 +2008,11 @@ void main() {
           sourceMessages: [ordinary, pdf],
           nativePdfInput: true,
         );
-        expect(apiMessages[0]['content'], '${latestSnapshot.prefix}hi');
-        expect(apiMessages[1]['content'], 'PDF question');
+        // Frozen carriers stay byte-identical, so a delta retires the old line.
+        expect(apiMessages[0]['content'], frozenOrdinary);
+        final delta = apiMessages[1]['content'].toString();
+        expect(delta, contains('change="remove"'));
+        expect(delta, endsWith('PDF question'));
         expect(
           (await chatRepository.getMessagePrompt(ordinary.id))!.payload,
           frozenOrdinary,
@@ -2098,8 +2249,11 @@ void main() {
 
         expect(apiMessages[0]['content'], contains('User likes Flutter.'));
         expect(apiMessages[1]['content'], 'again');
+        // The later frozen carrier is still dropped: a stale snapshot after the
+        // delta would state the old entry again.
         final sent = apiMessages.map((m) => m['content'].toString()).join('\n');
-        expect(sent, isNot(contains('stale entry')));
+        expect(sent, contains('change="remove"'));
+        expect(sent, contains('- [2026-08-01] stale entry'));
       },
     );
 
