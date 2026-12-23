@@ -1883,7 +1883,9 @@ void main() {
         }
         final sent = apiMessages.map((m) => m['content']).join('\n');
         expect(sent, contains('Memory after the update.'));
-        expect(sent, isNot(contains('Memory before the update.')));
+        // Frozen carriers stay byte-identical, so a delta retires the old line.
+        expect(sent, contains('change="remove"'));
+        expect(sent, contains('- [2026-08-01] Memory before the update.'));
         expect(sent, isNot(contains('Extracted PDF contents')));
         expect(MemoryPrompts.introFullZh.allMatches(sent), hasLength(1));
         expect(
@@ -2006,8 +2008,11 @@ void main() {
           sourceMessages: [ordinary, pdf],
           nativePdfInput: true,
         );
-        expect(apiMessages[0]['content'], '${latestSnapshot.prefix}hi');
-        expect(apiMessages[1]['content'], 'PDF question');
+        // Frozen carriers stay byte-identical, so a delta retires the old line.
+        expect(apiMessages[0]['content'], frozenOrdinary);
+        final delta = apiMessages[1]['content'].toString();
+        expect(delta, contains('change="remove"'));
+        expect(delta, endsWith('PDF question'));
         expect(
           (await chatRepository.getMessagePrompt(ordinary.id))!.payload,
           frozenOrdinary,
