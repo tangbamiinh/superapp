@@ -7446,6 +7446,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu cihazdaki uygulama ekran kullanımını sorgular, Kullanım erişimi izni gerektirir.';
 
   @override
+  String get assistantEditLocalToolSkillManageTitle => 'Becerileri yönet';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle =>
+      'Sohbette beceri oluştur ve güncelle';
+
+  @override
   String get shizukuSummaryNotInstalled =>
       'Shizuku yüklü değil. Önce Shizuku uygulamasını yükleyin.';
 

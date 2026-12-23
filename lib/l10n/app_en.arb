@@ -3621,6 +3621,8 @@
   "assistantEditLocalToolCalculateSubtitle": "Evaluate mathematical expressions, supports + - * / power sqrt sin cos etc.",
   "assistantEditLocalToolScreenTimeTitle": "Screen Time",
   "assistantEditLocalToolScreenTimeSubtitle": "Query app screen usage on this device, requires the Usage access permission.",
+  "assistantEditLocalToolSkillManageTitle": "Manage skills",
+  "assistantEditLocalToolSkillManageSubtitle": "Create and update skills from chat",
   "shizukuSummaryNotInstalled": "Shizuku is not installed. Install the Shizuku app first.",
   "shizukuSummaryNotRunning": "Shizuku is installed, but the server is not running. Start it in the Shizuku app.",
   "shizukuSummaryPermissionNeeded": "Shizuku is running. Grant access so the assistant can use the device shell.",
@@ -15709,6 +15711,12 @@
   },
   "@assistantEditLocalToolScreenTimeSubtitle": {
     "description": "Subtitle under the Screen Time tool row noting it queries app usage time and requires the Usage access permission."
+  },
+  "@assistantEditLocalToolSkillManageTitle": {
+    "description": "Title of the Manage skills local tool row in local tools settings; the assistant creates and updates skill files with it."
+  },
+  "@assistantEditLocalToolSkillManageSubtitle": {
+    "description": "Subtitle under the Manage skills tool row describing that the assistant can create and update skills from chat."
   },
   "@shizukuSummaryNotInstalled": {
     "description": "Shizuku settings page: the Shizuku app is not installed on this phone."

@@ -13221,6 +13221,18 @@ abstract class AppLocalizations {
   /// **'Query app screen usage on this device, requires the Usage access permission.'**
   String get assistantEditLocalToolScreenTimeSubtitle;
 
+  /// Title of the Manage skills local tool row in local tools settings; the assistant creates and updates skill files with it.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage skills'**
+  String get assistantEditLocalToolSkillManageTitle;
+
+  /// Subtitle under the Manage skills tool row describing that the assistant can create and update skills from chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and update skills from chat'**
+  String get assistantEditLocalToolSkillManageSubtitle;
+
   /// Shizuku settings page: the Shizuku app is not installed on this phone.
   ///
   /// In en, this message translates to:

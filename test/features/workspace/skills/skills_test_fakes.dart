@@ -140,6 +140,33 @@ class FakeSkillsService extends ChangeNotifier implements SkillsService {
   Future<void> incrementUseCount(String id) async {}
 
   @override
+  Future<Skill> createAgentSkill({
+    required String name,
+    required String description,
+    required String body,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> patchSkillBody({
+    required String id,
+    required String oldText,
+    required String newText,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> writeSkillFile({
+    required String id,
+    required String relativePath,
+    required String content,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<void> updateBody(String id, String markdown) async {
     updatedBodies.add((id, markdown));
     final parsed = SkillFrontmatter.parse(markdown);

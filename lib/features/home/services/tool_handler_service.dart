@@ -20,6 +20,7 @@ import '../../../core/providers/memory_provider.dart';
 import '../../../core/providers/memory_provider_v2.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/session_todo_provider.dart';
+import '../../../core/services/skills/skill_manage_tool.dart';
 import '../../../core/providers/tts_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/builtin_tools.dart' as native_tools;
@@ -997,6 +998,16 @@ class ToolHandlerService {
                     }
                   },
             onSubagentTool: runSubagentTool,
+            onSkillManageTool: (skillArgs) async {
+              final skills = providerSource.readOrNull<SkillsService>();
+              if (skills == null) {
+                return jsonEncode({
+                  'ok': false,
+                  'error': 'skill library is not available',
+                });
+              }
+              return SkillManageTool.run(skills, skillArgs);
+            },
             toolCallId: toolCallId,
           );
           if (localResult != null) {

@@ -46,6 +46,7 @@ void main() {
       LocalToolNames.generateMusic,
       LocalToolNames.sessionTodo,
       LocalToolNames.subagent,
+      LocalToolNames.skillManage,
     ]);
   });
 }
