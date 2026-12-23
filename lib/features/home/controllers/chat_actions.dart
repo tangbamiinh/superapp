@@ -2563,7 +2563,7 @@ class ChatActions {
             (ctx.imageContext?.images.isEmpty ?? true) &&
             plainRequestBelowThreshold(
               body,
-              budget.input * initial.triggerInputRatio / history.calibration,
+              budget.triggerTokens(initial) / history.calibration,
             )) {
           history.lastEstimatedTokens = 0;
           if (chatService.contextCompression.noticeFor(id)?.kind ==
