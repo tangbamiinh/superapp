@@ -13220,6 +13220,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Query app screen usage on this device, requires the Usage access permission.'**
   String get assistantEditLocalToolScreenTimeSubtitle;
+
   /// Title of the Manage skills local tool row in local tools settings; the assistant creates and updates skill files with it.
   ///
   /// In en, this message translates to:
