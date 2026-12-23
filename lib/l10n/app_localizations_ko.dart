@@ -7185,6 +7185,12 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 기기의 앱 화면 사용 시간을 조회하며, 사용 정보 접근 권한이 필요합니다.';
 
   @override
+  String get assistantEditLocalToolSkillManageTitle => '스킬 관리';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '대화에서 스킬을 만들고 업데이트';
+
+  @override
   String get shizukuSummaryNotInstalled =>
       'Shizuku가 설치되어 있지 않습니다. 먼저 Shizuku 앱을 설치하세요.';
 

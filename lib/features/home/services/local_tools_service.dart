@@ -9,6 +9,7 @@ import '../../../core/models/health_data_type.dart';
 import '../../../core/services/browser/browser_tools_service.dart';
 import '../../../core/services/device/device_rtk_rewriter.dart';
 import '../../../core/services/device/shizuku_bridge.dart';
+import '../../../core/services/skills/skill_manage_tool.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/services/workspace/output_buffer.dart';
 import 'calculator_service.dart';
@@ -26,6 +27,10 @@ typedef SessionTodoToolRunner =
 /// Runs one `subagent` tool call and returns its JSON result.
 typedef SubagentToolRunner =
     Future<String> Function(Map<String, dynamic> args, String? callId);
+
+/// Applies one `skill_manage` tool call for the active skill library.
+typedef SkillManageToolRunner =
+    Future<String> Function(Map<String, dynamic> args);
 
 class LocalToolNames {
   const LocalToolNames._();
@@ -58,6 +63,7 @@ class LocalToolNames {
   static const String generateMusic = 'generate_music';
   static const String sessionTodo = 'session_todo';
   static const String subagent = 'subagent';
+  static const String skillManage = SkillManageTool.name;
 
   /// Read-only tool names the `subagent` tool can advertise.
   static const List<String> subagentReadOnlyTools = [
@@ -98,6 +104,7 @@ class LocalToolNames {
     generateMusic,
     sessionTodo,
     subagent,
+    skillManage,
   ];
 
   static const List<String> requiresUserApproval = [
@@ -105,6 +112,7 @@ class LocalToolNames {
     remindersCreate,
     remindersComplete,
     deviceShell,
+    skillManage,
   ];
 
   /// Tools handled by the media lane instead of the ordinary local-tool switch.
@@ -568,6 +576,8 @@ class LocalToolsService {
         return _sessionTodoDefinition;
       case LocalToolNames.subagent:
         return _subagentDefinition;
+      case LocalToolNames.skillManage:
+        return SkillManageTool.definition;
       default:
         throw ArgumentError.value(name, 'name', 'Unknown local tool');
     }
@@ -625,10 +635,20 @@ class LocalToolsService {
     MediaToolRunner? onRunMediaTool,
     SessionTodoToolRunner? onSessionTodoTool,
     SubagentToolRunner? onSubagentTool,
+    SkillManageToolRunner? onSkillManageTool,
     String? toolCallId,
   }) async {
     if (assistant == null || !assistant.localToolIds.contains(name)) {
       return null;
+    }
+    if (name == LocalToolNames.skillManage) {
+      if (onSkillManageTool == null) {
+        return jsonEncode({
+          'ok': false,
+          'error': 'skill_manage is not available in this context',
+        });
+      }
+      return onSkillManageTool(args);
     }
     if (name == LocalToolNames.subagent) {
       if (onSubagentTool == null) {

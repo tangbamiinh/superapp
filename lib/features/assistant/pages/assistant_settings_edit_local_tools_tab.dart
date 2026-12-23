@@ -199,6 +199,17 @@ class _LocalToolsTab extends StatelessWidget {
               enabled: assistant.localToolIds.contains(LocalToolNames.subagent),
               onChanged: (value) => toggleTool(LocalToolNames.subagent, value),
             ),
+            _iosDivider(context),
+            _LocalToolRow(
+              icon: Lucide.WandSparkles,
+              title: l10n.assistantEditLocalToolSkillManageTitle,
+              subtitle: l10n.assistantEditLocalToolSkillManageSubtitle,
+              enabled: assistant.localToolIds.contains(
+                LocalToolNames.skillManage,
+              ),
+              onChanged: (value) =>
+                  toggleTool(LocalToolNames.skillManage, value),
+            ),
             if (DeviceLocalTools.screenTimeSupported) ...[
               _iosDivider(context),
               _LocalToolRow(

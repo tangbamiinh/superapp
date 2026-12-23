@@ -2632,6 +2632,8 @@
   "assistantEditLocalToolCalculateSubtitle": "计算数学表达式，支持加减乘除幂运算 sqrt sin cos 等。",
   "assistantEditLocalToolScreenTimeTitle": "屏幕使用时间",
   "assistantEditLocalToolScreenTimeSubtitle": "查询本设备的应用使用时长，需要授予使用情况访问权限。",
+  "assistantEditLocalToolSkillManageTitle": "管理技能",
+  "assistantEditLocalToolSkillManageSubtitle": "在对话中创建和更新技能",
   "shizukuSummaryNotInstalled": "未安装 Shizuku。请先安装 Shizuku 应用。",
   "shizukuSummaryNotRunning": "已安装 Shizuku，但服务未运行。请在 Shizuku 应用中启动它。",
   "shizukuSummaryPermissionNeeded": "Shizuku 正在运行。授予访问权限后，助手即可使用设备 Shell。",

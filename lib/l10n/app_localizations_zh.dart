@@ -7068,6 +7068,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '查询本设备的应用使用时长，需要授予使用情况访问权限。';
 
   @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
+
+  @override
   String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
 
   @override
@@ -26965,6 +26971,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '查询本设备的应用使用时长，需要授予使用情况访问权限。';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
 
   @override
   String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
@@ -46879,6 +46891,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '查詢本裝置的應用使用時長，需要授予使用情況存取權限。';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在對話中建立和更新技能';
 
   @override
   String get shizukuSummaryNotInstalled => '未安裝 Shizuku。請先安裝 Shizuku 應用程式。';
