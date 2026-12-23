@@ -1,6 +1,6 @@
 # Superapp token-usage optimization plan
 
-Status: phase 1 implemented in this PR. Phases 2-4 are follow-up work.
+Status: phase 1 merged in PR #94. Phase 2 implemented in this PR. Phases 3-4 are follow-up work.
 
 ## Baseline
 
@@ -48,18 +48,24 @@ tokens. A 200 k ceiling removes 26.4%, and a 256 k ceiling removes 20.2%.
 Not in this PR: a settings UI row. The default applies immediately, and the
 value can already be changed through config serialization.
 
-## Phase 2: remove dead weight inside the context
+## Phase 2 (this PR): remove dead weight inside the context
 
-1. **Replace consumed tool results with reference handles.** Keep the last two
-   or three tool rounds full. Swap older results for handles the model can
-   reopen. Turn `replaceConsumedTools` on by default with this rule.
-2. **Cap shell output per call.** Return head and tail capped at 32 KB. Save the
-   full log to disk and return its handle. The current 128 KB cap adds about
-   32 k tokens per command.
-3. **Stop replaying old reasoning.** Keep thinking tokens in the current tool
-   loop only. Use `ReasoningReplayPolicy.toolTurns` where providers allow.
-4. **Reuse image references across turns.** Avoid resending identical images
-   in every request when the provider supports file IDs.
+1. **Replace consumed tool results with reference handles.** Keep the two most
+   recent tool rounds full. Swap older consumed results for
+   `read_chat_context` handles. `replaceConsumedTools` now defaults to on, and
+   a one-time settings migration applies the new default to old profiles.
+2. **Cap shell output per call.** Device shell streams return at most 16 KB
+   head and tail each (32 KB per call) with a run-narrower-command hint.
+   Workspace shell already offloads output over 32 KB to an `outputs/*.txt`
+   file and returns a head and tail preview plus the file handle.
+3. **Stop replaying old reasoning.** DeepSeek, Kimi, GLM, MiMo, and Laguna
+   model defaults now use `ReasoningReplayPolicy.toolTurns` instead of
+   replaying all old reasoning. Signed Anthropic, Gemini, and Responses replay
+   defaults stay unchanged. The active tool loop still keeps its reasoning.
+4. **Reuse image references across turns.** Automatic history image management
+   and model recall are on by default with an 8-image history window. Older
+   images become recallable `view_image` references instead of being sent in
+   every request. Provider file-ID reuse remains a later step.
 
 ## Phase 3: router and cache
 
@@ -88,14 +94,19 @@ Automated checks in this PR:
 - Existing compression model, repository, widget, and chat controller tests
   run in the PR Checks matrix.
 
-Follow-up tests for phase 2:
+Phase 2 tests added in this PR:
 
-- Tool-result reference replacement keeps the last N rounds and replaces older
-  results with resolvable handles.
-- Shell output truncation keeps head and tail, writes the full log, and returns
-  the handle.
-- Reasoning replay omits old thinking and keeps the current tool loop.
-- Image reference reuse sends one image payload for repeated turns.
+- `test/core/services/chat/chat_context_reader_test.dart`: the two newest tool
+  rounds stay full and older consumed results become resolvable handles.
+- `test/core/models/compression_config_test.dart`: consumed tool references
+  default on and explicit off persists.
+- `test/core/services/workspace/output_buffer_test.dart` and
+  `test/features/home/local_tools_shizuku_test.dart`: UTF-8 safe 16 KB
+  head-and-tail cap for device shell output.
+- Model spec resolver, guesser, and vendor default tests cover the new
+  `toolTurns` replay defaults.
+- `test/core/models/image_context_test.dart`: automatic image history and
+  recall default on with an 8-image window.
 
 ## Verification plan
 

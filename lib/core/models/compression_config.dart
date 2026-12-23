@@ -23,7 +23,7 @@ class CompressionConfig {
     this.requestTimeoutMinutes,
     this.includeReference = false,
     this.includeInstructionInjections = false,
-    this.replaceConsumedTools = false,
+    this.replaceConsumedTools = true,
     this.summaryInWorldBookScan = false,
     this.providerId,
     this.modelId,
@@ -130,7 +130,7 @@ class CompressionConfig {
       includeReference: json['includeReference'] as bool? ?? false,
       includeInstructionInjections:
           json['includeInstructionInjections'] as bool? ?? false,
-      replaceConsumedTools: json['replaceConsumedTools'] as bool? ?? false,
+      replaceConsumedTools: json['replaceConsumedTools'] as bool? ?? true,
       summaryInWorldBookScan: json['summaryInWorldBookScan'] as bool? ?? false,
       providerId: json['providerId'] as String?,
       modelId: json['modelId'] as String?,

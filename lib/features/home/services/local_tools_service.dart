@@ -10,6 +10,7 @@ import '../../../core/services/browser/browser_tools_service.dart';
 import '../../../core/services/device/device_rtk_rewriter.dart';
 import '../../../core/services/device/shizuku_bridge.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
+import '../../../core/services/workspace/output_buffer.dart';
 import 'calculator_service.dart';
 
 typedef TextToSpeechStarter = Future<void> Function(String text);
@@ -1735,14 +1736,23 @@ class LocalToolsService {
     await rewriter.prepare().timeout(_deviceRtkPrepareWait, onTimeout: () {});
     final executed = await rewriter.rewrite(command);
     final result = await bridge.exec(executed, timeoutMs: timeoutMs);
+    const streamCap = 16 * 1024;
+    final stdout = truncateUtf8HeadTail(result.stdout, maxBytes: streamCap);
+    final stderr = truncateUtf8HeadTail(result.stderr, maxBytes: streamCap);
+    final capped = stdout != result.stdout || stderr != result.stderr;
+    final truncated = result.truncated || capped;
     return jsonEncode(<String, dynamic>{
       'exitCode': result.exitCode,
-      'stdout': result.stdout,
-      'stderr': result.stderr,
+      'stdout': stdout,
+      'stderr': stderr,
       'timedOut': result.timedOut,
-      'truncated': result.truncated,
+      'truncated': truncated,
       'durationMs': result.durationMs,
       if (executed != command) 'command': executed,
+      if (truncated)
+        'note':
+            'Output was truncated to 16 KB head and tail per stream. '
+            'Rerun with head, tail, or grep to narrow the output.',
       if (result.error != null) 'error': result.error,
     });
   }

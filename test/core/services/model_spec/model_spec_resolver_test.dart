@@ -829,7 +829,7 @@ void main() {
         resolved.sources[ModelSpecField.reasoningDialect],
         SpecSource.vendor,
       );
-      expect(resolved.spec.reasoning.replay, ReasoningReplayPolicy.all);
+      expect(resolved.spec.reasoning.replay, ReasoningReplayPolicy.toolTurns);
       expect(
         resolved.spec.reasoning.replayField,
         ReasoningReplayField.reasoningContent,
@@ -840,16 +840,37 @@ void main() {
       );
     });
 
-    test('supported replay defaults to all and explicit overrides win', () {
+    test('replay defaults by provider and explicit overrides win', () {
       for (final target in [
-        (config: _deepseek(), model: 'deepseek-v4-pro'),
-        (config: _openai(), model: 'kimi-k2.6'),
-        (config: _openai(), model: 'glm-5.2'),
-        (config: _anthropic(), model: 'claude-sonnet-4.6'),
-        (config: _openai().copyWith(useResponseApi: true), model: 'gpt-5.1'),
+        (
+          config: _deepseek(),
+          model: 'deepseek-v4-pro',
+          base: ReasoningReplayPolicy.toolTurns,
+        ),
+        (
+          config: _openai(),
+          model: 'kimi-k2.6',
+          base: ReasoningReplayPolicy.toolTurns,
+        ),
+        (
+          config: _openai(),
+          model: 'glm-5.2',
+          base: ReasoningReplayPolicy.toolTurns,
+        ),
+        (
+          config: _anthropic(),
+          model: 'claude-sonnet-4.6',
+          base: ReasoningReplayPolicy.all,
+        ),
+        (
+          config: _openai().copyWith(useResponseApi: true),
+          model: 'gpt-5.1',
+          base: ReasoningReplayPolicy.all,
+        ),
         (
           config: _openai().copyWith(oauthProvider: OAuthProvider.chatgpt),
           model: 'gpt-5.1',
+          base: ReasoningReplayPolicy.all,
         ),
       ]) {
         for (final policy in [
@@ -865,7 +886,7 @@ void main() {
           );
           final resolved = resolver.resolve(config, target.model);
           expect(resolved.spec.reasoning.replay, policy);
-          expect(resolved.base.reasoning.replay, ReasoningReplayPolicy.all);
+          expect(resolved.base.reasoning.replay, target.base);
           expect(
             resolved.sources[ModelSpecField.reasoningReplay],
             SpecSource.override,

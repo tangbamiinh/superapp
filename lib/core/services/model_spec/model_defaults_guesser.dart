@@ -803,7 +803,7 @@ _ReasoningHit _kimiHighSpeed(String id) {
     dialect: ReasoningDialect.kimiThinking,
     levels: const [],
     canDisable: true,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -812,7 +812,7 @@ _ReasoningHit _kimiCode(String id) {
   return _ladder(
     efforts: const ['none', 'low', 'high', 'max'],
     dialect: ReasoningDialect.kimiThinking,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -822,7 +822,7 @@ _ReasoningHit _kimiK3(String id) {
     efforts: const ['low', 'high', 'max'],
     dialect: ReasoningDialect.openaiReasoningEffort,
     sampling: SamplingPolicy.never,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -832,7 +832,7 @@ _ReasoningHit _kimiHybrid(String id) {
     dialect: ReasoningDialect.kimiThinking,
     canDisable: true,
     sampling: id.contains('kimi-k2.5') ? SamplingPolicy.never : null,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -842,7 +842,7 @@ _ReasoningHit _kimiForced(String id) {
     dialect: ReasoningDialect.kimiThinking,
     canDisable: false,
     sampling: id.contains('kimi-k2.7') ? SamplingPolicy.never : null,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -852,7 +852,7 @@ _ReasoningHit _deepSeek(String id) {
     efforts: const ['low', 'high', 'max'],
     dialect: ReasoningDialect.thinkingType,
     canDisable: true,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -861,7 +861,7 @@ _ReasoningHit _mimo(String id) {
   return _ladder(
     efforts: const ['none', 'low', 'medium', 'high'],
     dialect: ReasoningDialect.thinkingType,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -900,7 +900,7 @@ _ReasoningHit _glm53(String id) {
   return _ladder(
     efforts: const ['low', 'high', 'max'],
     dialect: ReasoningDialect.thinkingType,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -910,7 +910,7 @@ _ReasoningHit _glm52(String id) {
     efforts: const ['low', 'medium', 'high', 'xhigh', 'max'],
     dialect: ReasoningDialect.thinkingType,
     canDisable: true,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -919,7 +919,7 @@ _ReasoningHit _glmOther(String id) {
   return _fixed(
     dialect: ReasoningDialect.thinkingType,
     canDisable: true,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }
@@ -950,7 +950,7 @@ _ReasoningHit _laguna(String id) {
   return _fixed(
     dialect: ReasoningDialect.chatTemplateKwargs,
     canDisable: true,
-    replay: ReasoningReplayPolicy.all,
+    replay: ReasoningReplayPolicy.toolTurns,
     replayField: ReasoningReplayField.reasoningContent,
   );
 }

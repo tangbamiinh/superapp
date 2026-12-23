@@ -182,6 +182,7 @@ class SettingsProvider extends ChangeNotifier {
       'suggestion_opening_count_v1';
   static const String _compressionModeKey = 'auto_compression_mode_v1';
   static const String _compressionDefaultsKey = 'compression_defaults_v1';
+  static const String _compressionToolRefsV2Key = 'compression_tool_refs_v2';
   static const String _compressModelKey = 'compress_model_v1';
   static const String _compressPromptKey = 'compress_prompt_v1';
   static const String _compressLimitModeKey = 'compress_limit_mode_v1';
@@ -1090,8 +1091,18 @@ class SettingsProvider extends ChangeNotifier {
         CompressContextOptions.defaultMaxChars;
     final compressionDefaults = prefs.getString(_compressionDefaultsKey);
     if (compressionDefaults != null) {
+      final stored = Map<String, dynamic>.from(
+        jsonDecode(compressionDefaults) as Map,
+      );
+      if (!(prefs.getBool(_compressionToolRefsV2Key) ?? false)) {
+        // The old opt-in default stored false for every profile. Start the
+        // new default once; later explicit off choices stay off.
+        stored['replaceConsumedTools'] = true;
+        await prefs.setBool(_compressionToolRefsV2Key, true);
+        await prefs.setString(_compressionDefaultsKey, jsonEncode(stored));
+      }
       _compressionDefaults = CompressionConfig.fromJson({
-        ...Map<String, dynamic>.from(jsonDecode(compressionDefaults) as Map),
+        ...stored,
         'mode': prefs.getString(_compressionModeKey) ?? 'notify',
       });
     } else {

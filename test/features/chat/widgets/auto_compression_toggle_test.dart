@@ -153,7 +153,7 @@ void main() {
   }
 
   testWidgets(
-    'optional context settings are visible, off by default and saved for this chat',
+    'optional context settings are visible and saved for this chat',
     (tester) async {
       CompressContextOptions? submitted;
       final fixture = await pumpControls(
@@ -180,13 +180,18 @@ void main() {
       final labels = [
         l.compressionReference,
         l.compressionInstructionInjections,
-        l.compressionToolReferences,
         l.compressionSummaryScan,
       ];
       await open();
       for (final label in labels) {
         expect(tester.widget<IosSwitch>(control(label)).value, isFalse);
       }
+      expect(
+        tester
+            .widget<IosSwitch>(control(l.compressionToolReferences))
+            .value,
+        isTrue,
+      );
       expect(
         tester
             .widget<IosSwitch>(control(l.compressionInstructionInjections))
@@ -207,7 +212,6 @@ void main() {
       final changes = {
         'includeReference': true,
         'includeInstructionInjections': true,
-        'replaceConsumedTools': true,
         'summaryInWorldBookScan': true,
       };
       expect(submitted, isNotNull);
@@ -217,6 +221,10 @@ void main() {
         expect(saved[entry.key], entry.value);
         expect(fixture.settings.compressionDefaults.toJson()[entry.key], false);
       }
+      expect(
+        fixture.settings.compressionDefaults.toJson()['replaceConsumedTools'],
+        isTrue,
+      );
       expect(await fixture.chat.compressionOverrides('other'), isEmpty);
       await open();
       for (final label in labels) {

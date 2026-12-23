@@ -126,7 +126,7 @@ class VendorDefaults {
         host.contains('bigmodel') ||
         host == 'api.z.ai') {
       dialect = ReasoningDialect.thinkingType;
-      replay = ReasoningReplayPolicy.all;
+      replay = ReasoningReplayPolicy.toolTurns;
       replayField = ReasoningReplayField.reasoningContent;
     } else if (host.contains('ark.cn-beijing.volces.com') ||
         host.contains('volc') ||
@@ -134,7 +134,7 @@ class VendorDefaults {
       dialect = ReasoningDialect.thinkingType;
     } else if (host.contains('deepseek')) {
       dialect = ReasoningDialect.thinkingType;
-      replay = ReasoningReplayPolicy.all;
+      replay = ReasoningReplayPolicy.toolTurns;
       replayField = ReasoningReplayField.reasoningContent;
     } else if (host.contains('intern-ai') ||
         host.contains('intern') ||
@@ -142,11 +142,11 @@ class VendorDefaults {
       dialect = ReasoningDialect.internThinkingMode;
     } else if (_isPoolsideHost(host)) {
       dialect = ReasoningDialect.chatTemplateKwargs;
-      replay = ReasoningReplayPolicy.all;
+      replay = ReasoningReplayPolicy.toolTurns;
       replayField = ReasoningReplayField.reasoningContent;
     } else if (isMimoHost) {
       dialect = ReasoningDialect.thinkingType;
-      replay = ReasoningReplayPolicy.all;
+      replay = ReasoningReplayPolicy.toolTurns;
       replayField = ReasoningReplayField.reasoningContent;
     } else if (host == 'api.kimi.com' ||
         host == 'api.moonshot.ai' ||

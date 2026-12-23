@@ -26,17 +26,57 @@ const readChatContextDefinition = <String, dynamic>{
 /// The original selected message parts remain the storage authority. Handles
 /// authorize only references actually emitted by this generation.
 class ChatContextReader {
-  ChatContextReader(this.loadVisibleHistory);
+  ChatContextReader(
+    this.loadVisibleHistory, {
+    this.keepRecentToolRounds = defaultKeepRecentToolRounds,
+  });
+  static const int defaultKeepRecentToolRounds = 2;
   final Future<List<ChatMessage>> Function() loadVisibleHistory;
+  final int keepRecentToolRounds;
   final _references = <String, ({String messageId, int ordinal})>{};
+
+  String _roundKey(String messageId, int boundary) => '$messageId#$boundary';
+
+  Set<String> _recentToolRounds(List<ChatMessage> history) {
+    if (keepRecentToolRounds <= 0) return const {};
+    final rounds = <String>[];
+    final seen = <String>{};
+    for (final message in history) {
+      var boundary = 0;
+      for (final part in message.parts) {
+        if (part is AssistantRoundEndPart) {
+          boundary++;
+          continue;
+        }
+        if (part is! ToolCallPart) continue;
+        final tool = _tool(part);
+        if (tool == null ||
+            tool['content'] == null ||
+            tool['name'] == 'read_chat_context') {
+          continue;
+        }
+        final key = _roundKey(message.id, boundary);
+        if (seen.add(key)) rounds.add(key);
+      }
+    }
+    if (rounds.length <= keepRecentToolRounds) return rounds.toSet();
+    return rounds.skip(rounds.length - keepRecentToolRounds).toSet();
+  }
 
   Future<Map<String, String>> replacements(Set<String> consumed) async {
     final result = <String, String>{};
     final seen = <String>{};
     final ambiguous = <String>{};
-    for (final message in await loadVisibleHistory()) {
+    final history = await loadVisibleHistory();
+    final recent = _recentToolRounds(history);
+    for (final message in history) {
+      var boundary = 0;
       for (var i = 0; i < message.parts.length; i++) {
         final part = message.parts[i];
+        if (part is AssistantRoundEndPart) {
+          boundary++;
+          continue;
+        }
         if (part is! ToolCallPart) continue;
         final tool = _tool(part);
         final id = tool?['id']?.toString();
@@ -57,6 +97,7 @@ class ChatContextReader {
                     .length >
                 1;
         if (!consumed.contains(id) && !consumedInHistory) continue;
+        if (recent.contains(_roundKey(message.id, boundary))) continue;
         final body = tool['content'].toString();
         if (body.length < 1500) continue;
         final source = contextTextReference(message.id, i, id);

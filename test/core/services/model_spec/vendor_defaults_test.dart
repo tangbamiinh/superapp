@@ -248,25 +248,25 @@ void main() {
         VendorDefaults.forProvider(
           _cfg(baseUrl: 'https://inference.poolside.ai/v1'),
         ).replay,
-        ReasoningReplayPolicy.all,
+        ReasoningReplayPolicy.toolTurns,
       );
       expect(
         VendorDefaults.forProvider(
           _cfg(id: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1'),
         ).replay,
-        ReasoningReplayPolicy.all,
+        ReasoningReplayPolicy.toolTurns,
       );
       expect(
         VendorDefaults.forProvider(
           _cfg(id: 'Zhipu', baseUrl: 'https://open.bigmodel.cn/api/paas/v4'),
         ).replay,
-        ReasoningReplayPolicy.all,
+        ReasoningReplayPolicy.toolTurns,
       );
       expect(
         VendorDefaults.forProvider(
           _cfg(id: 'MiMo', baseUrl: 'https://api.xiaomimimo.com/v1'),
         ).replay,
-        ReasoningReplayPolicy.all,
+        ReasoningReplayPolicy.toolTurns,
       );
     });
   });

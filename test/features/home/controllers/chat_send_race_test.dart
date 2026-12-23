@@ -6733,6 +6733,25 @@ WHEN NEW.state = 'failed' BEGIN SELECT RAISE(ABORT, 'terminal write failed'); EN
             const AssistantRoundEndPart(),
           ],
         );
+        for (var round = 1; round <= 2; round++) {
+          await service.addMessage(
+            conversationId: conversation.id,
+            role: 'assistant',
+            parts: [
+              ToolCallPart(
+                jsonEncode({
+                  'id': 'recent-call-$round',
+                  'name': 'read_file',
+                  'arguments': {'path': 'recent-$round.txt'},
+                  'content': 'RECENT_RESULT_$round',
+                }),
+              ),
+              const AssistantRoundEndPart(),
+              TextPart('Recent answer $round'),
+              const AssistantRoundEndPart(),
+            ],
+          );
+        }
         service.contextCompression.skipNextAutomaticTurn(conversation.id);
         var summaryCalls = 0;
         final sent = <Map<String, dynamic>>[];

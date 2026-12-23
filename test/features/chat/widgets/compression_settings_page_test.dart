@@ -45,6 +45,30 @@ void main() {
       reopened.dispose();
     },
   );
+  test(
+    'stored consumed-tool off setting starts the new default once',
+    () async {
+      final harness = await createBusinessTestHarness(
+        initial: {
+          'compression_defaults_v1':
+              '{"replaceConsumedTools":false,"summaryTokens":256}',
+        },
+      );
+      final first = SettingsProvider(harness.preferences);
+      await first.loaded;
+      expect(first.compressionDefaults.replaceConsumedTools, isTrue);
+      await first.setCompressionDefaults(
+        first.compressionDefaults.withOverrides({
+          'replaceConsumedTools': false,
+        }),
+      );
+      final reopened = SettingsProvider(harness.preferences);
+      await reopened.loaded;
+      expect(reopened.compressionDefaults.replaceConsumedTools, isFalse);
+      first.dispose();
+      reopened.dispose();
+    },
+  );
   for (final (platform, width, desktop) in [
     (TargetPlatform.iOS, 360.0, false),
     (TargetPlatform.macOS, 1000.0, true),

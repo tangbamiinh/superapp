@@ -634,7 +634,7 @@ void main() {
         canDisable: true,
         sampling: SamplingPolicy.never,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -643,7 +643,7 @@ void main() {
         levels: const [],
         canDisable: true,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -653,7 +653,7 @@ void main() {
         canDisable: false,
         sampling: SamplingPolicy.never,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -663,7 +663,7 @@ void main() {
         canDisable: false,
         sampling: SamplingPolicy.never,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -677,7 +677,7 @@ void main() {
         canDisable: false,
         sampling: SamplingPolicy.never,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -690,7 +690,7 @@ void main() {
         ],
         canDisable: true,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -703,7 +703,7 @@ void main() {
         ],
         canDisable: true,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -712,7 +712,7 @@ void main() {
         levels: const [],
         canDisable: true,
         maxOutput: 32000,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
     });
@@ -727,7 +727,7 @@ void main() {
           ReasoningLevel.max,
         ],
         canDisable: false,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -741,7 +741,7 @@ void main() {
           ReasoningLevel.max,
         ],
         canDisable: true,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -749,7 +749,7 @@ void main() {
         dialect: ReasoningDialect.thinkingType,
         levels: const [],
         canDisable: true,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -761,7 +761,7 @@ void main() {
           ReasoningLevel.max,
         ],
         canDisable: true,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -773,7 +773,7 @@ void main() {
           ReasoningLevel.high,
         ],
         canDisable: true,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
@@ -843,7 +843,7 @@ void main() {
         dialect: ReasoningDialect.chatTemplateKwargs,
         levels: const [],
         canDisable: true,
-        replay: ReasoningReplayPolicy.all,
+        replay: ReasoningReplayPolicy.toolTurns,
         replayField: ReasoningReplayField.reasoningContent,
       );
       expectHit(
