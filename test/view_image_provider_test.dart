@@ -766,8 +766,10 @@ void main() {
           );
           expect(
             _imagePayloads(requests[1]).length,
-            11,
-            reason: 'one user attachment and ten tool observations',
+            10,
+            reason:
+                'one user attachment plus nine tool observations; the latest '
+                'duplicate reuses the user payload',
           );
           for (final body in requests) {
             expect(jsonEncode(body), isNot(contains('kelivo-image-ref:')));
