@@ -573,6 +573,112 @@ class SkillsService extends ChangeNotifier {
     super.dispose();
   }
 
+  Future<Skill> createAgentSkill({
+    required String name,
+    required String description,
+    required String body,
+  }) {
+    final markdown =
+        '---\n'
+        'name: ${jsonEncode(name.trim())}\n'
+        'description: ${jsonEncode(description.trim())}\n'
+        '---\n\n'
+        '${body.trim()}\n';
+    return _importMarkdown(markdown, SkillSource.agent);
+  }
+
+  Future<void> patchSkillBody({
+    required String id,
+    required String oldText,
+    required String newText,
+  }) async {
+    await loaded;
+    await _serializeMutation(() async {
+      final skill = _require(id);
+      final current = await File(skill.skillMdPath).readAsString();
+      final first = current.indexOf(oldText);
+      if (first < 0) {
+        throw StateError('patch target not found');
+      }
+      if (current.indexOf(oldText, first + oldText.length) >= 0) {
+        throw StateError('patch target is not unique');
+      }
+      final nextMarkdown = current.replaceRange(
+        first,
+        first + oldText.length,
+        newText,
+      );
+      final parsed = SkillFrontmatter.parse(nextMarkdown);
+      final errors = parsed.validate();
+      if (errors.isNotEmpty) {
+        throw FormatException('Invalid SKILL.md: ${errors.join(', ')}');
+      }
+      await File(skill.skillMdPath).writeAsString(nextMarkdown, flush: true);
+      final next = skill.record.copyWith(updatedAt: DateTime.now().toUtc());
+      await _upsertRecord(next);
+      _replace(
+        skill,
+        record: next,
+        name: parsed.name.trim().isEmpty ? skill.name : parsed.name.trim(),
+        description: parsed.description,
+      );
+      notifyListeners();
+    });
+  }
+
+  Future<String> writeSkillFile({
+    required String id,
+    required String relativePath,
+    required String content,
+  }) async {
+    await loaded;
+    final rel = normalizeSkillFilePath(relativePath);
+    return _serializeMutation(() async {
+      final skill = _require(id);
+      final canonRoot = p.canonicalize(skill.dir);
+      final destPath = p.join(skill.dir, rel);
+      final canonDest = p.canonicalize(destPath);
+      if (!p.isWithin(canonRoot, canonDest)) {
+        throw const FormatException('path escapes skill directory');
+      }
+      await Directory(p.dirname(destPath)).create(recursive: true);
+      final file = File(destPath);
+      if (await FileSystemEntity.isLink(destPath)) {
+        throw const FormatException('refusing to write through a symlink');
+      }
+      await file.writeAsString(content, flush: true);
+      final next = skill.record.copyWith(updatedAt: DateTime.now().toUtc());
+      await _upsertRecord(next);
+      _replace(skill, record: next);
+      notifyListeners();
+      return rel;
+    });
+  }
+
+  static String normalizeSkillFilePath(String raw) {
+    final cleaned = raw.trim().replaceAll('\\', '/');
+    if (cleaned.isEmpty) {
+      throw const FormatException('path is required');
+    }
+    if (cleaned.startsWith('/')) {
+      throw const FormatException('path must be relative');
+    }
+    final segments = cleaned.split('/');
+    for (final segment in segments) {
+      if (segment.isEmpty || segment == '.' || segment == '..') {
+        throw const FormatException('path contains an invalid segment');
+      }
+    }
+    final rel = segments.join('/');
+    if (rel.toLowerCase() == 'skill.md') {
+      throw const FormatException('use the patch action to edit SKILL.md');
+    }
+    if (rel.startsWith(bundledSkillStoragePrefix)) {
+      throw const FormatException('reserved path');
+    }
+    return rel;
+  }
+
   Future<Skill> _importMarkdown(String markdown, SkillSource source) async {
     await loaded;
     final parsed = SkillFrontmatter.parse(markdown);

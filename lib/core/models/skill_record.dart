@@ -1,4 +1,4 @@
-enum SkillSource { paste, file, github, bundled }
+enum SkillSource { paste, file, github, bundled, agent }
 
 class SkillRecord {
   final String id;
@@ -63,6 +63,8 @@ class SkillRecord {
         return SkillSource.github;
       case 'bundled':
         return SkillSource.bundled;
+      case 'agent':
+        return SkillSource.agent;
       case 'paste':
       default:
         return SkillSource.paste;

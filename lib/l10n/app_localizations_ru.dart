@@ -7492,6 +7492,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Запрос времени использования приложений на этом устройстве, требуется разрешение на доступ к данным об использовании.';
 
   @override
+  String get assistantEditLocalToolSkillManageTitle => 'Управление навыками';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle =>
+      'Создание и обновление навыков в чате';
+
+  @override
   String get shizukuSummaryNotInstalled =>
       'Shizuku не установлен. Сначала установите приложение Shizuku.';
 

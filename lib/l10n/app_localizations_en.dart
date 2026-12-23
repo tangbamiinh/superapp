@@ -7381,6 +7381,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Query app screen usage on this device, requires the Usage access permission.';
 
   @override
+  String get assistantEditLocalToolSkillManageTitle => 'Manage skills';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle =>
+      'Create and update skills from chat';
+
+  @override
   String get shizukuSummaryNotInstalled =>
       'Shizuku is not installed. Install the Shizuku app first.';
 

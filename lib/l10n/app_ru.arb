@@ -2181,6 +2181,8 @@
   "assistantEditLocalToolCalculateSubtitle": "Вычисление математических выражений, поддерживаются + - * / степень sqrt sin cos и др.",
   "assistantEditLocalToolScreenTimeTitle": "Экранное время",
   "assistantEditLocalToolScreenTimeSubtitle": "Запрос времени использования приложений на этом устройстве, требуется разрешение на доступ к данным об использовании.",
+  "assistantEditLocalToolSkillManageTitle": "Управление навыками",
+  "assistantEditLocalToolSkillManageSubtitle": "Создание и обновление навыков в чате",
   "shizukuSummaryNotInstalled": "Shizuku не установлен. Сначала установите приложение Shizuku.",
   "shizukuSummaryNotRunning": "Shizuku установлен, но сервер не запущен. Запустите его в приложении Shizuku.",
   "shizukuSummaryPermissionNeeded": "Shizuku работает. Предоставьте доступ, чтобы ассистент мог использовать оболочку устройства.",

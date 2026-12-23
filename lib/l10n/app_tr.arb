@@ -2181,6 +2181,8 @@
   "assistantEditLocalToolCalculateSubtitle": "Matematiksel ifadeleri hesaplar; + - * / kuvvet sqrt sin cos vb. destekler.",
   "assistantEditLocalToolScreenTimeTitle": "Ekran Süresi",
   "assistantEditLocalToolScreenTimeSubtitle": "Bu cihazdaki uygulama ekran kullanımını sorgular, Kullanım erişimi izni gerektirir.",
+  "assistantEditLocalToolSkillManageTitle": "Becerileri yönet",
+  "assistantEditLocalToolSkillManageSubtitle": "Sohbette beceri oluştur ve güncelle",
   "shizukuSummaryNotInstalled": "Shizuku yüklü değil. Önce Shizuku uygulamasını yükleyin.",
   "shizukuSummaryNotRunning": "Shizuku yüklü, ancak sunucu çalışmıyor. Shizuku uygulamasında başlatın.",
   "shizukuSummaryPermissionNeeded": "Shizuku çalışıyor. Asistanın cihaz kabuğunu kullanabilmesi için erişim verin.",
