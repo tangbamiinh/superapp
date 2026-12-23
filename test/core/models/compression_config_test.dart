@@ -31,6 +31,64 @@ void main() {
     },
   );
   test(
+    'context budget defaults to 128k, round trips, and rejects negative values',
+    () {
+      final defaults = CompressionConfig.fromJson({});
+      expect(defaults.contextBudgetTokens, 128000);
+      expect(defaults.toJson()['contextBudgetTokens'], 128000);
+      final custom = defaults.withOverrides({'contextBudgetTokens': 64000});
+      expect(custom.contextBudgetTokens, 64000);
+      expect(
+        CompressionConfig.fromJson(custom.toJson()).contextBudgetTokens,
+        64000,
+      );
+      expect(
+        CompressionConfig.conversationValues({'contextBudgetTokens': 64000}),
+        {'contextBudgetTokens': 64000},
+      );
+      expect(
+        defaults.forConversation({
+          'contextBudgetTokens': 0,
+        }).contextBudgetTokens,
+        0,
+      );
+      expect(
+        () => CompressionConfig.fromJson({'contextBudgetTokens': -1}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('context budget caps the automatic compression trigger', () {
+    final large = CompressionConfig();
+    final largeWindow = const CompressionInputBudget(
+      window: 1048576,
+      output: 4096,
+    );
+    expect(largeWindow.triggerTokens(large), 128000);
+    expect(largeWindow.target(large), 96000);
+    expect(largeWindow.shouldTrigger(127999, large), isFalse);
+    expect(largeWindow.shouldTrigger(128000, large), isTrue);
+
+    final smallWindow = const CompressionInputBudget(
+      window: 10000,
+      output: 1500,
+    );
+    expect(smallWindow.triggerTokens(large), 6400);
+    expect(smallWindow.shouldTrigger(6399, large), isFalse);
+    expect(smallWindow.shouldTrigger(6400, large), isTrue);
+
+    final disabled = large.withOverrides({'contextBudgetTokens': 0});
+    expect(
+      largeWindow.triggerTokens(disabled),
+      closeTo(largeWindow.input * large.triggerInputRatio, .001),
+    );
+    final custom = large.withOverrides({'contextBudgetTokens': 64000});
+    expect(largeWindow.triggerTokens(custom), 64000);
+    expect(largeWindow.target(custom), 48000);
+  });
+
+  test(
     'optional context sources default off and retain explicit saved choices',
     () {
       final empty = CompressionConfig.fromJson({});

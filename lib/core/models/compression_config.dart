@@ -18,6 +18,7 @@ class CompressionConfig {
     this.templateId = 'general',
     this.keepRecentUserTurns = 6,
     this.triggerInputRatio = .8,
+    this.contextBudgetTokens = defaultContextBudgetTokens,
     this.confirmMultipleRequests = false,
     this.requestTimeoutMinutes,
     this.includeReference = false,
@@ -28,6 +29,10 @@ class CompressionConfig {
     this.modelId,
   });
 
+  /// Automatic compression never waits for the model window to fill first.
+  /// It starts when the estimated input reaches this ceiling. Zero disables
+  /// the ceiling and restores the model-window trigger alone.
+  static const int defaultContextBudgetTokens = 128000;
   static const conversationKind = 'conversationCompression';
   final AutoCompressionMode mode;
   final bool nativeEnabled;
@@ -44,6 +49,7 @@ class CompressionConfig {
     'includeInstructionInjections',
     'replaceConsumedTools',
     'summaryInWorldBookScan',
+    'contextBudgetTokens',
   };
 
   static Map<String, dynamic> conversationValues(Map<String, dynamic> values) =>
@@ -58,6 +64,7 @@ class CompressionConfig {
   final String templateId;
   final int keepRecentUserTurns;
   final double triggerInputRatio;
+  final int contextBudgetTokens;
 
   /// Per model invocation. Null preserves each compression mode's default.
   final num? requestTimeoutMinutes;
@@ -94,6 +101,7 @@ class CompressionConfig {
     'templateId': templateId,
     'keepRecentUserTurns': keepRecentUserTurns,
     'triggerInputRatio': triggerInputRatio,
+    'contextBudgetTokens': contextBudgetTokens,
     'requestTimeoutMinutes': requestTimeoutMinutes,
     'includeReference': includeReference,
     'includeInstructionInjections': includeInstructionInjections,
@@ -115,6 +123,9 @@ class CompressionConfig {
       templateId: json['templateId'] as String? ?? 'general',
       keepRecentUserTurns: json['keepRecentUserTurns'] as int? ?? 6,
       triggerInputRatio: (json['triggerInputRatio'] as num? ?? .8).toDouble(),
+      contextBudgetTokens:
+          (json['contextBudgetTokens'] as num?)?.toInt() ??
+          defaultContextBudgetTokens,
       requestTimeoutMinutes: json['requestTimeoutMinutes'] as num?,
       includeReference: json['includeReference'] as bool? ?? false,
       includeInstructionInjections:
@@ -130,6 +141,7 @@ class CompressionConfig {
         !config.triggerInputRatio.isFinite ||
         config.triggerInputRatio <= 0 ||
         config.triggerInputRatio >= 1 ||
+        config.contextBudgetTokens < 0 ||
         (config.requestTimeoutMinutes != null &&
             (!config.requestTimeoutMinutes!.isFinite ||
                 config.requestTimeoutMinutes! <= 0 ||
@@ -241,8 +253,17 @@ class CompressionInputBudget {
   final int window;
   final int output;
   int get input => (window - output - (window * .05).ceil()).clamp(0, window);
-  int target(CompressionConfig config) =>
-      (input * config.triggerInputRatio * .75).floor();
+
+  /// The input threshold where compression starts. The model-window ratio and
+  /// the explicit budget compete; the smaller one wins. A large model window
+  /// must not let the transcript grow to hundreds of thousands of tokens.
+  double triggerTokens(CompressionConfig config) {
+    final byWindow = input * config.triggerInputRatio;
+    final budget = config.contextBudgetTokens;
+    return budget > 0 && budget < byWindow ? budget.toDouble() : byWindow;
+  }
+
+  int target(CompressionConfig config) => (triggerTokens(config) * .75).floor();
   bool shouldTrigger(int tokens, CompressionConfig config) =>
-      input > 0 && tokens >= input * config.triggerInputRatio;
+      input > 0 && tokens >= triggerTokens(config);
 }
