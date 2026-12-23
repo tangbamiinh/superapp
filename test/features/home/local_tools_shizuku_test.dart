@@ -188,6 +188,32 @@ void main() {
     expect(commands.last, 'pm list packages');
   });
 
+  test('device_shell caps large output to a head and tail preview', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'status') return statusJson();
+      final command =
+          (jsonDecode(call.arguments as String) as Map)['command'] as String;
+      final rtk = rtkReply(command);
+      if (rtk != null) return rtk;
+      return shellJson(stdout: '${'H' * 40000}${'T' * 40000}');
+    });
+
+    final raw = await LocalToolsService.tryHandleToolCall(
+      LocalToolNames.deviceShell,
+      {'command': 'logcat -d'},
+      androidAssistant,
+    );
+
+    final result = jsonDecode(raw!) as Map<String, dynamic>;
+    final stdout = result['stdout'] as String;
+    expect(result['truncated'], isTrue);
+    expect(result['note'], contains('16 KB head and tail'));
+    expect(utf8.encode(stdout).length, lessThanOrEqualTo(16 * 1024));
+    expect(stdout, startsWith('H'));
+    expect(stdout, endsWith('T'));
+    expect(stdout, contains('...[truncated]...'));
+  });
+
   test('device_shell asks for permission once when it is denied', () async {
     var granted = false;
     final calls = <String>[];

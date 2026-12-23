@@ -718,4 +718,76 @@ void main() {
       );
     });
   });
+
+  test('drops reasoning outside the recent user turns', () async {
+    late Map<String, dynamic> requestBody;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() async {
+      await server.close(force: true);
+    });
+
+    server.listen((request) async {
+      requestBody = await _readJsonBody(request);
+      request.response.statusCode = HttpStatus.ok;
+      request.response.headers.contentType = ContentType(
+        'text',
+        'event-stream',
+        charset: 'utf-8',
+      );
+      request.response.write(
+        'data: ${jsonEncode({
+          'choices': [
+            {
+              'delta': {'content': 'ok'},
+              'finish_reason': 'stop',
+            },
+          ],
+        })}\n\ndata: [DONE]\n\n',
+      );
+      await request.response.close();
+    });
+
+    final baseUrl = 'http://${server.address.address}:${server.port}/v1';
+    await ChatApiService.sendMessageStream(
+      config: _deepSeekConfig(baseUrl),
+      modelId: 'deepseek-v4.1-flash',
+      messages: const [
+        {'role': 'user', 'content': 'first'},
+        {
+          'role': 'assistant',
+          'content': 'answer 1',
+          'reasoning_content': 'old reasoning 1',
+        },
+        {'role': 'user', 'content': 'second'},
+        {
+          'role': 'assistant',
+          'content': 'answer 2',
+          'reasoning_content': 'old reasoning 2',
+        },
+        {'role': 'user', 'content': 'third'},
+        {
+          'role': 'assistant',
+          'content': 'answer 3',
+          'reasoning_content': 'recent reasoning 3',
+        },
+        {'role': 'user', 'content': 'fourth'},
+        {
+          'role': 'assistant',
+          'content': 'answer 4',
+          'reasoning_content': 'recent reasoning 4',
+        },
+        {'role': 'user', 'content': 'latest'},
+      ],
+    ).drain<void>();
+
+    final history = (requestBody['messages'] as List).cast<Map>();
+    final byContent = {
+      for (final message in history)
+        if (message['role'] == 'assistant') message['content']: message,
+    };
+    expect(byContent['answer 1']!.containsKey('reasoning_content'), isFalse);
+    expect(byContent['answer 2']!.containsKey('reasoning_content'), isFalse);
+    expect(byContent['answer 3']!['reasoning_content'], 'recent reasoning 3');
+    expect(byContent['answer 4']!['reasoning_content'], 'recent reasoning 4');
+  });
 }

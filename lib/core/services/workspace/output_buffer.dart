@@ -109,6 +109,37 @@ class BoundedStreamBuffer {
   }
 }
 
+/// Caps [value] to at most [maxBytes] UTF-8 bytes, keeping head and tail with
+/// a marker in the middle. Invalid UTF-8 is never produced by a cut.
+String truncateUtf8HeadTail(
+  String value, {
+  int maxBytes = 32 * 1024,
+  String marker = '\n...[truncated]...\n',
+}) {
+  if (maxBytes <= 0) return '';
+  final bytes = utf8.encode(value);
+  if (bytes.length <= maxBytes) return value;
+  final markerBytes = utf8.encode(marker);
+  if (markerBytes.length >= maxBytes) {
+    return _decodeUtf8(
+      bytes.sublist(0, maxBytes),
+      dropLeading: false,
+      dropTrailing: true,
+    );
+  }
+  final budget = maxBytes - markerBytes.length;
+  final headBudget = budget ~/ 2;
+  final tailBudget = budget - headBudget;
+  final headEnd = _utf8CompleteEnd(bytes, 0, headBudget);
+  final head = utf8.decode(bytes.sublist(0, headEnd), allowMalformed: true);
+  var tailStart = bytes.length - tailBudget;
+  while (tailStart < bytes.length && (bytes[tailStart] & 0xC0) == 0x80) {
+    tailStart++;
+  }
+  final tail = utf8.decode(bytes.sublist(tailStart), allowMalformed: true);
+  return '$head$marker$tail';
+}
+
 /// Cuts [s] to at most [maxChars] UTF-16 code units without splitting a
 /// surrogate pair. [keepTail] keeps the end instead of the start.
 String utf16SafeCut(String s, int maxChars, {bool keepTail = false}) {

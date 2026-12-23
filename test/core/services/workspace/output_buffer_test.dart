@@ -8,6 +8,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:Kelivo/core/services/workspace/output_buffer.dart';
 
 void main() {
+  group('truncateUtf8HeadTail', () {
+    test('keeps head and tail within the byte cap and valid UTF-8', () {
+      final text = '${'H' * 200}😀${'T' * 300}';
+      final capped = truncateUtf8HeadTail(
+        text,
+        maxBytes: 128,
+        marker: '\n...\n',
+      );
+      expect(utf8.encode(capped).length, lessThanOrEqualTo(128));
+      expect(capped, startsWith('H'));
+      expect(capped, endsWith('T'));
+      expect(capped, contains('...'));
+      expect(() => jsonEncode(capped), returnsNormally);
+      expect(capped.contains('H' * 200), isFalse);
+      expect(capped.contains('T' * 300), isFalse);
+    });
+
+    test('returns short text unchanged', () {
+      expect(truncateUtf8HeadTail('small'), 'small');
+    });
+  });
+
   group('BoundedStreamBuffer', () {
     test('retains the exact head and tail for arbitrary chunk boundaries', () {
       final random = Random(20260920);

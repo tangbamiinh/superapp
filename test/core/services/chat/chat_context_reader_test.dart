@@ -32,7 +32,10 @@ void main() {
     'a tool-call response boundary alone never offloads its unread result',
     () async {
       var visible = [message()];
-      final reader = ChatContextReader(() async => visible);
+      final reader = ChatContextReader(
+        () async => visible,
+        keepRecentToolRounds: 0,
+      );
       expect(await reader.replacements({}), isEmpty);
       expect(await reader.replacements({'call'}), contains('call'));
       visible = [message(boundaries: 2)];
@@ -48,6 +51,20 @@ void main() {
     },
   );
 
+  test('keeps the two newest tool rounds and replaces older results', () async {
+    ChatMessage completed(int index) =>
+        message(call: 'call$index', boundaries: 2).copyWith(id: 'answer$index')
+          ..hydrateGenerationState(GenerationRunState.completed);
+    final reader = ChatContextReader(
+      () async => [completed(1), completed(2), completed(3)],
+    );
+    final replaced = await reader.replacements({});
+    expect(replaced.keys, ['call1']);
+    expect(replaced['call1'], contains('Previously consumed result:'));
+    expect(replaced.containsKey('call2'), isFalse);
+    expect(replaced.containsKey('call3'), isFalse);
+  });
+
   test('reused call IDs leave both old and newest results intact', () async {
     final older = message().copyWith(id: 'older')
       ..hydrateGenerationState(GenerationRunState.completed);
@@ -60,7 +77,10 @@ void main() {
     'issued handles recheck selected history and tool identity on every read',
     () async {
       var visible = [message()];
-      final reader = ChatContextReader(() async => visible);
+      final reader = ChatContextReader(
+        () async => visible,
+        keepRecentToolRounds: 0,
+      );
       final source = contextTextReference('answer', 0, 'call');
       expect(await reader.read(source, 0), contains('unavailable'));
       await reader.replacements({'call'});
@@ -76,7 +96,10 @@ void main() {
     'pagination reconstructs full Unicode result without splitting emoji',
     () async {
       final original = '${'a' * 5999}😀${'tail ' * 1800}';
-      final reader = ChatContextReader(() async => [message(text: original)]);
+      final reader = ChatContextReader(
+        () async => [message(text: original)],
+        keepRecentToolRounds: 0,
+      );
       await reader.replacements({'call'});
       final source = contextTextReference('answer', 0, 'call');
       final reconstructed = StringBuffer();

@@ -88,6 +88,18 @@ void main() {
     expect(largeWindow.target(custom), 48000);
   });
 
+  test('consumed tool references default on and explicit off persists', () {
+    expect(const CompressionConfig().replaceConsumedTools, isTrue);
+    expect(CompressionConfig.fromJson({}).replaceConsumedTools, isTrue);
+    final off = CompressionConfig.fromJson({'replaceConsumedTools': false});
+    expect(off.replaceConsumedTools, isFalse);
+    expect(off.toJson()['replaceConsumedTools'], isFalse);
+    expect(
+      CompressionConfig.fromJson(off.toJson()).replaceConsumedTools,
+      isFalse,
+    );
+  });
+
   test(
     'optional context sources default off and retain explicit saved choices',
     () {
@@ -95,7 +107,6 @@ void main() {
       const keys = [
         'includeReference',
         'includeInstructionInjections',
-        'replaceConsumedTools',
         'summaryInWorldBookScan',
       ];
       final saved = {for (final key in keys) key: true};

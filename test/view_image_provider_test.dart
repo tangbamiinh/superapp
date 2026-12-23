@@ -1,6 +1,7 @@
 import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/core/services/api/native_input_attachments.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -608,6 +609,18 @@ void main() {
           final file = File('${imageRoot.path}/images/mcp_img_budget.png');
           final png = img.encodePng(img.Image(width: 4, height: 4));
           await file.writeAsBytes(png);
+          final oldFiles = <File>[];
+          final oldMetadatas = <Map<String, dynamic>>[];
+          for (var i = 0; i < 12; i++) {
+            final oldFile = File(
+              '${imageRoot.path}/images/mcp_img_budget_$i.png',
+            );
+            await oldFile.writeAsBytes(png);
+            oldFiles.add(oldFile);
+            oldMetadatas.add({
+              kMcpResultMetadataKey: mcpResultMetadata([oldFile.path]),
+            });
+          }
           final user = ChatMessage(
             id: 'user',
             role: 'user',
@@ -628,7 +641,7 @@ void main() {
                     'id': 'previous_$i',
                     'name': 'view_image',
                     'content': 'old text $i',
-                    'metadata': metadata,
+                    'metadata': oldMetadatas[i],
                   }),
                 ),
             ],
@@ -659,7 +672,7 @@ void main() {
                 'tool_call_id': 'previous_$i',
                 'name': 'view_image',
                 'content': 'old text $i',
-                'metadata': {...metadata, imageContextOwnerKey: old.id},
+                'metadata': {...oldMetadatas[i], imageContextOwnerKey: old.id},
               },
             ],
           ];
@@ -753,8 +766,10 @@ void main() {
           );
           expect(
             _imagePayloads(requests[1]).length,
-            11,
-            reason: 'one user attachment and ten tool observations',
+            10,
+            reason:
+                'one user attachment plus nine tool observations; the latest '
+                'duplicate reuses the user payload',
           );
           for (final body in requests) {
             expect(jsonEncode(body), isNot(contains('kelivo-image-ref:')));

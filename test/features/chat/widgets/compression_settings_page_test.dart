@@ -13,6 +13,7 @@ import 'package:Kelivo/features/chat/widgets/compression_template_library.dart';
 import 'package:Kelivo/features/model/pages/default_model_page.dart';
 import 'package:Kelivo/features/settings/pages/settings_page.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
+
 import '../../../support/business_test_harness.dart';
 import '../../../support/compression_options_pump.dart';
 
@@ -41,6 +42,30 @@ void main() {
       expect(reopened.compressionDefaults.mode, AutoCompressionMode.auto);
       expect(reopened.compressionDefaults.triggerInputRatio, .75);
       expect(reopened.compressionDefaults.confirmMultipleRequests, isTrue);
+      first.dispose();
+      reopened.dispose();
+    },
+  );
+  test(
+    'stored consumed-tool off setting starts the new default once',
+    () async {
+      final harness = await createBusinessTestHarness(
+        initial: {
+          'compression_defaults_v1':
+              '{"replaceConsumedTools":false,"summaryTokens":256}',
+        },
+      );
+      final first = SettingsProvider(harness.preferences);
+      await first.loaded;
+      expect(first.compressionDefaults.replaceConsumedTools, isTrue);
+      await first.setCompressionDefaults(
+        first.compressionDefaults.withOverrides({
+          'replaceConsumedTools': false,
+        }),
+      );
+      final reopened = SettingsProvider(harness.preferences);
+      await reopened.loaded;
+      expect(reopened.compressionDefaults.replaceConsumedTools, isFalse);
       first.dispose();
       reopened.dispose();
     },
