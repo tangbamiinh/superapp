@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:Kelivo/core/models/request_budget.dart';
 import 'package:Kelivo/core/models/carried_original.dart';
@@ -773,12 +774,15 @@ void main() {
       'kelivo-image-budget-',
     );
     addTearDown(() => directory.delete(recursive: true));
-    final file = await File.fromUri(
-      directory.uri.resolve('image.png'),
-    ).writeAsBytes(List.filled(300, 0));
+    final files = [
+      for (var i = 0; i < 4; i++)
+        await File.fromUri(
+          directory.uri.resolve('image$i.png'),
+        ).writeAsBytes(List.filled(300, 0)),
+    ];
     final images = [
       for (var i = 0; i < 4; i++)
-        image(i, source: ContextImageSource.user, uri: file.path),
+        image(i, source: ContextImageSource.user, uri: files[i].path),
     ];
     final request = RequestImageContext(
       settings: const ImageContextSettings(),
@@ -795,7 +799,7 @@ void main() {
             .having((e) => e.minimum, 'lower bound', isTrue),
       ),
     );
-    await file.writeAsBytes([0, 1, 2]);
+    await Future.wait(files.map((file) => file.writeAsBytes([0, 1, 2])));
     await request.project(body);
     expect(request.lastRequestImageCount, 4);
   });
@@ -1976,10 +1980,7 @@ void main() {
       expect(loads, 1);
       expect(context.lastRequestImageCount, 1);
       expect(jsonEncode(projected), isNot(contains(second.reference)));
-      expect(
-        jsonEncode(projected),
-        contains('Same image as ${first.handle}'),
-      );
+      expect(jsonEncode(projected), contains('Same image as ${first.handle}'));
     },
   );
 }

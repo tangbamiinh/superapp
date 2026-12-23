@@ -326,7 +326,7 @@ Future<List<Map<String, dynamic>>> buildOpenAIChatCompletionMessages(
     pendingToolImageParts.clear();
   }
 
-  final recentReasoningStart = _recentAssistantWindowStart(messages, 2);
+  final recentReasoningStart = _recentUserWindowStart(messages, 3);
   final toolTurnIds = <int>{};
   final messageTurnIds = <int>[];
   var currentTurnId = -1;
@@ -405,8 +405,7 @@ Future<List<Map<String, dynamic>>> buildOpenAIChatCompletionMessages(
       final signedDetails =
           requiresSignedReasoning ||
           reasoningDetailsNeedSignedReplay(rawDetails);
-      final recentReasoning =
-          signedDetails || i >= recentReasoningStart;
+      final recentReasoning = signedDetails || i >= recentReasoningStart;
       final keepReplay =
           (currentToolMessagesStart != null && i >= currentToolMessagesStart) ||
           (recentReasoning &&
@@ -1243,20 +1242,17 @@ Stream<StreamChunk> runOpenAIChatCompletionsNonStreamToolFollowUps({
   );
 }
 
-
-/// Keep old reasoning only for the most recent assistant messages in stored
+/// Keep old reasoning only for the three most recent user turns in stored
 /// history. The live tool loop is preserved separately by
 /// `currentToolMessagesStart`.
-int _recentAssistantWindowStart(
+int _recentUserWindowStart(
   List<Map<String, dynamic>> messages,
-  int keepAssistantTurns,
+  int keepUserTurns,
 ) {
-  var seen = 0;
-  for (var i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]['role'] == 'assistant') {
-      if (seen == keepAssistantTurns) return i + 1;
-      seen++;
-    }
-  }
-  return 0;
+  final users = <int>[
+    for (var i = 0; i < messages.length; i++)
+      if (messages[i]['role'] == 'user') i,
+  ];
+  if (users.length <= keepUserTurns) return 0;
+  return users[users.length - keepUserTurns];
 }

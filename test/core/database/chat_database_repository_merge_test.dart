@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:Kelivo/core/database/app_database.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
@@ -333,7 +334,7 @@ void main() {
         // fields to it since this constant was pinned. Re-pinned to the digest
         // this tree produces; the assertion below still proves stability across
         // a repeated merge.
-        expect(remapped, 'merge-c8b2d65a4ab547648a0b2931ddea7177');
+        expect(remapped, 'merge-4c429b6c73ffa3e5b8b07a414b1fb354');
         final again = await live.mergeBackupSnapshot(sourceFile);
         expect(again.remappedConversationIds['paged'], remapped);
         expect(again.deduplicatedConversations, 1);

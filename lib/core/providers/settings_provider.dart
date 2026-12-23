@@ -12,20 +12,28 @@ import '../models/compression_config.dart';
 import '../services/auth/provider_oauth_service.dart';
 import '../models/mobile_background_settings.dart';
 import '../models/sidebar_layout.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:collection';
+
 import 'package:collection/collection.dart' show DeepCollectionEquality;
+
 import 'dart:io';
+
 import 'package:socks5_proxy/socks_client.dart' as socks;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
 import '../models/request_budget.dart';
+
 import 'package:path/path.dart' as p;
+
 import '../services/search/search_service.dart';
 import '../services/search/web_fetch_service.dart';
 import '../services/tts/network_tts.dart';

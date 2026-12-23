@@ -17,6 +17,7 @@ import 'package:Kelivo/core/models/quote_ref.dart';
 import 'package:Kelivo/features/intelligent_ui/host/ui_context_submission.dart';
 import 'package:Kelivo/features/intelligent_ui/host/ui_user_context_parts.dart';
 import 'package:Kelivo/features/intelligent_ui/models/ui_context_attachment.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -34,6 +35,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import '../../../support/business_test_harness.dart';
 import '../../../support/gated_xfile.dart';
 import '../../../support/native_message_input_harness.dart';
+
 import 'package:Kelivo/shared/text_input/message_editing_controller.dart';
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/database/business_preferences.dart';
@@ -66,7 +68,9 @@ import 'package:Kelivo/features/home/services/ask_user_interaction_service.dart'
 import 'package:Kelivo/features/home/services/chat_suggestion_service.dart';
 import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
+
 import '../../../support/conversation_search_probe.dart';
+
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 

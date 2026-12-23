@@ -152,91 +152,89 @@ void main() {
     return (settings: settings, chat: chat);
   }
 
-  testWidgets(
-    'optional context settings are visible and saved for this chat',
-    (tester) async {
-      CompressContextOptions? submitted;
-      final fixture = await pumpControls(
-        tester,
-        desktop: false,
-        onOptions: (options) => submitted = options,
-      );
-      final l = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
-      Future<void> tap(Finder control) async {
-        await tester.ensureVisible(control);
-        await settleCompressionOptions(tester);
-        await tester.tap(control);
-        await settleCompressionOptions(tester);
-      }
+  testWidgets('optional context settings are visible and saved for this chat', (
+    tester,
+  ) async {
+    CompressContextOptions? submitted;
+    final fixture = await pumpControls(
+      tester,
+      desktop: false,
+      onOptions: (options) => submitted = options,
+    );
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+    Future<void> tap(Finder control) async {
+      await tester.ensureVisible(control);
+      await settleCompressionOptions(tester);
+      await tester.tap(control);
+      await settleCompressionOptions(tester);
+    }
 
-      Future<void> open() async {
-        await tap(find.byTooltip(l.compressionCustomAction));
-        await tap(find.text(l.compressionBackgroundAndTools));
-      }
+    Future<void> open() async {
+      await tap(find.byTooltip(l.compressionCustomAction));
+      await tap(find.text(l.compressionBackgroundAndTools));
+    }
 
-      Finder control(String label) => find.byWidgetPredicate(
-        (w) => w is IosSwitch && w.semanticLabel == label,
+    Finder control(String label) => find.byWidgetPredicate(
+      (w) => w is IosSwitch && w.semanticLabel == label,
+    );
+    final labels = [
+      l.compressionReference,
+      l.compressionInstructionInjections,
+      l.compressionSummaryScan,
+    ];
+    await open();
+    for (final label in labels) {
+      expect(tester.widget<IosSwitch>(control(label)).value, isFalse);
+    }
+    expect(
+      tester.widget<IosSwitch>(control(l.compressionToolReferences)).value,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<IosSwitch>(control(l.compressionInstructionInjections))
+          .onChanged,
+      isNull,
+    );
+    for (final label in labels) {
+      await tap(control(label));
+      expect(tester.widget<IosSwitch>(control(label)).value, isTrue);
+    }
+    await tap(find.byKey(const ValueKey('compression-submit')));
+    for (var i = 0; submitted == null && i < 100; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
-      final labels = [
-        l.compressionReference,
-        l.compressionInstructionInjections,
-        l.compressionSummaryScan,
-      ];
-      await open();
-      for (final label in labels) {
-        expect(tester.widget<IosSwitch>(control(label)).value, isFalse);
-      }
-      expect(
-        tester.widget<IosSwitch>(control(l.compressionToolReferences)).value,
-        isTrue,
-      );
-      expect(
-        tester
-            .widget<IosSwitch>(control(l.compressionInstructionInjections))
-            .onChanged,
-        isNull,
-      );
-      for (final label in labels) {
-        await tap(control(label));
-        expect(tester.widget<IosSwitch>(control(label)).value, isTrue);
-      }
-      await tap(find.byKey(const ValueKey('compression-submit')));
-      for (var i = 0; submitted == null && i < 100; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump();
-      }
-      final changes = {
-        'includeReference': true,
-        'includeInstructionInjections': true,
-        'summaryInWorldBookScan': true,
-      };
-      expect(submitted, isNotNull);
-      final saved = await fixture.chat.compressionOverrides('chat');
-      for (final entry in changes.entries) {
-        expect(submitted!.settingsOverrides[entry.key], entry.value);
-        expect(saved[entry.key], entry.value);
-        expect(fixture.settings.compressionDefaults.toJson()[entry.key], false);
-      }
-      expect(
-        fixture.settings.compressionDefaults.toJson()['replaceConsumedTools'],
-        isTrue,
-      );
-      expect(await fixture.chat.compressionOverrides('other'), isEmpty);
-      await open();
-      for (final label in labels) {
-        expect(tester.widget<IosSwitch>(control(label)).value, isTrue);
-      }
-      await tap(control(l.compressionReference));
-      await tap(find.byTooltip(l.statsPageClose));
-      expect(
-        (await fixture.chat.compressionOverrides('chat'))['includeReference'],
-        isTrue,
-      );
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+      await tester.pump();
+    }
+    final changes = {
+      'includeReference': true,
+      'includeInstructionInjections': true,
+      'summaryInWorldBookScan': true,
+    };
+    expect(submitted, isNotNull);
+    final saved = await fixture.chat.compressionOverrides('chat');
+    for (final entry in changes.entries) {
+      expect(submitted!.settingsOverrides[entry.key], entry.value);
+      expect(saved[entry.key], entry.value);
+      expect(fixture.settings.compressionDefaults.toJson()[entry.key], false);
+    }
+    expect(
+      fixture.settings.compressionDefaults.toJson()['replaceConsumedTools'],
+      isTrue,
+    );
+    expect(await fixture.chat.compressionOverrides('other'), isEmpty);
+    await open();
+    for (final label in labels) {
+      expect(tester.widget<IosSwitch>(control(label)).value, isTrue);
+    }
+    await tap(control(l.compressionReference));
+    await tap(find.byTooltip(l.statsPageClose));
+    expect(
+      (await fixture.chat.compressionOverrides('chat'))['includeReference'],
+      isTrue,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('global automation choice never submits an unfinished draft', (
     tester,
