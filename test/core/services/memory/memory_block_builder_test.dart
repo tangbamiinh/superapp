@@ -4,6 +4,7 @@ import 'package:Kelivo/core/models/memory_entry.dart';
 import 'package:Kelivo/core/models/user_profile_field.dart';
 import 'package:Kelivo/core/services/memory/memory_block_builder.dart';
 import 'package:Kelivo/core/services/memory/memory_prompts.dart';
+import 'package:Kelivo/core/utils/token_estimator.dart';
 
 MemoryEntry _entry({
   required String id,
@@ -619,6 +620,86 @@ void main() {
       expect(split!.kind, 'full');
       expect(split.prefix, prefix);
       expect(split.rest, '你好');
+    });
+  });
+
+  group('snapshot token budget', () {
+    test('drops the longest entries until the block fits', () {
+      final entries = [
+        _entry(
+          id: 'mem_workflow_long',
+          type: MemoryType.workflow,
+          content: 'x' * 1600,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        ),
+        _entry(
+          id: 'mem_identity_a',
+          content: 'likes tea',
+          createdAt: DateTime(2026, 1, 2),
+          updatedAt: DateTime(2026, 1, 2),
+        ),
+        _entry(
+          id: 'mem_identity_b',
+          content: 'lives in Guilin',
+          createdAt: DateTime(2026, 1, 3),
+          updatedAt: DateTime(2026, 1, 3),
+        ),
+      ];
+      const totals = {MemoryType.identity: 2, MemoryType.workflow: 1};
+      final full = MemoryBlockBuilder.buildMemoryBlock(
+        visible: entries,
+        totalByType: totals,
+        lang: MemoryPromptLang.en,
+        maxItems: 10,
+      );
+      final capped = MemoryBlockBuilder.buildMemoryBlock(
+        visible: entries,
+        totalByType: totals,
+        lang: MemoryPromptLang.en,
+        maxItems: 10,
+        maxTokens: 200,
+      );
+
+      expect(estimateTokens(full), greaterThan(200));
+      expect(estimateTokens(capped), lessThanOrEqualTo(200));
+      expect(capped.contains('likes tea'), isTrue);
+      expect(capped.contains('lives in Guilin'), isTrue);
+      expect(capped.contains('x' * 1600), isFalse);
+      expect(
+        capped.contains(
+          '<user_memory type="workflow" mode="summary" total="1" shown="0">',
+        ),
+        isTrue,
+      );
+      expect(capped.contains(MemoryPrompts.moreHintEn), isTrue);
+    });
+
+    test('leaves a block that fits the budget unchanged', () {
+      final entries = [
+        _entry(
+          id: 'mem_identity_a',
+          content: 'likes tea',
+          createdAt: DateTime(2026, 1, 2),
+          updatedAt: DateTime(2026, 1, 2),
+        ),
+      ];
+      const totals = {MemoryType.identity: 1};
+      final plain = MemoryBlockBuilder.buildMemoryBlock(
+        visible: entries,
+        totalByType: totals,
+        lang: MemoryPromptLang.en,
+        maxItems: 10,
+      );
+      final capped = MemoryBlockBuilder.buildMemoryBlock(
+        visible: entries,
+        totalByType: totals,
+        lang: MemoryPromptLang.en,
+        maxItems: 10,
+        maxTokens: 200,
+      );
+
+      expect(capped, plain);
     });
   });
 }

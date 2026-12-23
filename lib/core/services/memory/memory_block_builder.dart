@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../models/memory_entry.dart';
 import '../../models/user_profile_field.dart';
+import '../../utils/token_estimator.dart';
 import 'memory_prompts.dart';
 
 /// Pure serialization for memory / profile injection blocks (§7.2–§7.5, §13.5).
@@ -19,59 +20,96 @@ abstract final class MemoryBlockBuilder {
     MemoryType.instruction,
   ];
 
+  /// Token budget for the memory block of one snapshot.
+  ///
+  /// The snapshot sits at the head of a user message and is carried by every
+  /// request of the conversation, so an unbounded snapshot is a fixed cost.
+  /// Entries that do not fit stay reachable through `memory_search_profile`.
+  static const int snapshotMaxTokens = 4000;
+
   static String buildMemoryBlock({
     required List<MemoryEntry> visible,
     required Map<MemoryType, int> totalByType,
     required MemoryPromptLang lang,
     required int maxItems,
     Set<MemoryType> fullInjectionTypes = const {},
+    int? maxTokens,
   }) {
+    final selected = <MemoryType, List<MemoryEntry>>{};
+    for (final type in _typeOrder) {
+      selected[type] = _selectEntries(
+        visible.where((e) => e.type == type).toList(),
+        totalByType[type],
+        maxItems: maxItems,
+        fullInjection: fullInjectionTypes.contains(type),
+      );
+    }
+    var block = _renderMemoryBlock(selected, totalByType, lang);
+    if (maxTokens == null) return block;
+    while (estimateTokens(block) > maxTokens) {
+      final longest = _longestEntry(selected);
+      if (longest == null) break;
+      selected[longest.$1]!.removeAt(longest.$2);
+      block = _renderMemoryBlock(selected, totalByType, lang);
+    }
+    return block;
+  }
+
+  static List<MemoryEntry> _selectEntries(
+    List<MemoryEntry> list,
+    int? totalOfType, {
+    required int maxItems,
+    required bool fullInjection,
+  }) {
+    final total = totalOfType ?? list.length;
+    final summary = !fullInjection && total > maxItems;
+    final selected = List<MemoryEntry>.from(list);
+    if (summary) {
+      selected.sort((a, b) {
+        final byUpdated = b.updatedAt.compareTo(a.updatedAt);
+        if (byUpdated != 0) return byUpdated;
+        return a.id.compareTo(b.id);
+      });
+      if (selected.length > maxItems) {
+        selected.removeRange(maxItems, selected.length);
+      }
+    }
+
+    selected.sort((a, b) {
+      final byScope = _scopeRank(a.scope).compareTo(_scopeRank(b.scope));
+      if (byScope != 0) return byScope;
+      final byCreated = a.createdAt.compareTo(b.createdAt);
+      if (byCreated != 0) return byCreated;
+      return a.id.compareTo(b.id);
+    });
+    return selected;
+  }
+
+  static String _renderMemoryBlock(
+    Map<MemoryType, List<MemoryEntry>> selected,
+    Map<MemoryType, int> totalByType,
+    MemoryPromptLang lang,
+  ) {
     final out = StringBuffer();
     for (final type in _typeOrder) {
-      final list = visible.where((e) => e.type == type).toList();
-      if (list.isEmpty) {
+      final list = selected[type]!;
+      final total = totalByType[type] ?? list.length;
+      if (list.isEmpty && total == 0) {
         out.writeln('<user_memory type="${MemoryEntry.typeToString(type)}"/>');
         continue;
       }
 
-      final total = totalByType[type] ?? list.length;
-      final summary = !fullInjectionTypes.contains(type) && total > maxItems;
-      List<MemoryEntry> selected;
-      if (!summary) {
-        selected = List<MemoryEntry>.from(list);
-      } else {
-        selected = List<MemoryEntry>.from(list)
-          ..sort((a, b) {
-            final byUpdated = b.updatedAt.compareTo(a.updatedAt);
-            if (byUpdated != 0) return byUpdated;
-            return a.id.compareTo(b.id);
-          });
-        if (selected.length > maxItems) {
-          selected = selected.sublist(0, maxItems);
-        }
-      }
-
-      selected.sort((a, b) {
-        final byScope = _scopeRank(a.scope).compareTo(_scopeRank(b.scope));
-        if (byScope != 0) return byScope;
-        final byCreated = a.createdAt.compareTo(b.createdAt);
-        if (byCreated != 0) return byCreated;
-        return a.id.compareTo(b.id);
-      });
-
+      final summary = list.length < total;
       if (summary) {
         out.writeln(
-          '<user_memory type="${MemoryEntry.typeToString(type)}" mode="summary" total="$total" shown="${selected.length}">',
+          '<user_memory type="${MemoryEntry.typeToString(type)}" mode="summary" total="$total" shown="${list.length}">',
         );
       } else {
         out.writeln('<user_memory type="${MemoryEntry.typeToString(type)}">');
       }
 
-      for (final e in selected) {
-        final marker = e.scope == MemoryScope.assistant ? '(assistant) ' : '';
-        out.writeln(
-          '- [${fmtDate(e.updatedAt)}] $marker${flatten(escape(e.content))}',
-        );
+      for (final e in list) {
+        out.writeln(_entryLine(e));
       }
 
       if (summary) {
@@ -80,6 +118,33 @@ abstract final class MemoryBlockBuilder {
       out.writeln('</user_memory>');
     }
     return out.toString();
+  }
+
+  /// The rendered line of the longest entry, or null when no entry is left.
+  ///
+  /// Long entries carry the least per token, so they are the first to leave
+  /// when the snapshot is over budget.
+  static (MemoryType, int)? _longestEntry(
+    Map<MemoryType, List<MemoryEntry>> selected,
+  ) {
+    (MemoryType, int)? longest;
+    var longestLength = -1;
+    for (final type in _typeOrder) {
+      final list = selected[type]!;
+      for (var i = 0; i < list.length; i++) {
+        final length = _entryLine(list[i]).length;
+        if (length > longestLength) {
+          longestLength = length;
+          longest = (type, i);
+        }
+      }
+    }
+    return longest;
+  }
+
+  static String _entryLine(MemoryEntry entry) {
+    final marker = entry.scope == MemoryScope.assistant ? '(assistant) ' : '';
+    return '- [${fmtDate(entry.updatedAt)}] $marker${flatten(escape(entry.content))}';
   }
 
   static String buildProfileBlock({
