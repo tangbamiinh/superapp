@@ -476,6 +476,18 @@ Input:
   static const String introUpdateEn =
       'The following memory changes happened after this conversation started, provided by the system.';
 
+  static String introUpdateFor(MemoryPromptLang lang) =>
+      lang == MemoryPromptLang.zh ? introUpdateZh : introUpdateEn;
+
+  // Delta snapshots keep old carriers byte-identical and correct them here.
+  static const String deltaNoteZh =
+      '本块是记忆变更，用于更正本对话中此前的记忆快照。change="remove" 的条目已经失效，请忽略；change="add" 的条目是最新内容。';
+  static const String deltaNoteEn =
+      'These memory changes correct the memory snapshots injected earlier in this conversation. Entries under change="remove" are no longer valid; ignore them. Entries under change="add" are current.';
+
+  static String deltaNoteFor(MemoryPromptLang lang) =>
+      lang == MemoryPromptLang.zh ? deltaNoteZh : deltaNoteEn;
+
   // ── §7.2 moreHint ────────────────────────────────────────────────────────
 
   static const String moreHintZh = '[更多内容请使用 memory_search_profile 查询]';

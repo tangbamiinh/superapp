@@ -147,6 +147,123 @@ abstract final class MemoryBlockBuilder {
     return '- [${fmtDate(entry.updatedAt)}] $marker${flatten(escape(entry.content))}';
   }
 
+  /// Public form of [_entryLine], so callers can diff stored entry lines.
+  static String entryLine(MemoryEntry entry) => _entryLine(entry);
+
+  /// `<user_memory>` blocks inside [text], in order.
+  ///
+  /// [text] may be a full snapshot, a memory block or a delta block. Only
+  /// entry lines (`- [date] ...`) are collected; summary hints are ignored.
+  static List<({MemoryType type, String? change, Set<String> lines})>
+  memoryBlocksOf(String text) {
+    final blocks = <({MemoryType type, String? change, Set<String> lines})>[];
+    final open = RegExp(r'<user_memory type="([a-z]+)"([^>]*)>');
+    for (final match in open.allMatches(text)) {
+      final attrs = match.group(2) ?? '';
+      if (attrs.trimRight().endsWith('/')) continue;
+      final type = MemoryEntry.typeFromString(match.group(1)!);
+      if (type == null) continue;
+      final closeAt = text.indexOf('</user_memory>', match.end);
+      if (closeAt < 0) continue;
+      final lines = <String>{};
+      for (final raw in text.substring(match.end, closeAt).split('\n')) {
+        final line = raw.trimRight();
+        if (line.startsWith('- [')) lines.add(line);
+      }
+      final change = RegExp(r'change="([a-z]+)"').firstMatch(attrs)?.group(1);
+      blocks.add((type: type, change: change, lines: lines));
+    }
+    return blocks;
+  }
+
+  /// Entry lines per type, as the model reads them in [text].
+  static Map<MemoryType, Set<String>> memoryLinesOf(String text) {
+    final state = <MemoryType, Set<String>>{};
+    for (final block in memoryBlocksOf(text)) {
+      final set = state.putIfAbsent(block.type, () => <String>{});
+      if (block.change == 'remove') {
+        set.removeAll(block.lines);
+      } else {
+        set.addAll(block.lines);
+      }
+    }
+    return state;
+  }
+
+  /// Replays one injected [prefix] on the lines the model already read.
+  ///
+  /// Old carriers are never rewritten, so a line disappears from the state
+  /// only when a later block lists it under `change="remove"`.
+  static Map<MemoryType, Set<String>> applyInjectedPrefix(
+    Map<MemoryType, Set<String>> state,
+    String prefix,
+  ) {
+    final split = splitInjectedPrefix(prefix);
+    if (split == null) return state;
+    final next = {
+      for (final entry in state.entries) entry.key: {...entry.value},
+    };
+    for (final block in memoryBlocksOf(split.prefix)) {
+      final set = next.putIfAbsent(block.type, () => <String>{});
+      if (block.change == 'remove') {
+        set.removeAll(block.lines);
+      } else {
+        set.addAll(block.lines);
+      }
+    }
+    return next;
+  }
+
+  /// Delta prefix that corrects earlier snapshots instead of rewriting them.
+  ///
+  /// [previous] holds the lines the model can still read in the request,
+  /// [current] every entry line of the fresh snapshot, and [shown] only the
+  /// lines that fit the token cap. Returns an empty string when nothing the
+  /// model read has changed.
+  static String buildDeltaPrefix({
+    required Map<MemoryType, Set<String>> previous,
+    required Map<MemoryType, Set<String>> current,
+    required Map<MemoryType, Set<String>> shown,
+    required MemoryPromptLang lang,
+  }) {
+    final out = StringBuffer();
+    for (final type in _typeOrder) {
+      final before = previous[type] ?? const <String>{};
+      final now = current[type] ?? const <String>{};
+      final visible = shown[type] ?? const <String>{};
+      final removed = before.difference(now).toList()..sort();
+      final added = visible.difference(before).toList()..sort();
+      if (removed.isEmpty && added.isEmpty) continue;
+      if (removed.isNotEmpty) {
+        _writeDeltaBlock(out, type, 'remove', removed);
+      }
+      if (added.isNotEmpty) {
+        _writeDeltaBlock(out, type, 'add', added);
+      }
+    }
+    if (out.isEmpty) return '';
+    return '${MemoryPrompts.introUpdateFor(lang)}\n'
+        '<user_memory_update>\n'
+        '${MemoryPrompts.deltaNoteFor(lang)}\n'
+        '$out</user_memory_update>\n';
+  }
+
+  static void _writeDeltaBlock(
+    StringBuffer out,
+    MemoryType type,
+    String change,
+    List<String> lines,
+  ) {
+    out.writeln(
+      '<user_memory type="${MemoryEntry.typeToString(type)}" '
+      'change="$change">',
+    );
+    for (final line in lines) {
+      out.writeln(line);
+    }
+    out.writeln('</user_memory>');
+  }
+
   static String buildProfileBlock({
     required List<UserProfileField> fields,
     required MemoryPromptLang lang,
