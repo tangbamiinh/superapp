@@ -574,7 +574,7 @@ class LocalToolsService {
       case LocalToolNames.sessionTodo:
         return _sessionTodoDefinition;
       case LocalToolNames.subagent:
-        return _subagentDefinition();
+        return _subagentDefinition;
       case LocalToolNames.skillManage:
         return SkillManageTool.definition;
       default:

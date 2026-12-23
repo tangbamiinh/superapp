@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import '../../models/skill_record.dart';
-import 'skill.dart';
 import 'skills_service.dart';
 
 /// Applies one `skill_manage` tool call against the user's skill library.
@@ -97,7 +96,7 @@ class SkillManageTool {
           return _error('unknown action: $action');
       }
     } on FormatException catch (error) {
-      return _error('${error.message}');
+      return _error(error.message);
     } on StateError catch (error) {
       return _error(error.message);
     }
@@ -117,10 +116,10 @@ class SkillManageTool {
     if (!_namePattern.hasMatch(name)) {
       return _error('name must use lowercase letters, digits, and hyphens');
     }
-    final description = _string(args, 'description').trim().replaceAll(
-      RegExp(r'\s+'),
-      ' ',
-    );
+    final description = _string(
+      args,
+      'description',
+    ).trim().replaceAll(RegExp(r'\s+'), ' ');
     if (description.isEmpty) {
       return _error('description is required');
     }
