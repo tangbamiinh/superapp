@@ -610,7 +610,7 @@ void main() {
           final png = img.encodePng(img.Image(width: 4, height: 4));
           await file.writeAsBytes(png);
           final oldFiles = <File>[];
-          final oldMetadatas = <Map<String, String>>[];
+          final oldMetadatas = <Map<String, dynamic>>[];
           for (var i = 0; i < 12; i++) {
             final oldFile = File(
               '${imageRoot.path}/images/mcp_img_budget_$i.png',
