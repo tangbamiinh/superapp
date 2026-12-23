@@ -1744,10 +1744,16 @@ class MessageBuilderService {
       live = carriers.last;
     }
 
-    // Delta snapshots: carriers older than the live one stay byte-identical so
-    // the provider prompt cache holds. The live carrier states whatever those
-    // carriers no longer get right. Only carriers that follow the live one are
-    // dropped, because a later snapshot would outrank the delta.
+    // Delta snapshots: when the live carrier speaks as an update, carriers
+    // before it stay byte-identical so the provider prompt cache holds. The
+    // live carrier states whatever those carriers no longer get right. A live
+    // carrier that speaks as a full snapshot still drops the others, because a
+    // second full snapshot would repeat the same entries.
+    final liveSplit = MemoryBlockBuilder.splitInjectedPrefix(
+      apiMessages[live]['content'] as String,
+    );
+    final liveUnchanged = wanted == null || wanted == liveSplit?.prefix;
+    final keepEarlier = liveUnchanged && liveSplit?.kind == 'update';
     for (final i in carriers) {
       final message = apiMessages[i];
       final split = MemoryBlockBuilder.splitInjectedPrefix(
@@ -1765,7 +1771,7 @@ class MessageBuilderService {
         );
         continue;
       }
-      if (i < live) continue;
+      if (i < live && keepEarlier) continue;
       message['content'] = split.rest;
       ContextSegmentTags.replaceWithSingle(
         message,

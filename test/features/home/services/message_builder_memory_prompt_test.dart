@@ -792,7 +792,10 @@ void main() {
         expect(second.prefix, contains('User likes Compose.'));
         expect(second.persistHash, isTrue);
         expect(second.hash, isNot(first.hash));
-        expect(MemoryBlockBuilder.endOfInjectedPrefix(second.prefix), isNotNull);
+        expect(
+          MemoryBlockBuilder.endOfInjectedPrefix(second.prefix),
+          isNotNull,
+        );
 
         // The carrier row is byte-identical, so message 1 keeps its cache.
         final frozen = await chatRepository.getMessagePrompt('u1');
@@ -801,12 +804,21 @@ void main() {
 
         // Replaying the history leaves no stale entry in the state.
         final replayed = MemoryBlockBuilder.applyInjectedPrefix(
-          MemoryBlockBuilder.applyInjectedPrefix(<MemoryType, Set<String>>{}, first.prefix),
+          MemoryBlockBuilder.applyInjectedPrefix(
+            <MemoryType, Set<String>>{},
+            first.prefix,
+          ),
           second.prefix,
         );
         final lines = replayed.values.expand((line) => line).toList();
-        expect(lines.any((line) => line.contains('User likes Flutter.')), isFalse);
-        expect(lines.any((line) => line.contains('User likes Compose.')), isTrue);
+        expect(
+          lines.any((line) => line.contains('User likes Flutter.')),
+          isFalse,
+        );
+        expect(
+          lines.any((line) => line.contains('User likes Compose.')),
+          isTrue,
+        );
 
         // Persist the delta carrier like the send path does.
         await chatRepository.freezeMessagePrompt(
@@ -829,15 +841,17 @@ void main() {
             },
             {
               'role': 'user',
-              'content': 'next',
+              'content': '${second.prefix}next',
               MessageBuilderService.internalRevisionIdKey: 'u-new',
             },
+            {
+              'role': 'user',
+              'content': 'later',
+              MessageBuilderService.internalRevisionIdKey: 'u-next',
+            },
           ],
-          currentMessageId: 'u-new',
+          currentMessageId: 'u-next',
           lang: MemoryPromptLang.zh,
-          pass: MemoryInjectionPass(
-            retainedSnapshotCarriers: {'u1', 'u-new'},
-          ),
         );
         expect(third.prefix, isEmpty);
       },
@@ -1648,11 +1662,19 @@ void main() {
           sourceMessages: [u1, u2],
         );
 
-        final sent = secondTurn.map((m) => m['content'].toString()).join('\n');
-        expect(sent, isNot(contains('User likes Flutter.')));
-        expect(sent, isNot(contains('<user_profile/>')));
-        expect(sent, isNot(contains(MemoryPrompts.introFullZh)));
-        expect(secondTurn.first['content'], 'hi');
+        // The frozen carrier stays byte-identical, so the prompt cache holds.
+        expect(secondTurn.first['content'], contains('User likes Flutter.'));
+        expect(
+          secondTurn.first['content'],
+          contains(MemoryPrompts.introFullZh),
+        );
+
+        // The newest user message announces the removal instead.
+        final delta = secondTurn[2]['content'].toString();
+        expect(delta, contains(MemoryPrompts.introUpdateZh));
+        expect(delta, contains('change="remove"'));
+        expect(delta, contains('- [2026-08-01] User likes Flutter.'));
+
         expect(
           await chatRepository.getConversationInjectedMemoryHash('conv-2'),
           isNull,

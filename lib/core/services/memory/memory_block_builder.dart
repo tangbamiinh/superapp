@@ -13,6 +13,10 @@ import 'memory_prompts.dart';
 abstract final class MemoryBlockBuilder {
   MemoryBlockBuilder._();
 
+  static final Set<String> _typeNames = {
+    for (final type in _typeOrder) MemoryEntry.typeToString(type),
+  };
+
   static const List<MemoryType> _typeOrder = [
     MemoryType.identity,
     MemoryType.workflow,
@@ -161,8 +165,9 @@ abstract final class MemoryBlockBuilder {
     for (final match in open.allMatches(text)) {
       final attrs = match.group(2) ?? '';
       if (attrs.trimRight().endsWith('/')) continue;
-      final type = MemoryEntry.typeFromString(match.group(1)!);
-      if (type == null) continue;
+      final typeName = match.group(1)!;
+      if (!_typeNames.contains(typeName)) continue;
+      final type = MemoryEntry.typeFromString(typeName);
       final closeAt = text.indexOf('</user_memory>', match.end);
       if (closeAt < 0) continue;
       final lines = <String>{};
