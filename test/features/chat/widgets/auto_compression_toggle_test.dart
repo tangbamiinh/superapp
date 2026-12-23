@@ -187,9 +187,7 @@ void main() {
         expect(tester.widget<IosSwitch>(control(label)).value, isFalse);
       }
       expect(
-        tester
-            .widget<IosSwitch>(control(l.compressionToolReferences))
-            .value,
+        tester.widget<IosSwitch>(control(l.compressionToolReferences)).value,
         isTrue,
       );
       expect(

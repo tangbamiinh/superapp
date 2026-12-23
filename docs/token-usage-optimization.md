@@ -58,14 +58,14 @@ value can already be changed through config serialization.
    head and tail each (32 KB per call) with a run-narrower-command hint.
    Workspace shell already offloads output over 32 KB to an `outputs/*.txt`
    file and returns a head and tail preview plus the file handle.
-3. **Stop replaying old reasoning.** DeepSeek, Kimi, GLM, MiMo, and Laguna
-   model defaults now use `ReasoningReplayPolicy.toolTurns` instead of
-   replaying all old reasoning. Signed Anthropic, Gemini, and Responses replay
-   defaults stay unchanged. The active tool loop still keeps its reasoning.
-4. **Reuse image references across turns.** Automatic history image management
-   and model recall are on by default with an 8-image history window. Older
-   images become recallable `view_image` references instead of being sent in
-   every request. Provider file-ID reuse remains a later step.
+3. **Stop replaying old reasoning.** Chat Completions history now keeps
+   reasoning only for the two most recent assistant turns and the active tool
+   loop. Signed reasoning blocks stay intact. Model replay defaults are
+   unchanged, so providers that require full replay keep it.
+4. **Reuse image references across turns.** When the same local image file
+   appears more than once in one request, only the first occurrence sends
+   pixels. Later occurrences become a text reference to the earlier handle.
+   Provider file-ID reuse remains a later step.
 
 ## Phase 3: router and cache
 
@@ -103,10 +103,10 @@ Phase 2 tests added in this PR:
 - `test/core/services/workspace/output_buffer_test.dart` and
   `test/features/home/local_tools_shizuku_test.dart`: UTF-8 safe 16 KB
   head-and-tail cap for device shell output.
-- Model spec resolver, guesser, and vendor default tests cover the new
-  `toolTurns` replay defaults.
-- `test/core/models/image_context_test.dart`: automatic image history and
-  recall default on with an 8-image window.
+- `test/openai_deepseek_compat_test.dart`: old reasoning beyond the two newest
+  assistant turns is omitted while recent reasoning stays.
+- `test/core/services/api/request_image_context_test.dart`: repeated local
+  images reuse one pixel payload and later occurrences become references.
 
 ## Verification plan
 

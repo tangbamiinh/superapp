@@ -20,20 +20,16 @@ Set<String> omitted(List<ImageContextCandidate> items, {int bytes = 100}) =>
     );
 
 void main() {
-  test('management and recall default on and survive JSON and pin changes', () {
-    expect(const ImageContextSettings().automatic, isTrue);
-    expect(ImageContextSettings.fromJson(const {}).automatic, isTrue);
-    expect(const ImageContextSettings().allowRecall, isTrue);
-    expect(ImageContextSettings.fromJson(const {}).allowRecall, isTrue);
-    expect(
-      ImageContextSettings.fromJson(const {'automatic': false}).automatic,
-      isFalse,
-    );
+  test('management and recall are opt-in and survive JSON and pin changes', () {
+    expect(const ImageContextSettings().automatic, isFalse);
+    expect(ImageContextSettings.fromJson(const {}).automatic, isFalse);
+    expect(const ImageContextSettings().allowRecall, isFalse);
+    expect(ImageContextSettings.fromJson(const {}).allowRecall, isFalse);
     expect(
       ImageContextSettings.fromJson(const {'allowRecall': false}).allowRecall,
       isFalse,
     );
-    expect(ImageContextSettings.fromJson(const {}).historyImageLimit, 8);
+    expect(ImageContextSettings.fromJson(const {}).historyImageLimit, 20);
     const settings = ImageContextSettings(
       automatic: true,
       historyImageLimit: 0,

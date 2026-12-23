@@ -846,7 +846,7 @@ void main() {
         throughMessageId: nextUser.id,
       );
       final imageSettings = await chat.imageContextSettings(conversationId);
-      expect(imageSettings.allowRecall, isTrue);
+      expect(imageSettings.allowRecall, isFalse);
       final inputs =
           MessageBuilderService(
             chatService: chat,

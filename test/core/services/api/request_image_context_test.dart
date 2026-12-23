@@ -1925,4 +1925,61 @@ void main() {
       });
     },
   );
+
+  test(
+    'reuses one pixel payload for the same local image across turns',
+    () async {
+      final first = ChatContextImage(
+        identity: const ContextImageIdentity('user-a', 'part:0'),
+        uri: '/tmp/kelivo-same-image.png',
+        source: ContextImageSource.user,
+        label: 'same image',
+      );
+      final second = ChatContextImage(
+        identity: const ContextImageIdentity('user-b', 'part:0'),
+        uri: '/tmp/kelivo-same-image.png',
+        source: ContextImageSource.user,
+        label: 'same image again',
+      );
+      var loads = 0;
+      final context = RequestImageContext(
+        settings: const ImageContextSettings(automatic: false),
+        images: [first, second],
+        loader: (image) async {
+          loads++;
+          return pixels;
+        },
+      );
+      final body = {
+        'messages': [
+          {
+            'role': 'user',
+            'content': [
+              {
+                'type': 'image_url',
+                'image_url': {'url': first.reference},
+              },
+            ],
+          },
+          {
+            'role': 'user',
+            'content': [
+              {
+                'type': 'image_url',
+                'image_url': {'url': second.reference},
+              },
+            ],
+          },
+        ],
+      };
+      final projected = await context.project(body);
+      expect(loads, 1);
+      expect(context.lastRequestImageCount, 1);
+      expect(jsonEncode(projected), isNot(contains(second.reference)));
+      expect(
+        jsonEncode(projected),
+        contains('Same image as ${first.handle}'),
+      );
+    },
+  );
 }

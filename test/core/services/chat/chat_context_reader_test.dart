@@ -53,8 +53,7 @@ void main() {
 
   test('keeps the two newest tool rounds and replaces older results', () async {
     ChatMessage completed(int index) =>
-        message(call: 'call$index', boundaries: 2)
-            .copyWith(id: 'answer$index')
+        message(call: 'call$index', boundaries: 2).copyWith(id: 'answer$index')
           ..hydrateGenerationState(GenerationRunState.completed);
     final reader = ChatContextReader(
       () async => [completed(1), completed(2), completed(3)],

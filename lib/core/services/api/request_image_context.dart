@@ -1701,6 +1701,12 @@ class RequestImageContext {
     return part;
   }
 
+  String? _imageReuseKey(ChatContextImage image) {
+    final uri = image.uri;
+    if (uri.startsWith('data:') || isRemoteHttpUrl(uri)) return null;
+    return SandboxPathResolver.dedupeKey(uri);
+  }
+
   Future<Map<String, dynamic>> project(
     Map<String, dynamic> sourceBody, {
     Set<String> excludedOwners = const {},
@@ -1764,10 +1770,31 @@ class RequestImageContext {
                 carriedHandles.contains(image.handle)))
           image.key,
     };
+    // Reuse one pixel payload when the same local file is attached again in
+    // another turn or returned by a tool. Data URLs and remote URLs keep their
+    // existing independent-occurrence behavior.
+    final duplicateOf = <String, String>{};
+    final keeperByPath = <String, String>{};
+    final duplicateKeys = <String>{};
+    final byKey = {for (final image in _byHandle.values) image.key: image};
+    for (final key in wireKeys) {
+      if (omittedByCount.contains(key)) continue;
+      final image = byKey[key];
+      if (image == null || !_isRecallable(image)) continue;
+      final reuseKey = _imageReuseKey(image);
+      if (reuseKey == null) continue;
+      final keeper = keeperByPath[reuseKey];
+      if (keeper == null) {
+        keeperByPath[reuseKey] = image.handle;
+      } else if (keeper != image.handle) {
+        duplicateOf.putIfAbsent(image.handle, () => keeper);
+        duplicateKeys.add(key);
+      }
+    }
     final positions = <String, int>{};
     var position = 0;
     for (final key in wireKeys) {
-      if (!omittedByCount.contains(key)) {
+      if (!omittedByCount.contains(key) && !duplicateKeys.contains(key)) {
         final index = ++position;
         positions.putIfAbsent(key, () => index);
       }
@@ -1787,7 +1814,8 @@ class RequestImageContext {
     final neededImages = [
       for (final image in _byHandle.values)
         if (handles.contains(image.handle) &&
-            !omittedByCount.contains(image.key))
+            !omittedByCount.contains(image.key) &&
+            !duplicateOf.containsKey(image.handle))
           image,
     ];
     final neededKeys = {for (final image in neededImages) image.key};
@@ -1926,6 +1954,22 @@ class RequestImageContext {
         lastRequestImageCount++;
         includedImageSources.add(entry.materializationKey ?? entry.key);
         return _replaceImage(part, resolved);
+      }
+      final keeper = duplicateOf[handle];
+      final keeperEntry = keeper == null ? null : _byHandle[keeper];
+      if (keeper != null &&
+          keeperEntry != null &&
+          !omitted.contains(keeperEntry.key) &&
+          urls[keeper] != null) {
+        final text =
+            '[Same image as $keeper, shown earlier in this conversation.]';
+        if (body['messages'] is List &&
+            part['type'] == 'image_url' &&
+            entry?.toolCallId != null) {
+          toolNotes.putIfAbsent(entry!.toolCallId!, () => []).add(text);
+          return <String, dynamic>{'_kelivo_omitted_tool_image': true};
+        }
+        return _textPart(part, text);
       }
       final text = omittedText(
         handle,

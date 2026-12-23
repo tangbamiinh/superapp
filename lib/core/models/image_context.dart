@@ -42,15 +42,15 @@ class ContextImageIdentity {
 
 class ImageContextSettings {
   const ImageContextSettings({
-    this.automatic = true,
+    this.automatic = false,
     this.historyImageLimit = defaultHistoryImageLimit,
-    this.allowRecall = true,
+    this.allowRecall = false,
     this.pinned = const {},
     this.excluded = const {},
   }) : assert(historyImageLimit >= 0);
 
   static const entityKind = 'conversationImageContext';
-  static const defaultHistoryImageLimit = 8;
+  static const defaultHistoryImageLimit = 20;
   final bool automatic;
 
   /// Zero uses only the model's sending budget.
@@ -61,12 +61,12 @@ class ImageContextSettings {
 
   factory ImageContextSettings.fromJson(Map<String, dynamic> json) =>
       ImageContextSettings(
-        automatic: json['automatic'] != false,
+        automatic: json['automatic'] == true,
         historyImageLimit: switch (json['historyImageLimit']) {
           final int count when count >= 0 => count,
           _ => defaultHistoryImageLimit,
         },
-        allowRecall: json['allowRecall'] != false,
+        allowRecall: json['allowRecall'] == true,
         pinned: Set.unmodifiable(
           (json['pinned'] as List? ?? const []).whereType<String>(),
         ),

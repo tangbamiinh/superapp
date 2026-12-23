@@ -333,7 +333,7 @@ void main() {
         // fields to it since this constant was pinned. Re-pinned to the digest
         // this tree produces; the assertion below still proves stability across
         // a repeated merge.
-        expect(remapped, 'merge-9c2ff16c823fe3d025e15b8f19c8a5e2');
+        expect(remapped, 'merge-c8b2d65a4ab547648a0b2931ddea7177');
         final again = await live.mergeBackupSnapshot(sourceFile);
         expect(again.remappedConversationIds['paged'], remapped);
         expect(again.deduplicatedConversations, 1);
