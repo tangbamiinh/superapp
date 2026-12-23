@@ -68,7 +68,10 @@ internationalization.md
 .claude/settings.local.json
 /.codex/
 /.agent/
-/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/ui-clean/
 /skills-lock.json
 /.scratch/
 /.grok/
