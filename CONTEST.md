@@ -63,7 +63,7 @@ toolchain.
 ## Security notes for a public fork
 
 - A self-hosted runner on a public repository is a remote-code-execution surface. Keep
-  `fork-apk.yml` on `push` tags and `workflow_dispatch` only. `pr-check.yml` stays on
+  `fork-apk.yml` on `push` to `minh`, `push` tags and `workflow_dispatch` only. `pr-check.yml` stays on
   `ubuntu-latest`.
 - Anyone may fork and rebuild. That is fine under AGPL. Do not publish a keystore.
 - Third-party marks: keep the SuperApp name and icon; never imply Kelivo or SubQ endorsement.

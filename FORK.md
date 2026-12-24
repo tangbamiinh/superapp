@@ -58,6 +58,15 @@ Termux PRoot runtime from `dependencies/termux/*.tar.xz` — no network needed.
   icons). `flutter_launcher_icons.yaml` stays consistent with those sources.
 - Name: manifest label (launcher) + `app_en.arb` (about page).
 
+## Signed APK builds
+
+`.github/workflows/fork-apk.yml` runs on every push to `minh`, so each merge or
+commit already starts a signed arm64 release build. Do not dispatch it by hand
+for a normal `minh` push. It publishes a release with tag
+`apk-v<version>-<build>` (for example `apk-v1.3.10-1062`) and one asset named
+`SuperApp_android_<version>+<build>_arm64-v8a.apk`. Find the newest release at
+https://github.com/tangbamiinh/superapp/releases/latest .
+
 ## Pulling upstream later
 
 Merge, never rebase or squash. A squash or a rebase rewrites upstream commit SHAs,
