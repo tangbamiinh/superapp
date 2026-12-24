@@ -1,6 +1,48 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 
 import '../../models/provider_oauth.dart';
+import '../api/providers/openai/responses_input.dart';
+
+/// Keep the projected JSON available until the OAuth adapter has applied
+/// its final fields. Encoding it before that would duplicate large recordings
+/// on both sides of a JSON round trip. Other HTTP clients and usage estimates
+/// can still read the original bytes on demand.
+class CodexMediaRequest extends http.Request {
+  CodexMediaRequest(http.Request request, this.payload)
+    : super(request.method, request.url) {
+    headers.addAll(request.headers);
+  }
+
+  Map<String, dynamic>? payload;
+
+  @override
+  http.ByteStream finalize() {
+    _encode();
+    return super.finalize();
+  }
+
+  void _encode() {
+    if (payload case final body?) {
+      super.bodyBytes = JsonUtf8Encoder().convert(body);
+      payload = null;
+    }
+  }
+
+  @override
+  Uint8List get bodyBytes {
+    _encode();
+    return super.bodyBytes;
+  }
+
+  @override
+  set bodyBytes(List<int> value) {
+    payload = null;
+    super.bodyBytes = value;
+  }
+}
 
 /// Codex full Responses contract, matching OMP's request transformer and wire
 /// headers. Kept here so custom overrides and every tool round pass through it.
@@ -72,20 +114,27 @@ void applyCodexRequest(
     body['input'] = _repairToolPairs([
       for (final item in input)
         if (item is! Map || item['type'] != 'item_reference')
-          if (item is Map)
-            (Map<String, dynamic>.from(item)
-              ..remove('internal_chat_message_metadata_passthrough')
-              ..removeWhere(
-                (key, _) =>
-                    key == 'id' &&
-                    item['type'] != 'computer_call' &&
-                    item['type'] != 'compaction',
-              ))
-          else
-            item,
+          if (item is Map) _replayItem(item) else item,
     ]);
   }
 
+  _ensureVisibleInput(body);
+}
+
+Map<String, dynamic> _replayItem(Map item) {
+  final copy = Map<String, dynamic>.from(item)
+    ..remove('internal_chat_message_metadata_passthrough')
+    ..removeWhere(
+      (key, _) =>
+          key == 'id' &&
+          item['type'] != 'computer_call' &&
+          item['type'] != 'compaction',
+    );
+  stripResponsesOutputMetadata(copy);
+  return copy;
+}
+
+void _ensureVisibleInput(Map<String, dynamic> body) {
   // Title/summary requests can contain only instructions. Codex still needs
   // visible input, so OMP repeats the last developer instruction as user input.
   final items = body['input'];

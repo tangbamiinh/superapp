@@ -29,7 +29,6 @@ class ExtensionEntityStore {
   static const String kindWorkspace = 'workspace';
   static const String kindSkill = 'skill';
   static const String kindSessionTodo = 'sessionTodo';
-  static const String kindSubagent = 'subagent';
 
   final AppDatabase _db;
 

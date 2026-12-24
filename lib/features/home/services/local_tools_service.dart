@@ -10,9 +10,12 @@ import '../../../core/services/browser/browser_tools_service.dart';
 import '../../../core/services/device/device_rtk_rewriter.dart';
 import '../../../core/services/device/shizuku_bridge.dart';
 import '../../../core/services/skills/skill_manage_tool.dart';
+import '../../../core/services/media/chat_image_options.dart';
+import '../../../core/services/media/media_request.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/services/workspace/output_buffer.dart';
 import 'calculator_service.dart';
+import '../../../core/services/app_control/command.dart';
 
 typedef TextToSpeechStarter = Future<void> Function(String text);
 
@@ -23,10 +26,6 @@ typedef MediaToolRunner =
 /// Applies one `session_todo` tool call for the active conversation.
 typedef SessionTodoToolRunner =
     Future<String> Function(Map<String, dynamic> args);
-
-/// Runs one `subagent` tool call and returns its JSON result.
-typedef SubagentToolRunner =
-    Future<String> Function(Map<String, dynamic> args, String? callId);
 
 /// Applies one `skill_manage` tool call for the active skill library.
 typedef SkillManageToolRunner =
@@ -45,6 +44,7 @@ class LocalToolNames {
   static const String calendarQuery = 'calendar_query';
   static const String calendarCreate = 'calendar_create';
   static const String currentLocation = 'get_current_location';
+  static const String appControl = 'kelivo';
   static const String phoneControl = 'phone_control';
   // Tier 1 privileged tools through Shizuku (see docs/shizuku-bridge.md).
   static const String shizukuStatus = 'shizuku_status';
@@ -62,23 +62,7 @@ class LocalToolNames {
   static const String generateVideo = 'generate_video';
   static const String generateMusic = 'generate_music';
   static const String sessionTodo = 'session_todo';
-  static const String subagent = 'subagent';
   static const String skillManage = SkillManageTool.name;
-
-  /// Read-only tool names the `subagent` tool can advertise.
-  static const List<String> subagentReadOnlyTools = [
-    'read_file',
-    'list_dir',
-    'glob',
-    'grep',
-    'view_image',
-    'search_web',
-    'fetch_url',
-    'read_chat_context',
-    'memory_read',
-    'memory_search_profile',
-    'chat_search',
-  ];
 
   static const List<String> all = [
     generateImage,
@@ -95,6 +79,7 @@ class LocalToolNames {
     phoneControl,
     deviceShell,
     shizukuStatus,
+    appControl,
     browser,
     weather,
     healthSummary,
@@ -103,7 +88,6 @@ class LocalToolNames {
     remindersComplete,
     generateMusic,
     sessionTodo,
-    subagent,
     skillManage,
   ];
 
@@ -534,6 +518,8 @@ class LocalToolsService {
         return GenerateImageTool.definition(allowReferences: true);
       case LocalToolNames.browser:
         return BrowserToolsService.getToolDefinition();
+      case LocalToolNames.appControl:
+        return AppCommand.definition;
       case LocalToolNames.phoneControl:
         return _phoneControlDefinition;
       case LocalToolNames.timeInfo:
@@ -574,8 +560,6 @@ class LocalToolsService {
         return _shizukuStatusDefinition;
       case LocalToolNames.sessionTodo:
         return _sessionTodoDefinition;
-      case LocalToolNames.subagent:
-        return _subagentDefinition;
       case LocalToolNames.skillManage:
         return SkillManageTool.definition;
       default:
@@ -586,8 +570,7 @@ class LocalToolsService {
   static List<Map<String, dynamic>> buildToolDefinitions({
     required Assistant? assistant,
     required bool supportsTools,
-    int? imageReferenceLimit,
-    int minimumImageReferences = 0,
+    MediaCapabilities? imageCapabilities,
   }) {
     if (!supportsTools || assistant == null) {
       return const <Map<String, dynamic>>[];
@@ -602,12 +585,14 @@ class LocalToolsService {
       if (!assistant.localToolIds.contains(id)) continue;
       if (!isAvailableOnThisPlatform(id)) continue;
       if (id == LocalToolNames.generateImage) {
-        if (imageReferenceLimit != null) {
+        if (imageCapabilities != null) {
+          final limits = imageCapabilities.referenceLimits(const {});
           tools.add(
             GenerateImageTool.definition(
-              allowReferences: imageReferenceLimit > 0,
-              minReferences: minimumImageReferences,
-              maxReferences: imageReferenceLimit,
+              allowReferences: limits.max > 0,
+              minReferences: limits.min,
+              maxReferences: limits.max,
+              options: imageToolChoices(imageCapabilities),
             ),
           );
         }
@@ -634,7 +619,6 @@ class LocalToolsService {
     TextToSpeechStarter? onSpeakText,
     MediaToolRunner? onRunMediaTool,
     SessionTodoToolRunner? onSessionTodoTool,
-    SubagentToolRunner? onSubagentTool,
     SkillManageToolRunner? onSkillManageTool,
     String? toolCallId,
   }) async {
@@ -649,15 +633,6 @@ class LocalToolsService {
         });
       }
       return onSkillManageTool(args);
-    }
-    if (name == LocalToolNames.subagent) {
-      if (onSubagentTool == null) {
-        return jsonEncode(<String, dynamic>{
-          'status': 'failed',
-          'error': 'subagent is not available in this context',
-        });
-      }
-      return onSubagentTool(args, toolCallId);
     }
     if (name == LocalToolNames.sessionTodo) {
       if (onSessionTodoTool == null) {
@@ -763,55 +738,6 @@ class LocalToolsService {
   }
 
   static const MethodChannel _deviceToolsChannel = DeviceLocalTools._channel;
-
-  static const Map<String, dynamic> _subagentDefinition = {
-    'type': 'function',
-    'function': {
-      'name': LocalToolNames.subagent,
-      'description':
-          'Delegate a read-only research or analysis task to a helper agent '
-          'with a clean context window. Use it for breadth-first, read-heavy '
-          'work that the lead can split into clear objectives. The helper '
-          'sees only the objective and output format, never this chat history. '
-          'It cannot ask the user, write files, run shell commands, or start '
-          'another subagent. State the objective, boundaries, and output '
-          'format clearly; the helper returns its final text as JSON.',
-      'parameters': {
-        'type': 'object',
-        'properties': {
-          'objective': {
-            'type': 'string',
-            'description':
-                'The complete task for the helper, including the boundary of '
-                'what to inspect and what to return.',
-          },
-          'output_format': {
-            'type': 'string',
-            'description':
-                'Optional required shape of the answer, such as a short list '
-                'or a JSON object.',
-          },
-          'tools': {
-            'type': 'array',
-            'description':
-                'Optional subset of read-only tool names the helper may use. '
-                'Omit to allow all available read-only tools.',
-            'items': {
-              'type': 'string',
-              'enum': LocalToolNames.subagentReadOnlyTools,
-            },
-          },
-          'model': {
-            'type': 'string',
-            'description':
-                'Optional model alias or id for the helper, such as '
-                'auto-cheap. Omit to use the lead model.',
-          },
-        },
-        'required': ['objective'],
-      },
-    },
-  };
 
   static const Map<String, dynamic> _sessionTodoDefinition = {
     'type': 'function',

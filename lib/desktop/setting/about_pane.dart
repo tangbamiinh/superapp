@@ -357,6 +357,7 @@ class _AppHeaderCardState extends State<_AppHeaderCard> {
                       ],
                     ),
                   ),
+                  const InstalledReleaseNotesButton(),
                 ],
               ),
             ),

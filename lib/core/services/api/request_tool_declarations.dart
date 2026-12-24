@@ -1,11 +1,34 @@
 import 'dart:async';
 
+import '../app_control/command.dart' show AppTargetResolver;
+
 import '../auth/claude_oauth_request.dart' show encodeClaudeOAuthToolName;
 
 /// Client functions advertised in the latest HTTP round of this generation.
 /// Provider-specific tool selection and custom bodies can replace the app's
 /// original definitions before each send.
 class RequestToolDeclarations {
+  RequestToolDeclarations({this.appControlTargets, this.prepareRound});
+  final AppTargetResolver? appControlTargets;
+
+  /// Apply a per-round tool policy after provider overrides and history
+  /// replacement, before byte checks and recording the advertised functions.
+  final Map<String, dynamic> Function(Map<String, dynamic>)? prepareRound;
+  final amendedToolResults = <String, String>{};
+  final _wireIds = <String, String>{};
+
+  void recordAppControlId(String localId, String? providerId) {
+    if (providerId != null && providerId.isNotEmpty && providerId != localId) {
+      _wireIds[localId] = providerId;
+    }
+  }
+
+  void amendToolResult(String id, String content) {
+    amendedToolResults[id] = content;
+    final wireId = _wireIds[id];
+    if (wireId != null) amendedToolResults[wireId] = content;
+  }
+
   static RequestToolDeclarations? get current =>
       Zone.current[RequestToolDeclarations] as RequestToolDeclarations?;
 

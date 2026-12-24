@@ -187,6 +187,9 @@ class MediaCapabilities {
   const MediaCapabilities({
     required this.aspectRatios,
     this.maxPerRequest = 1,
+    this.variableImageCount = false,
+    this.layerCounts = const [],
+    this.requestTimeout,
     this.customImageEndpoint = false,
     this.protocolFrameRoles,
     this.fixedAspectRatio = false,
@@ -212,6 +215,7 @@ class MediaCapabilities {
     this.maxCombinedInputsAndOutputs,
     this.sizes = const [],
     this.imageSizePresets = const {},
+    this.flexibleImageSize = false,
     this.qualities = const [],
     this.formats = const [],
     this.generationOnlyFormats = const {},
@@ -241,6 +245,9 @@ class MediaCapabilities {
     bool? supportsNegativePrompt,
   }) : aspectRatios = aspectRatios ?? base.aspectRatios,
        maxPerRequest = base.maxPerRequest,
+       variableImageCount = base.variableImageCount,
+       layerCounts = base.layerCounts,
+       requestTimeout = base.requestTimeout,
        customImageEndpoint = base.customImageEndpoint,
        protocolFrameRoles = base.protocolFrameRoles,
        fixedAspectRatio = base.fixedAspectRatio,
@@ -267,6 +274,7 @@ class MediaCapabilities {
            maxCombinedInputsAndOutputs ?? base.maxCombinedInputsAndOutputs,
        sizes = sizes ?? base.sizes,
        imageSizePresets = base.imageSizePresets,
+       flexibleImageSize = base.flexibleImageSize,
        qualities = base.qualities,
        formats = formats ?? base.formats,
        generationOnlyFormats = base.generationOnlyFormats,
@@ -277,6 +285,18 @@ class MediaCapabilities {
 
   final List<String> aspectRatios;
   final int maxPerRequest;
+
+  /// The model chooses the output count. Keep every returned image and
+  /// count it towards the batch target before sending another request.
+  final bool variableImageCount;
+
+  /// Suggested layer counts for a single reference, independent of batch size.
+  final List<String> layerCounts;
+  bool get supportsLayers =>
+      layerCounts.isNotEmpty &&
+      maxReferenceImages > 0 &&
+      formats.contains('png');
+  final Duration? requestTimeout;
   // OpenAI-compatible relays can accept additional images, n, and optional
   // JSON parameters even when an unlisted model has conservative defaults.
   final bool customImageEndpoint;
@@ -329,6 +349,9 @@ class MediaCapabilities {
 
   /// Concrete image dimensions for presets that depend on the aspect ratio.
   final Map<String, Map<String, String>> imageSizePresets;
+
+  /// The endpoint handles any size limits beyond positive pixel dimensions.
+  final bool flexibleImageSize;
   final bool supportsNegativePrompt, supportsSeed, supportsTransparent;
   final List<MediaParameter> platformOptions;
 
@@ -355,20 +378,29 @@ class MediaCapabilities {
 
   List<String> sizesForRatio(String ratio, {Object? selectedSize}) {
     if (imageSizePresets.isEmpty) return sizes;
-    final choices = [...sizes];
-    if (sizes.contains('custom') &&
-        selectedSize is String &&
-        !choices.contains(selectedSize) &&
-        imageSizePresets[selectedSize]?['auto'] == selectedSize) {
-      choices.add(selectedSize);
+    // When Auto is hidden, only explicit dimensions can be using it.
+    if (ratio == 'auto' &&
+        !aspectRatios.contains('auto') &&
+        sizes.contains('custom')) {
+      return const ['custom'];
     }
-    return choices.where((size) {
-      final pixels = imageSizePresets[size];
-      // Saved composers can have an explicit pixel size that overrides the ratio.
-      return pixels == null ||
-          pixels.containsKey(ratio) ||
-          (size == selectedSize && pixels['auto'] == size);
-    }).toList();
+    // GPT Image drafts can predate the 1K/2K/4K presets and store exact pixels.
+    final savedPixels =
+        !flexibleImageSize &&
+            selectedSize is String &&
+            imageSizePresets[selectedSize]?['auto'] == selectedSize
+        ? selectedSize
+        : null;
+    return [
+      for (final size in sizes)
+        if (size == savedPixels ||
+            (imageSizePresets[size]?.containsKey(ratio) ?? true))
+          size,
+      if (savedPixels != null &&
+          sizes.contains('custom') &&
+          !sizes.contains(savedPixels))
+        savedPixels,
+    ];
   }
 
   List<int> durationsFor({required bool hasLastFrame}) =>

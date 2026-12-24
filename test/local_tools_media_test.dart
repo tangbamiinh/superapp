@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:Kelivo/core/models/assistant.dart';
+import 'package:Kelivo/core/services/media/media_request.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
 
 const _assistant = Assistant(
@@ -57,7 +58,10 @@ void main() {
       final withImageModel = LocalToolsService.buildToolDefinitions(
         assistant: _assistant,
         supportsTools: true,
-        imageReferenceLimit: 4,
+        imageCapabilities: const MediaCapabilities(
+          aspectRatios: [],
+          maxReferenceImages: 4,
+        ),
       );
       final withImageNames = withImageModel
           .map((tool) => (tool['function'] as Map<String, dynamic>)['name'])

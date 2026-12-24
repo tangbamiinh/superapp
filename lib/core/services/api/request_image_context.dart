@@ -1,3 +1,4 @@
+import '../app_control/transcript.dart';
 import '../../../utils/kelivo_file_uri.dart';
 import '../../models/carried_original.dart';
 import '../../models/native_compaction.dart';
@@ -2240,15 +2241,30 @@ class RequestImageContext {
   static Future<String> encodeBody(
     Map<String, dynamic> body, {
     bool claudeOAuth = false,
+  }) async => jsonEncode(await prepareBody(body, claudeOAuth: claudeOAuth));
+
+  static Future<Map<String, dynamic>> prepareBody(
+    Map<String, dynamic> body, {
+    bool claudeOAuth = false,
   }) async {
     final context = current;
     final history = RequestHistoryContext.current;
-    final prepared = history == null ? body : await history.prepare(body);
+    final projected = history == null ? body : await history.prepare(body);
+    final declarations = RequestToolDeclarations.current;
+    final prepared = declarations?.prepareRound?.call(projected) ?? projected;
+    final amendments = declarations?.amendedToolResults;
+    final amended = amendments == null || amendments.isEmpty
+        ? prepared
+        : RequestHistoryContext.projectToolResults(
+            prepared,
+            amendments,
+            pruneRecallTool: false,
+          );
     final request = context == null
-        ? RequestHistoryContext.stripSources(_projectTools(prepared, null))
-        : await context.project(prepared);
-    RequestToolDeclarations.current?.record(request, claudeOAuth: claudeOAuth);
-    return jsonEncode(request);
+        ? RequestHistoryContext.stripSources(_projectTools(amended, null))
+        : await context.project(amended);
+    declarations?.record(request, claudeOAuth: claudeOAuth);
+    return AppControlTranscript.request(request);
   }
 
   Map<String, dynamic> previewMessage(Map<String, dynamic> message) {

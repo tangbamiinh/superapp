@@ -19,6 +19,7 @@ import 'openai_request_shaping.dart';
 import 'responses_api.dart';
 import 'responses_history.dart';
 import 'responses_image_payload.dart';
+import 'responses_media.dart';
 
 Future<Map<String, dynamic>> buildOpenAIResponsesBody(
   ProviderConfig config,
@@ -26,6 +27,7 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
   List<Map<String, dynamic>> messages, {
   List<Map<String, dynamic>>? tools,
   List<String>? userImagePaths,
+  ResponsesMediaInput? media,
   Iterable<String>? configuredBuiltInTools,
   bool stream = true,
   bool skipImageParsing = false,
@@ -35,12 +37,13 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
 }) async {
   final upstreamModelId = apiModelId(config, modelId);
   final spec = ModelSpecResolver.instance.spec(config, modelId);
+  media ??= ResponsesMediaInput();
   final canImageInput = spec.input.contains(Modality.image);
   final allowRemoteImages = canImageInput && spec.remoteImageUrls;
   late Map<String, dynamic> body;
   messages = filterResponsesReasoningHistory(messages, spec.reasoning.replay);
   final input = <Map<String, dynamic>>[];
-  // Extract system messages into `instructions` (Responses API best practice)
+  // Keep instructions separate until the final history has been projected.
   String instructions = '';
   // Prepare tools list for Responses path (may be augmented with built-in web search)
   final List<Map<String, dynamic>> toolList = [];
@@ -118,7 +121,6 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
         continue;
       }
 
-      // Responses API supports a top-level `instructions` field that has higher priority
       if (roleRaw == 'system') {
         if (raw.isNotEmpty) {
           instructions = instructions.isEmpty ? raw : ('$instructions\n\n$raw');
@@ -154,6 +156,8 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
           ).build(
             m,
             userPaths: i == lastResponsesUserIndex ? userImagePaths : null,
+            responsesMedia: media,
+            historical: i < lastResponsesUserIndex,
           );
       void addMessage(Map<String, dynamic> message) {
         if (nativeParts.isNotEmpty) {
@@ -302,10 +306,8 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
           final bool isAv = isAudioMime(mime) || isVideoMime(mime);
           if ((isAv || isPdfMime(mime)) && !isAssistant) continue;
           if (isAv) {
-            // Responses path has no first-class A/V input parts here; never
-            // encode video/audio as input_image. Keep a text reference for both
-            // remote and local paths so pure A/V attachments do not become
-            // content: [] (API reject / silent drop).
+            // Only assistant references reach here. User media was handled
+            // above, independently of image support.
             final normalized = normalizeSrc(p);
             if (seenImageSources.add(normalized)) {
               parts.add({
@@ -384,6 +386,9 @@ Future<Map<String, dynamic>> buildOpenAIResponsesBody(
     } finally {
       RequestHistoryContext.mark(m, input.skip(sourceStart));
     }
+  }
+  if (media.hasVideo) {
+    addResponsesBuiltInTool(responsesVideoTool);
   }
   body = {
     'model': upstreamModelId,

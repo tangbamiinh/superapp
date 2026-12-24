@@ -499,9 +499,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageDisplayEnglish => 'English';
 
   @override
-  String get languageDisplayVietnamese => 'Vietnamese';
-
-  @override
   String get languageDisplayTraditionalChinese => 'Traditional Chinese';
 
   @override
@@ -3946,12 +3943,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => 'Ground suggestions in memory';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => 'Opening suggestions';
-
-  @override
   String get defaultModelPageCompressModelTitle => 'Compress Model';
 
   @override
@@ -4498,7 +4489,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelSpecFormMaxOutput => 'Max output';
 
   @override
-  String get modelSpecFormPricingSection => 'Pricing / 1M';
+  String get modelSpecFormPricingSection => 'Pricing';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      'Each model request costs the same. A reply that uses tools may require several requests.';
 
   @override
   String get modelSpecFormPricingInput => 'Input';
@@ -4511,6 +4506,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelSpecFormPricingCacheWrite => 'Cache write';
+
+  @override
+  String get modelSpecFormAddPriceTier => 'Add pricing tier';
+
+  @override
+  String get modelSpecFormRemovePriceTier => 'Remove pricing tier';
+
+  @override
+  String get modelSpecFormTierThreshold => 'Input over (tokens)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      'Each request uses the prices for the highest threshold it exceeds. Input includes cache reads and writes. Leave cache prices blank to estimate them from this tier’s input price.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      'Use a different positive whole number for each threshold. Enter non-negative input and output prices for every tier, including the base price.';
+
+  @override
+  String get tokenUsagePriceTier => 'Pricing tier';
+
+  @override
+  String get tokenUsageBaseTier => 'Base';
 
   @override
   String get modelSpecFormCurrency => 'Currency';
@@ -4609,6 +4627,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerDetailPageModelsTab => 'Models';
 
   @override
+  String get providerDetailWebsite => 'Website';
+
+  @override
+  String get providerDetailBuy => 'Buy';
+
+  @override
+  String get providerDetailEditName => 'Edit name';
+
+  @override
+  String get providerDetailChangeAvatar => 'Change icon';
+
+  @override
+  String get providerDetailEnabled => 'Enabled';
+
+  @override
+  String get providerDetailDisabled => 'Disabled';
+
+  @override
+  String get providerDetailBalanceOff => 'Off';
+
+  @override
+  String get providerDetailBalanceFailed => 'Query failed';
+
+  @override
+  String get providerDetailConnection => 'Connection';
+
+  @override
+  String get providerDetailInterface => 'API';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint => 'Send requests to /responses';
+
+  @override
+  String get providerDetailCacheKeyHint =>
+      'Include prompt_cache_key if supported';
+
+  @override
+  String get providerDetailVertexHint =>
+      'Use a region, project ID and service account JSON';
+
+  @override
+  String get providerDetailClaudeCacheHint =>
+      'Include cache_control for Claude requests';
+
+  @override
+  String get providerDetailMultiKeyHint =>
+      'Rotate keys using the load balancing strategy';
+
+  @override
+  String get providerDetailMoreHint =>
+      'Context window, request budget, proxy, custom requests and pricing';
+
+  @override
+  String get providerDetailTestHeading => 'Connection test';
+
+  @override
+  String get providerDetailUntested => 'Not tested yet';
+
+  @override
+  String get providerDetailTestHint =>
+      'Send a minimal request to check the key and URL';
+
+  @override
+  String get providerDetailAwaiting => 'Waiting for the provider';
+
+  @override
+  String get providerDetailTestFailed => 'Test failed';
+
+  @override
+  String get providerDetailModified => 'Configuration changed';
+
+  @override
+  String get providerDetailRetestHint => 'Changes haven’t been tested yet';
+
+  @override
+  String get providerDetailTestModel => 'Test model';
+
+  @override
+  String get providerDetailRequestDetails => 'Request details';
+
+  @override
+  String get providerDetailResponse => 'Response';
+
+  @override
+  String get providerDetailSearch => 'Search models';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '$count matches';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return 'No model IDs contain “$query”';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return 'Fetch available models from $provider or enter a model ID manually.';
+  }
+
+  @override
+  String get providerDetailManualAdd => 'Add manually';
+
+  @override
+  String get providerDetailStream => 'Stream';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return 'Removed $model';
+  }
+
+  @override
+  String get providerDetailRestored => 'Restored';
+
+  @override
   String get providerDetailPageMore => 'More';
 
   @override
@@ -4636,6 +4773,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       'Start chatting right away with 20 free trials, no signup or API key required. Monthly plans on the official website offer unlimited chats without tracking credits. Sign up and check in daily to earn free credits. Popular models including Rumeng (入梦), DeepSeek, Gemini, and Claude are available for companionship, creative writing, and everyday chat.';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return 'Use one API key for Claude, GPT, Gemini, DeepSeek, Grok, Codex, and more. LAYSO AI is fully compatible with the OpenAI API and uses smart routing to connect to $appName and other AI clients. Pay as you go without a subscription. Select models cost less than 10% of the official price. Sign up to get 1🍪. When a friend signs up through your invite, you each get 1🍪, and you earn a commission every time they top up.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -6070,6 +6212,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displaySettingsPageChatFontSizeTitle => 'Chat Font Size';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => 'Code Font Size';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow => 'Follow chat size';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle => 'Auto-follow bottom';
 
   @override
@@ -6166,7 +6314,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displaySettingsPageCodeFontTitle => 'Code Font';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => 'Terminal Font';
+
+  @override
   String get fontPickerChooseLocalFile => 'Choose Local File';
+
+  @override
+  String get fontPickerImportFailed =>
+      'Couldn’t apply this font. Choose a valid TTF or OTF file.';
 
   @override
   String get desktopFontLoading => 'Loading fonts…';
@@ -6483,34 +6638,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrServicesModelNotDownloadedLabel => 'Not downloaded';
 
   @override
-  String get asrModelParaformerName => 'Paraformer Chinese small';
-
-  @override
-  String get asrModelParaformerDescription =>
-      'Chinese first, then simple English.';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 multilingual';
-
-  @override
-  String get asrModelSenseVoiceDescription =>
-      'Chinese, English, Cantonese, Japanese and Korean.';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer Chinese-English Mobile';
-
-  @override
-  String get asrModelZipformerDescription =>
-      'Streaming recognition for Chinese and English.';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 Vietnamese int8';
-
-  @override
-  String get asrModelGipformerDescription =>
-      'Vietnamese only, whole-sentence offline recognition.';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return 'Model download failed: $error';
   }
@@ -6644,6 +6771,34 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => 'Doubao Speech API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => 'X-Api-Key only';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': 'Tuanzi',
+      'xiaotian': 'Xiaotian',
+      'yunzhou': 'Yunzhou',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': 'Xiaohe',
+      'other': 'Custom',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      'Enter an HTTP or HTTPS base URL without credentials or a fragment.';
+
+  @override
+  String get ttsServicesVoiceIdInvalid =>
+      'Enter a valid voice ID for the selected model.';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => 'Voice ID';
@@ -7379,51 +7534,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       'Query app screen usage on this device, requires the Usage access permission.';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => 'Manage skills';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle =>
-      'Create and update skills from chat';
-
-  @override
-  String get shizukuSummaryNotInstalled =>
-      'Shizuku is not installed. Install the Shizuku app first.';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      'Shizuku is installed, but the server is not running. Start it in the Shizuku app.';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku is running. Grant access so the assistant can use the device shell.';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku is running and access is granted.';
-
-  @override
-  String get shizukuGrantButton => 'Grant access';
-
-  @override
-  String get shizukuRunTestButton => 'Run test command';
-
-  @override
-  String get shizukuDiagnosticsTitle => 'Diagnostics';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => 'Device shell (Shizuku)';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      'Run shell commands with ADB-level access. Each call asks for your approval.';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku status';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      'Check whether Shizuku shell access is available on this device.';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => 'Total screen time';
@@ -14174,6 +14284,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markdownCodeLabel => 'Code';
 
   @override
+  String get markdownFullScreen => 'Full screen';
+
+  @override
+  String get markdownReaderRotate => 'Rotate view';
+
+  @override
+  String get markdownReaderFitWidth => 'Fit to width';
+
+  @override
+  String get markdownReaderZoomIn => 'Zoom in';
+
+  @override
+  String get markdownReaderZoomOut => 'Zoom out';
+
+  @override
+  String get markdownReaderActualSize => 'Actual size';
+
+  @override
   String get markdownDetailsLabel => 'Details';
 
   @override
@@ -15754,7 +15882,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      'Lets this conversation access files on this device, run commands, and use enabled online tools without asking each time.';
+      'Lets this conversation access device files, run commands, use enabled online tools, and change settings through enabled app control without asking each time.';
 
   @override
   String get compressStaleSnack =>
@@ -15795,7 +15923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      'Lets this conversation run tools automatically inside the sandbox and authorized folders, without asking each time.';
+      'Lets this conversation use sandbox and authorized-folder tools and change settings through enabled app control without asking each time.';
 
   @override
   String get compressTaskAdjustRetry => 'Adjust options and retry';
@@ -17720,9 +17848,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsPagePurposeMedia => 'Creation';
 
   @override
-  String get statsPagePurposeSubagent => 'Subagents';
-
-  @override
   String get statsPageModelTitle => 'Models';
 
   @override
@@ -19153,6 +19278,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use multiples of 16, up to 3840 px per side and 8,294,400 pixels total. The ratio must be between 1:3 and 3:1. Still images need at least 655,360 pixels.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      'Enter two positive whole numbers for width and height, e.g. 1536×864.';
+
+  @override
   String get creationExtraHighQuality => 'Extra high';
 
   @override
@@ -19184,6 +19313,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creationQuality => 'Quality';
+
+  @override
+  String get creationStandardQuality => 'Standard';
+
+  @override
+  String get creationHdQuality => 'HD';
 
   @override
   String get creationLowQuality => 'Low';
@@ -19229,6 +19364,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creationMaxPerRequestHelp =>
       'Larger batches are split into multiple requests and kept in one group.';
+
+  @override
+  String get creationSplitLayers => 'Split into layers';
+
+  @override
+  String get creationLayerCount => 'Target layers';
+
+  @override
+  String get creationLayerHelp =>
+      'Add one reference image. The model returns a background and transparent PNG layers in one request. The actual count may vary and each layer may be billed separately.';
+
+  @override
+  String get creationLayerPrompt =>
+      'Optional: describe which elements to separate';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini may return several images at once. $appName keeps them all and stops sending requests once it reaches the selected total.';
+  }
 
   @override
   String get creationReferenceLimit => 'Reference images';
@@ -19707,6 +19861,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creationLocalToolTitle => 'Image generation';
 
   @override
+  String get creationToolDefaultsHelp =>
+      'These defaults apply to this assistant and image model. Ask for different settings in chat to override them for one request.';
+
+  @override
   String get creationLocalToolHelp =>
       'Let this assistant draw or edit images in chat using the default image generation model.';
 
@@ -19723,10 +19881,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creationSelectDefaultImage => 'Choose a default image model';
-
-  @override
-  String get creationAddVideoProvider =>
-      'Add a video provider in Media generation.';
 
   @override
   String get creationConfigureImageProvider =>
@@ -20309,6 +20463,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appUpdateWhatsNew => 'See what changed';
 
   @override
+  String get appUpdateNotesAction => 'What’s new';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return 'What’s new in $appName $version';
   }
@@ -20409,11 +20566,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get tokenUsageConversationTotals => 'Conversation totals';
+
+  @override
   String get tokenUsageConversationCost => 'Conversation total';
 
   @override
   String get tokenUsagePricedConversationCost =>
       'Conversation total (priced only)';
+
+  @override
+  String get tokenUsagePricedCost => 'Cost (priced only)';
+
+  @override
+  String get tokenUsageShowConversationTokens =>
+      'Show conversation tokens in usage details';
 
   @override
   String get tokenUsageShowConversationCost =>
@@ -20454,6 +20621,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tokenUsageRequestsHint =>
       'Request count appears only for replies with multiple requests.';
+
+  @override
+  String get tokenUsageEnglishFooter => 'Use English for the token usage line';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      'Only the usage line below each reply changes. Details still use the app language.';
 
   @override
   String get tokenUsageMultiRequest => 'Replies with multiple requests';
@@ -20768,6 +20942,446 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelSelectSheetRailSemanticsLabel => 'Provider quick index';
+
+  @override
+  String get appControlTitle => 'App control';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return 'Let this assistant manage $appName settings and look up app capabilities.';
+  }
+
+  @override
+  String get appControlEnableAction => 'Enable';
+
+  @override
+  String get appControlEnableTitle => 'Enable app control';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name will be able to view and change $appName settings.';
+  }
+
+  @override
+  String get appControlDirectTitle => 'Runs directly';
+
+  @override
+  String get appControlDirectBody =>
+      'Read logs and settings, add providers, and edit prompts or world books. Reversible changes have an Undo button.';
+
+  @override
+  String get appControlAskTitle => 'Asks first';
+
+  @override
+  String get appControlAskBody =>
+      'Deletes, replacing credentials, changing endpoints, local MCP commands, scheduled tasks, higher subtask limits, and bulk edits ask for approval.';
+
+  @override
+  String get appControlLimitsTitle => 'Outside its permissions';
+
+  @override
+  String get appControlLimitsBody =>
+      'Reading saved credentials, granting tool access, and backing up or restoring the app are unavailable.';
+
+  @override
+  String get appControlWebNotice =>
+      'This assistant can also read web content. A page could influence the changes it requests.';
+
+  @override
+  String get appControlReadGroup => 'Lookups';
+
+  @override
+  String get appControlFillKey => 'Enter API key';
+
+  @override
+  String get appControlUndoChanged =>
+      'The object or its references have changed since this step.';
+
+  @override
+  String get appControlUndoUnavailable =>
+      'This step can no longer be undone here.';
+
+  @override
+  String get appControlImpact => 'Impact';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': 'The previous credential will be lost.',
+      'endpoint': 'Saved credentials may be sent to the new endpoint.',
+      'localCommand': 'Connecting starts this process on your device.',
+      'schedule': 'This task can run and use model credits while you are away.',
+      'bulk': 'Multiple existing entries will be updated.',
+      'delete': 'Deletion cannot be undone.',
+      'overwrite': 'Existing file contents will be replaced.',
+      'currentConversation': 'This conversation is using the provider.',
+      'selected': 'The current selection will change.',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count conversations will switch back to their assistants’ models.',
+      one: 'One conversation will switch back to its assistant’s model.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return 'The $slot model selection will be cleared.';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': 'List',
+      'show': 'View',
+      'help': 'Look up',
+      'add': 'Add',
+      'set': 'Update',
+      'remove': 'Delete',
+      'enable': 'Enable',
+      'disable': 'Disable',
+      'fetch': 'Fetch',
+      'clear': 'Clear',
+      'open': 'Open',
+      'assign': 'Assign',
+      'choose': 'Select',
+      'import': 'Import',
+      'export': 'Export',
+      'other': 'View',
+    });
+    return '$_temp0 $object $target';
+  }
+
+  @override
+  String get appControlFailed => 'Not executed';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': 'Set',
+      'other': 'Not set',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict =>
+      'These settings changed while the editor was open. Reopen it to review the current values.';
+
+  @override
+  String get appControlUndoHistoryFailed =>
+      'The change was undone, but the chat could not save the updated step.';
+
+  @override
+  String get toolApprovalFullAccessScope =>
+      'Approves pending requests for the parent chat and all its subtasks.';
+
+  @override
+  String get appControlSubagentLimit =>
+      'Raising this limit affects all assistants and may increase usage costs.';
+
+  @override
+  String get subagentDelegation => 'Delegation';
+
+  @override
+  String get subagentEnable => 'Delegate subtasks';
+
+  @override
+  String get subagentEnableHelp =>
+      'Send independent tasks to subagents and collect their conclusions.';
+
+  @override
+  String get subagentEligible => 'Available as a subagent';
+
+  @override
+  String get subagentRole => 'As a subagent';
+
+  @override
+  String get subagentEligibleHelp =>
+      'Let other assistants assign tasks to it, or mention it with @.';
+
+  @override
+  String get subagentDescriptionHelp =>
+      'Helps other assistants decide when to delegate.';
+
+  @override
+  String get subagentRoster => 'Available subagents';
+
+  @override
+  String get subagentRosterEmpty =>
+      'Select at least one subagent to delegate tasks.';
+
+  @override
+  String get subagentGeneral => 'General subagent';
+
+  @override
+  String get subagentGeneralHelp => 'Uses the current model and tools';
+
+  @override
+  String get subagentDescription => 'Description';
+
+  @override
+  String get subagentDescriptionHint =>
+      'What tasks is this assistant suited for?';
+
+  @override
+  String get subagentRunSettings => 'Run settings for all assistants';
+
+  @override
+  String subagentGroupWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subtasks',
+      one: '1 subtask',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentGenerate => 'Generate from instructions';
+
+  @override
+  String get subagentConcurrency => 'Concurrent subtasks';
+
+  @override
+  String get subagentRounds => 'Model requests per run';
+
+  @override
+  String get subagentRoundsHelp =>
+      'For multi-round tasks, the last request is reserved for reporting. At the limit, the main assistant can resume the task once with a fresh request budget.';
+
+  @override
+  String get subagentModelChoices => 'Model overrides';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      'The parent assistant can only specify models you select here. If you leave this empty, general subagents use the current chat model and other assistants use their own default.';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => 'Clear';
+
+  @override
+  String get modelSelectSheetSelected => 'Selected';
+
+  @override
+  String get subagentPlanning => 'Splitting the task';
+
+  @override
+  String subagentGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delegated $count subtasks',
+      one: 'Delegated 1 subtask',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentQueued => 'Queued';
+
+  @override
+  String get subagentRunning => 'Working';
+
+  @override
+  String get subagentApproval => 'Awaiting approval';
+
+  @override
+  String get subagentCompleted => 'Completed';
+
+  @override
+  String get subagentFailed => 'Failed';
+
+  @override
+  String subagentFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count failed',
+      one: '1 failed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentStopped => 'Stopped';
+
+  @override
+  String get subagentInterrupted => 'Interrupted';
+
+  @override
+  String get subagentLimit => 'Request limit reached';
+
+  @override
+  String get subagentStop => 'Stop subtask';
+
+  @override
+  String get subagentContinue =>
+      'Continue and report back to the main assistant';
+
+  @override
+  String get subagentFollowUp => 'Ask a follow-up';
+
+  @override
+  String get subagentSteer => 'Add instructions';
+
+  @override
+  String get subagentPromote => 'Keep as a separate chat';
+
+  @override
+  String subagentBackground(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count background subtasks',
+      one: '1 background subtask',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentReport => 'Subagent report';
+
+  @override
+  String get subagentReportReady => 'Your subagent results are ready.';
+
+  @override
+  String get subagentNotificationHelp =>
+      'Notify when background subtasks finish while you are away from their chat.';
+
+  @override
+  String get subagentBrief => 'Task brief';
+
+  @override
+  String get subagentMention => 'Delegate to';
+
+  @override
+  String get subagentGone => 'This subtask is no longer available.';
+
+  @override
+  String get subagentContinuePrompt =>
+      'Continue the assigned task from the existing work and return your conclusion.';
+
+  @override
+  String get subagentUsagePurpose => 'Subtask';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return 'Queued · $count ahead';
+  }
+
+  @override
+  String get subagentSend => 'Send instructions';
+
+  @override
+  String get languageDisplayVietnamese => 'Vietnamese';
+
+  @override
+  String get defaultModelPageSuggestionMemory => 'Ground suggestions in memory';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => 'Opening suggestions';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer Chinese small';
+
+  @override
+  String get asrModelParaformerDescription =>
+      'Chinese first, then simple English.';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 multilingual';
+
+  @override
+  String get asrModelSenseVoiceDescription =>
+      'Chinese, English, Cantonese, Japanese and Korean.';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer Chinese-English Mobile';
+
+  @override
+  String get asrModelZipformerDescription =>
+      'Streaming recognition for Chinese and English.';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 Vietnamese int8';
+
+  @override
+  String get asrModelGipformerDescription =>
+      'Vietnamese only, whole-sentence offline recognition.';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => 'Manage skills';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle =>
+      'Create and update skills from chat';
+
+  @override
+  String get shizukuSummaryNotInstalled =>
+      'Shizuku is not installed. Install the Shizuku app first.';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      'Shizuku is installed, but the server is not running. Start it in the Shizuku app.';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku is running. Grant access so the assistant can use the device shell.';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku is running and access is granted.';
+
+  @override
+  String get shizukuGrantButton => 'Grant access';
+
+  @override
+  String get shizukuRunTestButton => 'Run test command';
+
+  @override
+  String get shizukuDiagnosticsTitle => 'Diagnostics';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => 'Device shell (Shizuku)';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      'Run shell commands with ADB-level access. Each call asks for your approval.';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku status';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      'Check whether Shizuku shell access is available on this device.';
+
+  @override
+  String get statsPagePurposeSubagent => 'Subagents';
+
+  @override
+  String get creationAddVideoProvider =>
+      'Add a video provider in Media generation.';
 
   @override
   String get settingsPageMediaGeneration => 'Media generation';
@@ -21144,11 +21758,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Move back to pending';
-
-  @override
-  String get subagentTitle => 'Subagent';
-
-  @override
-  String get subagentSubtitle =>
-      'Delegate a read-only research task to a helper agent in a clean context.';
 }

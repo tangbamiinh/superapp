@@ -502,9 +502,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get languageDisplayEnglish => 'İngilizce';
 
   @override
-  String get languageDisplayVietnamese => 'Vietnamca';
-
-  @override
   String get languageDisplayTraditionalChinese => 'Geleneksel Çince';
 
   @override
@@ -3974,12 +3971,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => 'Önerilerde belleği kullan';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => 'Açılış önerileri';
-
-  @override
   String get defaultModelPageCompressModelTitle => 'Sıkıştırma Modeli';
 
   @override
@@ -4529,7 +4520,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modelSpecFormMaxOutput => 'Maksimum çıktı';
 
   @override
-  String get modelSpecFormPricingSection => 'Fiyatlandırma / 1M';
+  String get modelSpecFormPricingSection => 'Fiyatlandırma';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      'Her model isteği aynı ücrete tabidir. Araç kullanan bir yanıt birden fazla istek gerektirebilir.';
 
   @override
   String get modelSpecFormPricingInput => 'Girdi';
@@ -4542,6 +4537,29 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modelSpecFormPricingCacheWrite => 'Önbellek yazma';
+
+  @override
+  String get modelSpecFormAddPriceTier => 'Fiyatlandırma kademesi ekle';
+
+  @override
+  String get modelSpecFormRemovePriceTier => 'Fiyatlandırma kademesini kaldır';
+
+  @override
+  String get modelSpecFormTierThreshold => 'Giriş üstü (token)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      'Her istek, aştığı en yüksek eşiğin fiyatlarını kullanır. Giriş, önbellek okumalarını ve yazmalarını içerir. Önbellek fiyatlarını boş bırakırsanız bu kademenin giriş fiyatından tahmin edilir.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      'Her eşik için farklı bir pozitif tam sayı kullanın. Temel fiyat dahil her kademe için negatif olmayan giriş ve çıkış fiyatları girin.';
+
+  @override
+  String get tokenUsagePriceTier => 'Fiyatlandırma kademesi';
+
+  @override
+  String get tokenUsageBaseTier => 'Temel';
 
   @override
   String get modelSpecFormCurrency => 'Para birimi';
@@ -4640,6 +4658,126 @@ class AppLocalizationsTr extends AppLocalizations {
   String get providerDetailPageModelsTab => 'Modeller';
 
   @override
+  String get providerDetailWebsite => 'Web sitesi';
+
+  @override
+  String get providerDetailBuy => 'Satın al';
+
+  @override
+  String get providerDetailEditName => 'Adı düzenle';
+
+  @override
+  String get providerDetailChangeAvatar => 'Simgeyi değiştir';
+
+  @override
+  String get providerDetailEnabled => 'Etkin';
+
+  @override
+  String get providerDetailDisabled => 'Devre dışı';
+
+  @override
+  String get providerDetailBalanceOff => 'Kapalı';
+
+  @override
+  String get providerDetailBalanceFailed => 'Sorgu başarısız';
+
+  @override
+  String get providerDetailConnection => 'Bağlantı';
+
+  @override
+  String get providerDetailInterface => 'API';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint =>
+      'İstekleri /responses adresine gönder';
+
+  @override
+  String get providerDetailCacheKeyHint =>
+      'Destekleniyorsa prompt_cache_key ekle';
+
+  @override
+  String get providerDetailVertexHint =>
+      'Bölge, proje kimliği ve hizmet hesabı JSON\'u kullan';
+
+  @override
+  String get providerDetailClaudeCacheHint =>
+      'Claude isteklerine cache_control ekle';
+
+  @override
+  String get providerDetailMultiKeyHint =>
+      'Anahtarları yük dengeleme stratejisiyle döndür';
+
+  @override
+  String get providerDetailMoreHint =>
+      'Bağlam penceresi, istek bütçesi, proxy, özel istekler ve fiyatlandırma';
+
+  @override
+  String get providerDetailTestHeading => 'Bağlantı testi';
+
+  @override
+  String get providerDetailUntested => 'Henüz test edilmedi';
+
+  @override
+  String get providerDetailTestHint =>
+      'Anahtarı ve URL\'yi kontrol etmek için küçük bir istek gönder';
+
+  @override
+  String get providerDetailAwaiting => 'Sağlayıcı bekleniyor';
+
+  @override
+  String get providerDetailTestFailed => 'Test başarısız';
+
+  @override
+  String get providerDetailModified => 'Yapılandırma değişti';
+
+  @override
+  String get providerDetailRetestHint => 'Değişiklikler henüz test edilmedi';
+
+  @override
+  String get providerDetailTestModel => 'Test modeli';
+
+  @override
+  String get providerDetailRequestDetails => 'İstek ayrıntıları';
+
+  @override
+  String get providerDetailResponse => 'Yanıt';
+
+  @override
+  String get providerDetailSearch => 'Model ara';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '$count eşleşme';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return '“$query” içeren model kimliği yok';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return '$provider sağlayıcısından kullanılabilir modelleri getir veya model kimliğini elle gir.';
+  }
+
+  @override
+  String get providerDetailManualAdd => 'Elle ekle';
+
+  @override
+  String get providerDetailStream => 'Akış';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return '$model kaldırıldı';
+  }
+
+  @override
+  String get providerDetailRestored => 'Geri yüklendi';
+
+  @override
   String get providerDetailPageMore => 'Daha fazla';
 
   @override
@@ -4668,6 +4806,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '20 ücretsiz denemeyle hemen sohbet etmeye başlayın; kayıt veya API anahtarı gerekmez. Resmi web sitesindeki aylık planlar, kredi takibi olmadan sınırsız sohbet sunar. Kaydolun ve her gün giriş yaparak ücretsiz kredi kazanın. Rumeng (入梦), DeepSeek, Gemini ve Claude dahil popüler modeller; arkadaşlık, yaratıcı yazarlık ve günlük sohbet için kullanılabilir.';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return 'Claude, GPT, Gemini, DeepSeek, Grok, Codex ve daha fazlası için tek bir API anahtarı kullanın. LAYSO AI, OpenAI API\'siyle tamamen uyumludur ve $appName ile diğer AI istemcilerine bağlanmak için akıllı yönlendirme kullanır. Abonelik olmadan kullandığınız kadar ödeyin. Seçili modeller resmi fiyatın %10\'undan daha ucuza gelir. Kaydolun ve 1🍪 kazanın. Bir arkadaşınız davetinizle kaydolduğunda her biriniz 1🍪 kazanır ve arkadaşınız her bakiye yüklediğinde komisyon kazanırsınız.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -6125,6 +6268,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get displaySettingsPageChatFontSizeTitle => 'Sohbet Yazı Boyutu';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => 'Kod Yazı Tipi Boyutu';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow =>
+      'Sohbet boyutunu takip et';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle =>
       'Otomatik olarak alta takip et';
 
@@ -6222,7 +6372,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get displaySettingsPageCodeFontTitle => 'Kod Yazı Tipi';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => 'Terminal Yazı Tipi';
+
+  @override
   String get fontPickerChooseLocalFile => 'Yerel Dosya Seç';
+
+  @override
+  String get fontPickerImportFailed =>
+      'Bu yazı tipi uygulanamadı. Geçerli bir TTF veya OTF dosyası seçin.';
 
   @override
   String get desktopFontLoading => 'Yazı tipleri yükleniyor…';
@@ -6543,34 +6700,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get asrServicesModelNotDownloadedLabel => 'İndirilmedi';
 
   @override
-  String get asrModelParaformerName => 'Paraformer Çince küçük';
-
-  @override
-  String get asrModelParaformerDescription =>
-      'Önce Çince, basit İngilizce de desteklenir.';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 çok dilli';
-
-  @override
-  String get asrModelSenseVoiceDescription =>
-      'Çince, İngilizce, Kantonca, Japonca ve Korece.';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer Çince-İngilizce Mobile';
-
-  @override
-  String get asrModelZipformerDescription =>
-      'Çince ve İngilizce için akışlı tanıma.';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 Vietnamca int8';
-
-  @override
-  String get asrModelGipformerDescription =>
-      'Yalnızca Vietnamca, çevrimdışı tam cümle tanıma.';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return 'Model indirilemedi: $error';
   }
@@ -6705,6 +6834,34 @@ class AppLocalizationsTr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => 'Doubao Konuşma API Anahtarı';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => 'Yalnızca X-Api-Key';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': 'Tuanzi',
+      'xiaotian': 'Xiaotian',
+      'yunzhou': 'Yunzhou',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': 'Xiaohe',
+      'other': 'Özel',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      'Kimlik bilgileri veya parça içermeyen bir HTTP ya da HTTPS temel URL\'si girin.';
+
+  @override
+  String get ttsServicesVoiceIdInvalid =>
+      'Seçili model için geçerli bir ses kimliği girin.';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => 'Ses Kimliği';
@@ -7444,51 +7601,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       'Bu cihazdaki uygulama ekran kullanımını sorgular, Kullanım erişimi izni gerektirir.';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => 'Becerileri yönet';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle =>
-      'Sohbette beceri oluştur ve güncelle';
-
-  @override
-  String get shizukuSummaryNotInstalled =>
-      'Shizuku yüklü değil. Önce Shizuku uygulamasını yükleyin.';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      'Shizuku yüklü, ancak sunucu çalışmıyor. Shizuku uygulamasında başlatın.';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku çalışıyor. Asistanın cihaz kabuğunu kullanabilmesi için erişim verin.';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku çalışıyor ve erişim verildi.';
-
-  @override
-  String get shizukuGrantButton => 'Erişim ver';
-
-  @override
-  String get shizukuRunTestButton => 'Test komutunu çalıştır';
-
-  @override
-  String get shizukuDiagnosticsTitle => 'Tanılama';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => 'Cihaz kabuğu (Shizuku)';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      'ADB düzeyinde erişimle kabuk komutları çalıştırır. Her çağrı onayınızı ister.';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku durumu';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      'Bu cihazda Shizuku kabuk erişiminin kullanılabilir olup olmadığını denetler.';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => 'Toplam ekran süresi';
@@ -14260,6 +14372,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get markdownCodeLabel => 'Kod';
 
   @override
+  String get markdownFullScreen => 'Tam ekran';
+
+  @override
+  String get markdownReaderRotate => 'Görünümü döndür';
+
+  @override
+  String get markdownReaderFitWidth => 'Genişliğe sığdır';
+
+  @override
+  String get markdownReaderZoomIn => 'Yakınlaştır';
+
+  @override
+  String get markdownReaderZoomOut => 'Uzaklaştır';
+
+  @override
+  String get markdownReaderActualSize => 'Gerçek boyut';
+
+  @override
   String get markdownDetailsLabel => 'Ayrıntılar';
 
   @override
@@ -15851,7 +15981,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      'Bu sohbetin her seferinde sormadan bu cihazdaki dosyalara erişmesine, komut çalıştırmasına ve etkin çevrimiçi araçları kullanmasına izin verir.';
+      'Bu sohbetin cihaz dosyalarına erişmesine, komut çalıştırmasına, etkin çevrimiçi araçları kullanmasına ve etkin uygulama kontrolü aracılığıyla her seferinde sormadan ayarları değiştirmesine izin verir.';
 
   @override
   String get compressStaleSnack =>
@@ -15893,7 +16023,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      'Bu sohbetin her seferinde sormadan korumalı alan ve yetkili klasörler içinde araçları otomatik çalıştırmasına izin verir.';
+      'Bu sohbetin sandbox ve yetkili klasör araçlarını kullanmasına ve etkin uygulama kontrolü aracılığıyla her seferinde sormadan ayarları değiştirmesine izin verir.';
 
   @override
   String get compressTaskAdjustRetry => 'Seçenekleri ayarla ve yeniden dene';
@@ -17825,9 +17955,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsPagePurposeMedia => 'Oluşturma';
 
   @override
-  String get statsPagePurposeSubagent => 'Alt ajanlar';
-
-  @override
   String get statsPageModelTitle => 'Modeller';
 
   @override
@@ -19257,6 +19384,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Her kenar için 16\'nın katlarını kullanın, kenar başına en fazla 3840 px ve toplamda 8.294.400 piksel. Oran 1:3 ile 3:1 arasında olmalıdır. Sabit görseller en az 655.360 piksele ihtiyaç duyar.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      'Genişlik ve yükseklik için iki pozitif tam sayı girin, ör. 1536×864.';
+
+  @override
   String get creationExtraHighQuality => 'Ekstra yüksek';
 
   @override
@@ -19288,6 +19419,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get creationQuality => 'Kalite';
+
+  @override
+  String get creationStandardQuality => 'Standart';
+
+  @override
+  String get creationHdQuality => 'HD';
 
   @override
   String get creationLowQuality => 'Düşük';
@@ -19333,6 +19470,25 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get creationMaxPerRequestHelp =>
       'Daha büyük gruplar birden çok isteğe bölünür ve tek bir grupta tutulur.';
+
+  @override
+  String get creationSplitLayers => 'Katmanlara ayır';
+
+  @override
+  String get creationLayerCount => 'Hedef katman sayısı';
+
+  @override
+  String get creationLayerHelp =>
+      'Bir referans görseli ekleyin. Model tek bir istekte arka plan ve saydam PNG katmanları döndürür. Gerçek katman sayısı farklılık gösterebilir ve her katman ayrı ayrı ücretlendirilebilir.';
+
+  @override
+  String get creationLayerPrompt =>
+      'İsteğe bağlı: hangi öğelerin ayrılacağını açıklayın';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini bir seferde birden fazla görsel döndürebilir. $appName hepsini saklar ve seçilen toplam sayıya ulaştığında istek göndermeyi durdurur.';
+  }
 
   @override
   String get creationReferenceLimit => 'Referans görseller';
@@ -19814,6 +19970,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get creationLocalToolTitle => 'Görsel oluşturma';
 
   @override
+  String get creationToolDefaultsHelp =>
+      'Bu varsayılanlar bu asistan ve görsel modeli için geçerlidir. Tek bir istek için farklı ayarlar istemek üzere sohbette belirtin.';
+
+  @override
   String get creationLocalToolHelp =>
       'Bu asistanın sohbette varsayılan görsel oluşturma modelini kullanarak görsel çizmesine veya düzenlemesine izin verin.';
 
@@ -19830,10 +19990,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get creationSelectDefaultImage => 'Varsayılan bir görsel modeli seçin';
-
-  @override
-  String get creationAddVideoProvider =>
-      'Medya oluşturma bölümünde bir video sağlayıcı ekleyin.';
 
   @override
   String get creationConfigureImageProvider =>
@@ -20417,6 +20573,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get appUpdateWhatsNew => 'Nelerin değiştiğini görün';
 
   @override
+  String get appUpdateNotesAction => 'Yenilikler';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return '$appName $version sürümündeki yenilikler';
   }
@@ -20517,11 +20676,21 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get tokenUsageConversationTotals => 'Sohbet toplamları';
+
+  @override
   String get tokenUsageConversationCost => 'Sohbet toplamı';
 
   @override
   String get tokenUsagePricedConversationCost =>
       'Sohbet toplamı (yalnızca fiyatlandırılmış)';
+
+  @override
+  String get tokenUsagePricedCost => 'Maliyet (yalnızca fiyatlandırılmış)';
+
+  @override
+  String get tokenUsageShowConversationTokens =>
+      'Kullanım ayrıntılarında sohbet token\'larını göster';
 
   @override
   String get tokenUsageShowConversationCost =>
@@ -20563,6 +20732,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get tokenUsageRequestsHint =>
       'İstek sayısı yalnızca birden fazla istek içeren yanıtlarda görünür.';
+
+  @override
+  String get tokenUsageEnglishFooter =>
+      'Token kullanım satırı için İngilizce kullan';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      'Yalnızca her yanıtın altındaki kullanım satırı değişir. Ayrıntılar yine uygulama dilini kullanır.';
 
   @override
   String get tokenUsageMultiRequest => 'Birden fazla istek içeren yanıtlar';
@@ -20876,6 +21053,444 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modelSelectSheetRailSemanticsLabel => 'Sağlayıcı hızlı dizini';
+
+  @override
+  String get appControlTitle => 'Uygulama kontrolü';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return 'Bu asistanın $appName ayarlarını yönetmesine ve uygulama yeteneklerini sorgulamasına izin ver.';
+  }
+
+  @override
+  String get appControlEnableAction => 'Etkinleştir';
+
+  @override
+  String get appControlEnableTitle => 'Uygulama kontrolünü etkinleştir';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name $appName ayarlarını görüntüleyip değiştirebilecek.';
+  }
+
+  @override
+  String get appControlDirectTitle => 'Doğrudan çalışır';
+
+  @override
+  String get appControlDirectBody =>
+      'Günlükleri ve ayarları okur, sağlayıcı ekler, istemleri veya dünya kitaplarını düzenler. Geri alınabilir değişikliklerde bir Geri al düğmesi bulunur.';
+
+  @override
+  String get appControlAskTitle => 'Önce sorar';
+
+  @override
+  String get appControlAskBody =>
+      'Silmeler, kimlik bilgilerini değiştirme, uç noktaları değiştirme, yerel MCP komutları, zamanlanmış görevler, daha yüksek alt görev limitleri ve toplu düzenlemeler onay ister.';
+
+  @override
+  String get appControlLimitsTitle => 'İzinlerinin dışında';
+
+  @override
+  String get appControlLimitsBody =>
+      'Kayıtlı kimlik bilgilerini okuma, araç erişimi verme ve uygulamayı yedekleme veya geri yükleme kullanılamaz.';
+
+  @override
+  String get appControlWebNotice =>
+      'Bu asistan ayrıca web içeriğini okuyabilir. Bir sayfa, talep ettiği değişiklikleri etkileyebilir.';
+
+  @override
+  String get appControlReadGroup => 'Sorgulamalar';
+
+  @override
+  String get appControlFillKey => 'API anahtarını gir';
+
+  @override
+  String get appControlUndoChanged =>
+      'Bu adımdan sonra nesne veya referansları değişti.';
+
+  @override
+  String get appControlUndoUnavailable => 'Bu adım artık burada geri alınamaz.';
+
+  @override
+  String get appControlImpact => 'Etki';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': 'Önceki kimlik bilgisi kaybolacak.',
+      'endpoint': 'Kayıtlı kimlik bilgileri yeni uç noktaya gönderilebilir.',
+      'localCommand': 'Bağlanmak bu süreci cihazınızda başlatır.',
+      'schedule':
+          'Bu görev siz yokken çalışabilir ve model kredisi kullanabilir.',
+      'bulk': 'Birden fazla mevcut giriş güncellenecek.',
+      'delete': 'Silme geri alınamaz.',
+      'overwrite': 'Mevcut dosya içeriği değiştirilecek.',
+      'currentConversation': 'Bu sohbet sağlayıcıyı kullanıyor.',
+      'selected': 'Mevcut seçim değişecek.',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sohbet, asistanlarının modellerine geri dönecek.',
+      one: 'Bir sohbet, asistanının modeline geri dönecek.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return '$slot model seçimi temizlenecek.';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': 'Listele',
+      'show': 'Görüntüle',
+      'help': 'Sorgula',
+      'add': 'Ekle',
+      'set': 'Güncelle',
+      'remove': 'Sil',
+      'enable': 'Etkinleştir',
+      'disable': 'Devre dışı bırak',
+      'fetch': 'Getir',
+      'clear': 'Temizle',
+      'open': 'Aç',
+      'assign': 'Ata',
+      'choose': 'Seç',
+      'import': 'İçe aktar',
+      'export': 'Dışa aktar',
+      'other': 'Görüntüle',
+    });
+    return '$_temp0 $object $target';
+  }
+
+  @override
+  String get appControlFailed => 'Yürütülmedi';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': 'Ayarlı',
+      'other': 'Ayarlı değil',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict =>
+      'Bu ayarlar düzenleyici açıkken değişti. Güncel değerleri gözden geçirmek için yeniden açın.';
+
+  @override
+  String get appControlUndoHistoryFailed =>
+      'Değişiklik geri alındı, ancak sohbet güncellenen adımı kaydedemedi.';
+
+  @override
+  String get toolApprovalFullAccessScope =>
+      'Üst sohbet ve tüm alt görevleri için bekleyen istekleri onaylar.';
+
+  @override
+  String get appControlSubagentLimit =>
+      'Bu limiti yükseltmek tüm asistanları etkiler ve kullanım maliyetlerini artırabilir.';
+
+  @override
+  String get subagentDelegation => 'Yetkilendirme';
+
+  @override
+  String get subagentEnable => 'Alt görevleri yetkilendir';
+
+  @override
+  String get subagentEnableHelp =>
+      'Bağımsız görevleri alt asistanlara gönderin ve sonuçlarını toplayın.';
+
+  @override
+  String get subagentEligible => 'Alt asistan olarak kullanılabilir';
+
+  @override
+  String get subagentRole => 'Alt asistan olarak';
+
+  @override
+  String get subagentEligibleHelp =>
+      'Diğer asistanların ona görev vermesine izin verin veya @ ile ondan bahsedin.';
+
+  @override
+  String get subagentDescriptionHelp =>
+      'Diğer asistanların ne zaman devredeceğine karar vermesine yardımcı olur.';
+
+  @override
+  String get subagentRoster => 'Kullanılabilir alt asistanlar';
+
+  @override
+  String get subagentRosterEmpty =>
+      'Görev devretmek için en az bir alt asistan seçin.';
+
+  @override
+  String get subagentGeneral => 'Genel alt asistan';
+
+  @override
+  String get subagentGeneralHelp => 'Mevcut modeli ve araçları kullanır';
+
+  @override
+  String get subagentDescription => 'Açıklama';
+
+  @override
+  String get subagentDescriptionHint =>
+      'Bu asistan hangi görevler için uygundur?';
+
+  @override
+  String get subagentRunSettings => 'Tüm asistanlar için çalıştırma ayarları';
+
+  @override
+  String subagentGroupWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alt görev',
+      one: '1 alt görev',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentGenerate => 'Talimatlardan oluştur';
+
+  @override
+  String get subagentConcurrency => 'Eşzamanlı alt görevler';
+
+  @override
+  String get subagentRounds => 'Çalıştırma başına model isteği';
+
+  @override
+  String get subagentRoundsHelp =>
+      'Çok turlu görevlerde son istek raporlamaya ayrılır. Sınıra ulaşıldığında ana asistan, görevi yeni bir istek bütçesiyle bir kez sürdürebilir.';
+
+  @override
+  String get subagentModelChoices => 'Model geçersiz kılmaları';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      'Ana asistan yalnızca burada seçtiğiniz modelleri belirtebilir. Burayı boş bırakırsanız, genel alt asistanlar geçerli sohbet modelini kullanır ve diğer asistanlar kendi varsayılanlarını kullanır.';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seçili',
+      zero: 'Hiçbiri',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => 'Temizle';
+
+  @override
+  String get modelSelectSheetSelected => 'Seçili';
+
+  @override
+  String get subagentPlanning => 'Görev bölünüyor';
+
+  @override
+  String subagentGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alt görev yetkilendirildi',
+      one: '1 alt görev yetkilendirildi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentQueued => 'Sırada';
+
+  @override
+  String get subagentRunning => 'Çalışıyor';
+
+  @override
+  String get subagentApproval => 'Onay bekleniyor';
+
+  @override
+  String get subagentCompleted => 'Tamamlandı';
+
+  @override
+  String get subagentFailed => 'Başarısız';
+
+  @override
+  String subagentFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count başarısız',
+      one: '1 başarısız',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentStopped => 'Durduruldu';
+
+  @override
+  String get subagentInterrupted => 'Kesildi';
+
+  @override
+  String get subagentLimit => 'İstek sınırına ulaşıldı';
+
+  @override
+  String get subagentStop => 'Alt görevi durdur';
+
+  @override
+  String get subagentContinue => 'Devam et ve ana asistana rapor ver';
+
+  @override
+  String get subagentFollowUp => 'Takip sorusu sor';
+
+  @override
+  String get subagentSteer => 'Talimat ekle';
+
+  @override
+  String get subagentPromote => 'Ayrı sohbet olarak sakla';
+
+  @override
+  String subagentBackground(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arka plan alt görevi',
+      one: '1 arka plan alt görevi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentReport => 'Alt asistan raporu';
+
+  @override
+  String get subagentReportReady => 'Alt asistan sonuçlarınız hazır.';
+
+  @override
+  String get subagentNotificationHelp =>
+      'Sohbetlerinden uzaktayken arka plan alt görevleri tamamlandığında bildirim gönder.';
+
+  @override
+  String get subagentBrief => 'Görev özeti';
+
+  @override
+  String get subagentMention => 'Şuna yetkilendir';
+
+  @override
+  String get subagentGone => 'Bu alt görev artık kullanılamıyor.';
+
+  @override
+  String get subagentContinuePrompt =>
+      'Atanan göreve mevcut çalışmadan devam et ve sonucunu döndür.';
+
+  @override
+  String get subagentUsagePurpose => 'Alt görev';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return 'Sırada · önünde $count görev var';
+  }
+
+  @override
+  String get subagentSend => 'Talimat gönder';
+
+  @override
+  String get languageDisplayVietnamese => 'Vietnamca';
+
+  @override
+  String get defaultModelPageSuggestionMemory => 'Önerilerde belleği kullan';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => 'Açılış önerileri';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer Çince küçük';
+
+  @override
+  String get asrModelParaformerDescription =>
+      'Önce Çince, basit İngilizce de desteklenir.';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 çok dilli';
+
+  @override
+  String get asrModelSenseVoiceDescription =>
+      'Çince, İngilizce, Kantonca, Japonca ve Korece.';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer Çince-İngilizce Mobile';
+
+  @override
+  String get asrModelZipformerDescription =>
+      'Çince ve İngilizce için akışlı tanıma.';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 Vietnamca int8';
+
+  @override
+  String get asrModelGipformerDescription =>
+      'Yalnızca Vietnamca, çevrimdışı tam cümle tanıma.';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => 'Becerileri yönet';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle =>
+      'Sohbette beceri oluştur ve güncelle';
+
+  @override
+  String get shizukuSummaryNotInstalled =>
+      'Shizuku yüklü değil. Önce Shizuku uygulamasını yükleyin.';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      'Shizuku yüklü, ancak sunucu çalışmıyor. Shizuku uygulamasında başlatın.';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku çalışıyor. Asistanın cihaz kabuğunu kullanabilmesi için erişim verin.';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku çalışıyor ve erişim verildi.';
+
+  @override
+  String get shizukuGrantButton => 'Erişim ver';
+
+  @override
+  String get shizukuRunTestButton => 'Test komutunu çalıştır';
+
+  @override
+  String get shizukuDiagnosticsTitle => 'Tanılama';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => 'Cihaz kabuğu (Shizuku)';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      'ADB düzeyinde erişimle kabuk komutları çalıştırır. Her çağrı onayınızı ister.';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku durumu';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      'Bu cihazda Shizuku kabuk erişiminin kullanılabilir olup olmadığını denetler.';
+
+  @override
+  String get statsPagePurposeSubagent => 'Alt ajanlar';
+
+  @override
+  String get creationAddVideoProvider =>
+      'Medya oluşturma bölümünde bir video sağlayıcı ekleyin.';
 
   @override
   String get settingsPageMediaGeneration => 'Medya oluşturma';
@@ -21253,11 +21868,4 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Beklemeye geri taşı';
-
-  @override
-  String get subagentTitle => 'Alt ajan';
-
-  @override
-  String get subagentSubtitle =>
-      'Salt okunur bir araştırma görevini temiz bir bağlamda yardımcı ajana devret.';
 }

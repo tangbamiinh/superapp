@@ -488,9 +488,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get languageDisplayEnglish => '영어';
 
   @override
-  String get languageDisplayVietnamese => '베트남어';
-
-  @override
   String get languageDisplayTraditionalChinese => '중국어 번체';
 
   @override
@@ -3853,12 +3850,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => '메모리를 반영한 제안';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => '시작 제안 수';
-
-  @override
   String get defaultModelPageCompressModelTitle => '압축 모델';
 
   @override
@@ -4392,7 +4383,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelSpecFormMaxOutput => '최대 출력';
 
   @override
-  String get modelSpecFormPricingSection => '가격 / 1M';
+  String get modelSpecFormPricingSection => '가격 책정';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      '모델 요청마다 동일한 비용이 부과됩니다. 도구를 사용하는 응답은 여러 번의 요청이 필요할 수 있습니다.';
 
   @override
   String get modelSpecFormPricingInput => '입력';
@@ -4405,6 +4400,29 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modelSpecFormPricingCacheWrite => '캐시 쓰기';
+
+  @override
+  String get modelSpecFormAddPriceTier => '가격 구간 추가';
+
+  @override
+  String get modelSpecFormRemovePriceTier => '가격 구간 제거';
+
+  @override
+  String get modelSpecFormTierThreshold => '입력 초과 (토큰)';
+
+  @override
+  String get modelSpecFormTierHint =>
+      '각 요청은 초과한 가장 높은 임계값의 가격을 적용받습니다. 입력에는 캐시 읽기와 쓰기가 포함됩니다. 캐시 가격을 비워 두면 해당 구간의 입력 가격으로 추정합니다.';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      '각 임계값에는 서로 다른 양의 정수를 사용하세요. 기본 가격을 포함한 모든 구간에 음수가 아닌 입력 및 출력 가격을 입력하세요.';
+
+  @override
+  String get tokenUsagePriceTier => '가격 구간';
+
+  @override
+  String get tokenUsageBaseTier => '기본';
 
   @override
   String get modelSpecFormCurrency => '통화';
@@ -4500,6 +4518,119 @@ class AppLocalizationsKo extends AppLocalizations {
   String get providerDetailPageModelsTab => '모델';
 
   @override
+  String get providerDetailWebsite => '웹사이트';
+
+  @override
+  String get providerDetailBuy => '구매';
+
+  @override
+  String get providerDetailEditName => '이름 편집';
+
+  @override
+  String get providerDetailChangeAvatar => '아이콘 변경';
+
+  @override
+  String get providerDetailEnabled => '사용 중';
+
+  @override
+  String get providerDetailDisabled => '사용 안 함';
+
+  @override
+  String get providerDetailBalanceOff => '꺼짐';
+
+  @override
+  String get providerDetailBalanceFailed => '조회 실패';
+
+  @override
+  String get providerDetailConnection => '연결';
+
+  @override
+  String get providerDetailInterface => 'API';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint => '/responses로 요청 전송';
+
+  @override
+  String get providerDetailCacheKeyHint => '지원되는 경우 prompt_cache_key 포함';
+
+  @override
+  String get providerDetailVertexHint => '리전, 프로젝트 ID 및 서비스 계정 JSON 사용';
+
+  @override
+  String get providerDetailClaudeCacheHint => 'Claude 요청에 cache_control 포함';
+
+  @override
+  String get providerDetailMultiKeyHint => '로드 밸런싱 전략으로 키 순환';
+
+  @override
+  String get providerDetailMoreHint => '컨텍스트 창, 요청 예산, 프록시, 사용자 지정 요청 및 가격';
+
+  @override
+  String get providerDetailTestHeading => '연결 테스트';
+
+  @override
+  String get providerDetailUntested => '아직 테스트하지 않음';
+
+  @override
+  String get providerDetailTestHint => '최소 요청을 보내 키와 URL 확인';
+
+  @override
+  String get providerDetailAwaiting => '공급자 응답 대기 중';
+
+  @override
+  String get providerDetailTestFailed => '테스트 실패';
+
+  @override
+  String get providerDetailModified => '구성 변경됨';
+
+  @override
+  String get providerDetailRetestHint => '변경 사항은 아직 테스트되지 않았습니다';
+
+  @override
+  String get providerDetailTestModel => '테스트 모델';
+
+  @override
+  String get providerDetailRequestDetails => '요청 세부 정보';
+
+  @override
+  String get providerDetailResponse => '응답';
+
+  @override
+  String get providerDetailSearch => '모델 검색';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '$count개 일치';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return '“$query”이(가) 포함된 모델 ID가 없습니다';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return '$provider에서 사용 가능한 모델을 가져오거나 모델 ID를 직접 입력하세요.';
+  }
+
+  @override
+  String get providerDetailManualAdd => '직접 추가';
+
+  @override
+  String get providerDetailStream => '스트리밍';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return '$model 제거됨';
+  }
+
+  @override
+  String get providerDetailRestored => '복원됨';
+
+  @override
   String get providerDetailPageMore => '더 보기';
 
   @override
@@ -4527,6 +4658,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '가입이나 API 키 없이 20회 무료 체험으로 바로 채팅을 시작하세요. 공식 웹사이트의 월간 요금제는 크레딧을 따지지 않고 무제한 채팅을 제공합니다. 가입하고 매일 출석하면 무료 크레딧을 받을 수 있습니다. 입몽(入梦), DeepSeek, Gemini, Claude 등 인기 모델을 통해 대화 동반, 창작 글쓰기, 일상 채팅을 즐길 수 있습니다.';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return 'Claude, GPT, Gemini, DeepSeek, Grok, Codex 등 다양한 모델을 하나의 API 키로 사용하세요. LAYSO AI는 OpenAI API와 완전히 호환되며 스마트 라우팅으로 $appName 및 기타 AI 클라이언트에 연결됩니다. 구독 없이 사용한 만큼만 지불하세요. 일부 모델은 공식 가격의 10% 미만입니다. 가입하면 1🍪를 받습니다. 친구가 초대 링크로 가입하면 두 사람 모두 1🍪를 받고, 친구가 충전할 때마다 커미션을 받습니다.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5910,6 +6046,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get displaySettingsPageChatFontSizeTitle => '채팅 글꼴 크기';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => '코드 글꼴 크기';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow => '채팅 크기 따르기';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle => '하단 자동 따라가기';
 
   @override
@@ -6000,7 +6142,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get displaySettingsPageCodeFontTitle => '코드 글꼴';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => '터미널 글꼴';
+
+  @override
   String get fontPickerChooseLocalFile => '로컬 파일 선택';
+
+  @override
+  String get fontPickerImportFailed =>
+      '이 글꼴을 적용할 수 없습니다. 유효한 TTF 또는 OTF 파일을 선택하세요.';
 
   @override
   String get desktopFontLoading => '글꼴 불러오는 중...';
@@ -6308,30 +6457,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get asrServicesModelNotDownloadedLabel => '다운로드되지 않음';
 
   @override
-  String get asrModelParaformerName => 'Paraformer 중국어 소형';
-
-  @override
-  String get asrModelParaformerDescription => '중국어 우선, 간단한 영어 지원.';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 다국어';
-
-  @override
-  String get asrModelSenseVoiceDescription => '중국어, 영어, 광둥어, 일본어, 한국어 지원.';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer 중영문 Mobile';
-
-  @override
-  String get asrModelZipformerDescription => '중국어와 영어 스트리밍 인식.';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 베트남어 int8';
-
-  @override
-  String get asrModelGipformerDescription => '베트남어 전용, 오프라인 문장 단위 인식.';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return '모델 다운로드 실패: $error';
   }
@@ -6460,6 +6585,33 @@ class AppLocalizationsKo extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => 'Doubao 음성 API 키';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => 'X-Api-Key만 지원';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': '투안쯔',
+      'xiaotian': '샤오티안',
+      'yunzhou': '윈저우',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': '샤오허',
+      'other': '사용자 지정',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      '사용자 인증 정보나 # 프래그먼트가 없는 HTTP 또는 HTTPS 기본 URL을 입력하세요.';
+
+  @override
+  String get ttsServicesVoiceIdInvalid => '선택한 모델에 유효한 음성 ID를 입력하세요.';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => '음성 ID';
@@ -7183,50 +7335,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '이 기기의 앱 화면 사용 시간을 조회하며, 사용 정보 접근 권한이 필요합니다.';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => '스킬 관리';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle => '대화에서 스킬을 만들고 업데이트';
-
-  @override
-  String get shizukuSummaryNotInstalled =>
-      'Shizuku가 설치되어 있지 않습니다. 먼저 Shizuku 앱을 설치하세요.';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      'Shizuku가 설치되어 있지만 서버가 실행 중이 아닙니다. Shizuku 앱에서 시작하세요.';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku가 실행 중입니다. 액세스 권한을 부여하면 어시스턴트가 기기 셸을 사용할 수 있습니다.';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku가 실행 중이며 액세스 권한이 부여되었습니다.';
-
-  @override
-  String get shizukuGrantButton => '액세스 권한 부여';
-
-  @override
-  String get shizukuRunTestButton => '테스트 명령 실행';
-
-  @override
-  String get shizukuDiagnosticsTitle => '진단';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => '기기 셸(Shizuku)';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      'ADB 수준 권한으로 셸 명령을 실행합니다. 호출할 때마다 승인을 요청합니다.';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 상태';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      '이 기기에서 Shizuku 셸 액세스를 사용할 수 있는지 확인합니다.';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => '총 스크린 타임';
@@ -13745,6 +13853,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get markdownCodeLabel => '코드';
 
   @override
+  String get markdownFullScreen => '전체 화면';
+
+  @override
+  String get markdownReaderRotate => '보기 회전';
+
+  @override
+  String get markdownReaderFitWidth => '너비에 맞추기';
+
+  @override
+  String get markdownReaderZoomIn => '확대';
+
+  @override
+  String get markdownReaderZoomOut => '축소';
+
+  @override
+  String get markdownReaderActualSize => '원래 크기';
+
+  @override
   String get markdownDetailsLabel => '세부 정보';
 
   @override
@@ -15272,7 +15398,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      '이 대화가 매번 묻지 않고 이 기기의 파일에 접근하고, 명령을 실행하며, 활성화된 온라인 도구를 사용할 수 있도록 허용합니다.';
+      '이 대화가 매번 묻지 않고 기기 파일에 접근하고, 명령을 실행하고, 활성화된 온라인 도구를 사용하고, 활성화된 앱 제어를 통해 설정을 변경할 수 있도록 허용합니다.';
 
   @override
   String get compressStaleSnack =>
@@ -15313,7 +15439,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      '이 대화가 매번 묻지 않고 샌드박스와 승인된 폴더 내에서 도구를 자동으로 실행할 수 있도록 허용합니다.';
+      '이 대화가 매번 묻지 않고 샌드박스 및 승인된 폴더의 도구를 사용하고, 활성화된 앱 제어를 통해 설정을 변경할 수 있도록 허용합니다.';
 
   @override
   String get compressTaskAdjustRetry => '옵션 조정 후 재시도';
@@ -17182,9 +17308,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statsPagePurposeMedia => '창작';
 
   @override
-  String get statsPagePurposeSubagent => '서브에이전트';
-
-  @override
   String get statsPageModelTitle => '모델';
 
   @override
@@ -18573,6 +18696,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '각 변은 16의 배수여야 하며 최대 3840px, 총 픽셀 수는 최대 8,294,400픽셀입니다. 가로세로 비율은 1:3에서 3:1 사이여야 합니다. 정지 이미지는 최소 655,360픽셀이 필요합니다.';
 
   @override
+  String get creationInvalidImageDimensions =>
+      '너비와 높이에 양의 정수를 입력하세요. 예: 1536×864.';
+
+  @override
   String get creationExtraHighQuality => '매우 높음';
 
   @override
@@ -18604,6 +18731,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creationQuality => '품질';
+
+  @override
+  String get creationStandardQuality => '표준';
+
+  @override
+  String get creationHdQuality => 'HD';
 
   @override
   String get creationLowQuality => '낮음';
@@ -18649,6 +18782,24 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get creationMaxPerRequestHelp =>
       '이 수를 초과하면 여러 요청으로 나뉘며 결과는 같은 그룹에 표시됩니다.';
+
+  @override
+  String get creationSplitLayers => '레이어로 분할';
+
+  @override
+  String get creationLayerCount => '대상 레이어 수';
+
+  @override
+  String get creationLayerHelp =>
+      '참조 이미지를 한 장 추가하세요. 모델이 한 번의 요청으로 배경과 투명 PNG 레이어를 반환합니다. 실제 레이어 수는 달라질 수 있으며 각 레이어는 별도로 과금될 수 있습니다.';
+
+  @override
+  String get creationLayerPrompt => '선택 사항: 분리할 요소를 설명하세요';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini는 한 번에 여러 이미지를 반환할 수 있습니다. $appName는 모든 이미지를 보관하며, 선택한 총 개수에 도달하면 요청 전송을 중지합니다.';
+  }
 
   @override
   String get creationReferenceLimit => '참조 이미지';
@@ -19110,6 +19261,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get creationLocalToolTitle => '이미지 생성';
 
   @override
+  String get creationToolDefaultsHelp =>
+      '이 기본값은 이 어시스턴트와 이미지 모델에 적용됩니다. 채팅에서 다른 설정을 요청하면 해당 요청에 한해 재정의됩니다.';
+
+  @override
   String get creationLocalToolHelp =>
       '기본 이미지 생성 모델을 사용해 어시스턴트가 채팅에서 이미지를 그리거나 편집하도록 합니다.';
 
@@ -19125,9 +19280,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creationSelectDefaultImage => '기본 이미지 모델 선택';
-
-  @override
-  String get creationAddVideoProvider => '미디어 생성에서 영상 제공자를 추가하세요.';
 
   @override
   String get creationConfigureImageProvider => '먼저 공급자에서 이미지 모델을 추가하거나 활성화하세요.';
@@ -19696,6 +19848,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appUpdateWhatsNew => '변경 사항 보기';
 
   @override
+  String get appUpdateNotesAction => '새로운 기능';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return '$appName $version의 새로운 기능';
   }
@@ -19795,10 +19950,19 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get tokenUsageConversationTotals => '대화 누적';
+
+  @override
   String get tokenUsageConversationCost => '대화 누적 비용';
 
   @override
   String get tokenUsagePricedConversationCost => '대화 누적 비용(가격 산정된 항목만)';
+
+  @override
+  String get tokenUsagePricedCost => '비용(가격 책정된 항목만)';
+
+  @override
+  String get tokenUsageShowConversationTokens => '사용량 세부 정보에 대화 토큰 표시';
 
   @override
   String get tokenUsageShowConversationCost => '사용량 세부 정보에 대화 누적 비용 표시';
@@ -19835,6 +19999,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tokenUsageRequestsHint => '요청 횟수는 한 번의 답변에 여러 요청이 있을 때만 표시됩니다.';
+
+  @override
+  String get tokenUsageEnglishFooter => '토큰 사용량 줄에 영어 사용';
+
+  @override
+  String get tokenUsageEnglishFooterHint =>
+      '각 답변 아래의 사용량 줄만 변경됩니다. 세부 정보는 여전히 앱 언어를 사용합니다.';
 
   @override
   String get tokenUsageMultiRequest => '여러 요청이 있는 답변';
@@ -19877,7 +20048,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mediaPricingMegapixel => '메가픽셀당';
 
   @override
-  String get mediaPricingTokens => '1M 토큰당';
+  String get mediaPricingTokens => '100만 토큰당';
 
   @override
   String get mediaPricingRefresh => '참조 가격 새로고침';
@@ -20131,6 +20302,426 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modelSelectSheetRailSemanticsLabel => '공급자 빠른 인덱스';
+
+  @override
+  String get appControlTitle => '앱 제어';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return '이 어시스턴트가 $appName 설정을 관리하고 앱 기능을 조회할 수 있도록 허용합니다.';
+  }
+
+  @override
+  String get appControlEnableAction => '활성화';
+
+  @override
+  String get appControlEnableTitle => '앱 제어 활성화';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name이(가) $appName 설정을 보고 변경할 수 있게 됩니다.';
+  }
+
+  @override
+  String get appControlDirectTitle => '직접 실행';
+
+  @override
+  String get appControlDirectBody =>
+      '로그와 설정을 읽고, 공급자를 추가하고, 프롬프트나 월드 북을 편집합니다. 되돌릴 수 있는 변경에는 실행 취소 버튼이 표시됩니다.';
+
+  @override
+  String get appControlAskTitle => '먼저 확인';
+
+  @override
+  String get appControlAskBody =>
+      '삭제, 자격 증명 교체, 엔드포인트 변경, 로컬 MCP 명령, 예약 작업, 더 높은 하위 작업 한도, 일괄 편집은 승인을 요청합니다.';
+
+  @override
+  String get appControlLimitsTitle => '권한 범위 밖';
+
+  @override
+  String get appControlLimitsBody =>
+      '저장된 자격 증명 읽기, 도구 접근 권한 부여, 앱 백업 또는 복원은 사용할 수 없습니다.';
+
+  @override
+  String get appControlWebNotice =>
+      '이 어시스턴트는 웹 콘텐츠도 읽을 수 있습니다. 웹 페이지가 요청하는 변경에 영향을 줄 수 있습니다.';
+
+  @override
+  String get appControlReadGroup => '조회';
+
+  @override
+  String get appControlFillKey => 'API 키 입력';
+
+  @override
+  String get appControlUndoChanged => '이 단계 이후 객체 또는 해당 참조가 변경되었습니다.';
+
+  @override
+  String get appControlUndoUnavailable => '이 단계는 더 이상 여기에서 실행 취소할 수 없습니다.';
+
+  @override
+  String get appControlImpact => '영향';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': '이전 자격 증명은 유지되지 않습니다.',
+      'endpoint': '저장된 자격 증명이 새 엔드포인트로 전송될 수 있습니다.',
+      'localCommand': '연결하면 기기에서 이 프로세스가 시작됩니다.',
+      'schedule': '이 작업은 자리를 비운 동안 실행되어 모델 크레딧을 사용할 수 있습니다.',
+      'bulk': '여러 기존 항목이 수정됩니다.',
+      'delete': '삭제는 되돌릴 수 없습니다.',
+      'overwrite': '기존 파일 내용이 대체됩니다.',
+      'currentConversation': '이 대화에서 해당 공급자를 사용 중입니다.',
+      'selected': '현재 선택이 변경됩니다.',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개의 대화가 각자의 어시스턴트 모델로 다시 전환됩니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return '$slot 모델 선택이 지워집니다.';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': '목록',
+      'show': '보기',
+      'help': '조회',
+      'add': '추가',
+      'set': '수정',
+      'remove': '삭제',
+      'enable': '활성화',
+      'disable': '비활성화',
+      'fetch': '가져오기',
+      'clear': '지우기',
+      'open': '열기',
+      'assign': '할당',
+      'choose': '선택',
+      'import': '가져오기',
+      'export': '내보내기',
+      'other': '보기',
+    });
+    return '$_temp0 $object $target';
+  }
+
+  @override
+  String get appControlFailed => '실행되지 않음';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': '설정됨',
+      'other': '설정 안 됨',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict =>
+      '편집기가 열려 있는 동안 설정이 변경되었습니다. 현재 값을 확인하려면 다시 열어 주세요.';
+
+  @override
+  String get appControlUndoHistoryFailed =>
+      '변경 사항은 실행 취소되었지만, 채팅에서 업데이트된 단계를 저장하지 못했습니다.';
+
+  @override
+  String get toolApprovalFullAccessScope => '상위 대화와 모든 하위 작업의 대기 중인 요청을 승인합니다.';
+
+  @override
+  String get appControlSubagentLimit =>
+      '이 한도를 높이면 모든 어시스턴트에 영향을 미치며 사용 비용이 증가할 수 있습니다.';
+
+  @override
+  String get subagentDelegation => '위임';
+
+  @override
+  String get subagentEnable => '하위 작업 위임';
+
+  @override
+  String get subagentEnableHelp => '독립적인 작업을 하위 에이전트에게 맡기고 결론을 받아옵니다.';
+
+  @override
+  String get subagentEligible => '하위 에이전트로 사용 가능';
+
+  @override
+  String get subagentRole => '하위 에이전트로서';
+
+  @override
+  String get subagentEligibleHelp => '다른 어시스턴트가 작업을 맡기거나 @로 호출할 수 있도록 허용합니다.';
+
+  @override
+  String get subagentDescriptionHelp => '다른 어시스턴트가 위임 시점을 결정하는 데 도움을 줍니다.';
+
+  @override
+  String get subagentRoster => '사용 가능한 하위 에이전트';
+
+  @override
+  String get subagentRosterEmpty => '작업을 위임하려면 하위 에이전트를 하나 이상 선택하세요.';
+
+  @override
+  String get subagentGeneral => '범용 하위 에이전트';
+
+  @override
+  String get subagentGeneralHelp => '현재 모델과 도구를 사용합니다';
+
+  @override
+  String get subagentDescription => '설명';
+
+  @override
+  String get subagentDescriptionHint => '이 어시스턴트는 어떤 작업에 적합한가요?';
+
+  @override
+  String get subagentRunSettings => '모든 어시스턴트의 실행 설정';
+
+  @override
+  String subagentGroupWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개의 하위 작업',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentGenerate => '지시문에서 생성';
+
+  @override
+  String get subagentConcurrency => '동시 하위 작업';
+
+  @override
+  String get subagentRounds => '실행당 모델 요청 수';
+
+  @override
+  String get subagentRoundsHelp =>
+      '다중 라운드 작업에서는 마지막 요청을 결과 보고용으로 예약합니다. 한도에 도달하면 메인 어시스턴트가 새 요청 예산으로 해당 작업을 한 번 계속할 수 있습니다.';
+
+  @override
+  String get subagentModelChoices => '모델 재정의';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      '상위 어시스턴트는 여기서 선택한 모델만 지정할 수 있습니다. 비워 두면 일반 하위 에이전트는 현재 대화 모델을 사용하고 다른 어시스턴트는 각자의 기본 모델을 사용합니다.';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 선택됨',
+      zero: '없음',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => '지우기';
+
+  @override
+  String get modelSelectSheetSelected => '선택됨';
+
+  @override
+  String get subagentPlanning => '작업 분할 중';
+
+  @override
+  String subagentGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '하위 작업 $count개 위임됨',
+      one: '하위 작업 1개 위임됨',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentQueued => '대기 중';
+
+  @override
+  String get subagentRunning => '처리 중';
+
+  @override
+  String get subagentApproval => '승인 대기 중';
+
+  @override
+  String get subagentCompleted => '완료됨';
+
+  @override
+  String get subagentFailed => '실패함';
+
+  @override
+  String subagentFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 실패',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentStopped => '중지됨';
+
+  @override
+  String get subagentInterrupted => '중단됨';
+
+  @override
+  String get subagentLimit => '요청 한도 도달';
+
+  @override
+  String get subagentStop => '하위 작업 중지';
+
+  @override
+  String get subagentContinue => '계속하고 메인 어시스턴트에게 보고';
+
+  @override
+  String get subagentFollowUp => '추가 질문하기';
+
+  @override
+  String get subagentSteer => '지시 추가';
+
+  @override
+  String get subagentPromote => '별도 대화로 유지';
+
+  @override
+  String subagentBackground(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '백그라운드 하위 작업 $count개',
+      one: '백그라운드 하위 작업 1개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentReport => '하위 에이전트 보고서';
+
+  @override
+  String get subagentReportReady => '하위 에이전트 결과가 준비되었습니다.';
+
+  @override
+  String get subagentNotificationHelp =>
+      '대화를 벗어나 있는 동안 백그라운드 하위 작업이 완료되면 알림을 받습니다.';
+
+  @override
+  String get subagentBrief => '작업 설명';
+
+  @override
+  String get subagentMention => '위임 대상';
+
+  @override
+  String get subagentGone => '이 하위 작업은 더 이상 사용할 수 없습니다.';
+
+  @override
+  String get subagentContinuePrompt => '기존 작업에서 할당된 작업을 계속 진행하고 결론을 반환하세요.';
+
+  @override
+  String get subagentUsagePurpose => '하위 작업';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return '대기 중 · 앞에 $count개';
+  }
+
+  @override
+  String get subagentSend => '지시 보내기';
+
+  @override
+  String get languageDisplayVietnamese => '베트남어';
+
+  @override
+  String get defaultModelPageSuggestionMemory => '메모리를 반영한 제안';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => '시작 제안 수';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer 중국어 소형';
+
+  @override
+  String get asrModelParaformerDescription => '중국어 우선, 간단한 영어 지원.';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 다국어';
+
+  @override
+  String get asrModelSenseVoiceDescription => '중국어, 영어, 광둥어, 일본어, 한국어 지원.';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer 중영문 Mobile';
+
+  @override
+  String get asrModelZipformerDescription => '중국어와 영어 스트리밍 인식.';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 베트남어 int8';
+
+  @override
+  String get asrModelGipformerDescription => '베트남어 전용, 오프라인 문장 단위 인식.';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '스킬 관리';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '대화에서 스킬을 만들고 업데이트';
+
+  @override
+  String get shizukuSummaryNotInstalled =>
+      'Shizuku가 설치되어 있지 않습니다. 먼저 Shizuku 앱을 설치하세요.';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      'Shizuku가 설치되어 있지만 서버가 실행 중이 아닙니다. Shizuku 앱에서 시작하세요.';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku가 실행 중입니다. 액세스 권한을 부여하면 어시스턴트가 기기 셸을 사용할 수 있습니다.';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku가 실행 중이며 액세스 권한이 부여되었습니다.';
+
+  @override
+  String get shizukuGrantButton => '액세스 권한 부여';
+
+  @override
+  String get shizukuRunTestButton => '테스트 명령 실행';
+
+  @override
+  String get shizukuDiagnosticsTitle => '진단';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => '기기 셸(Shizuku)';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      'ADB 수준 권한으로 셸 명령을 실행합니다. 호출할 때마다 승인을 요청합니다.';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 상태';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      '이 기기에서 Shizuku 셸 액세스를 사용할 수 있는지 확인합니다.';
+
+  @override
+  String get statsPagePurposeSubagent => '서브에이전트';
+
+  @override
+  String get creationAddVideoProvider => '미디어 생성에서 영상 제공자를 추가하세요.';
 
   @override
   String get settingsPageMediaGeneration => '미디어 생성';
@@ -20494,10 +21085,4 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '대기 중으로 되돌리기';
-
-  @override
-  String get subagentTitle => '서브에이전트';
-
-  @override
-  String get subagentSubtitle => '읽기 전용 조사 작업을 별도 컨텍스트의 보조 에이전트에게 맡깁니다.';
 }

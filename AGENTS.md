@@ -127,3 +127,9 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17
   `dart analyze --fatal-infos lib test integration_test tool`, `flutter test` (~10 min; one feature dir ~1 min).
 - `flutter test` fails 5 image tests while `HTTP(S)_PROXY` is set (it asserts a direct connection): run it with
   `env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy`.
+## App control
+
+When changing a setting exposed by the `kelivo` tool, update its option,
+validation and help in `lib/core/services/app_control/`. Keep credential
+values write-only. Update the corresponding page in
+`assets/app_control/manual/` and its example tests when rendering changes.
