@@ -11,12 +11,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' show sha256;
 
 import 'package:flutter/widgets.dart';
-import '../../../core/database/extension_entity_store.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/environment_provider.dart';
-import '../../../core/providers/external_mounts_provider.dart';
 import '../../../core/providers/mcp_provider.dart';
 import '../../../core/providers/memory_provider.dart';
 import '../../../core/providers/memory_provider_v2.dart';

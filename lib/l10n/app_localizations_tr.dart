@@ -4810,6 +4810,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String providerSponsorLaysoAiDescription(String appName) {
     return 'Claude, GPT, Gemini, DeepSeek, Grok, Codex ve daha fazlası için tek bir API anahtarı kullanın. LAYSO AI, OpenAI API\'siyle tamamen uyumludur ve $appName ile diğer AI istemcilerine bağlanmak için akıllı yönlendirme kullanır. Abonelik olmadan kullandığınız kadar ödeyin. Seçili modeller resmi fiyatın %10\'undan daha ucuza gelir. Kaydolun ve 1🍪 kazanın. Bir arkadaşınız davetinizle kaydolduğunda her biriniz 1🍪 kazanır ve arkadaşınız her bakiye yüklediğinde komisyon kazanırsınız.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5848,11 +5849,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aboutPageEasterEggButton => 'Harika!';
 
   @override
-  String get aboutPage$appNameSearchUnlocked =>
+  String get aboutPageKelivoSearchUnlocked =>
       'İsimsiz bir kapı aralandı. Ayarlar\'da bulabilirsiniz.';
 
   @override
-  String get aboutPage$appNameSearchAlreadyUnlocked =>
+  String get aboutPageKelivoSearchAlreadyUnlocked =>
       'Bu kapıdan zaten geçtiniz.';
 
   @override
@@ -7364,7 +7365,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Maksimum token 1024 ile 32768 arasında olmalıdır.';
 
   @override
-  String searchServiceName$appName(String appName) {
+  String searchServiceNameKelivo(String appName) {
     return '$appName';
   }
 
@@ -19487,6 +19488,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String creationGeminiCountHelp(String appName) {
     return 'Gemini bir seferde birden fazla görsel döndürebilir. $appName hepsini saklar ve seçilen toplam sayıya ulaştığında istek göndermeyi durdurur.';
+  }
 
   @override
   String get creationReferenceLimit => 'Referans görseller';
@@ -21058,6 +21060,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String appControlSubtitle(String appName) {
     return 'Bu asistanın $appName ayarlarını yönetmesine ve uygulama yeteneklerini sorgulamasına izin ver.';
+  }
 
   @override
   String get appControlEnableAction => 'Etkinleştir';
@@ -21865,7 +21868,4 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Beklemeye geri taşı';
-  }
-  }
-  }
 }

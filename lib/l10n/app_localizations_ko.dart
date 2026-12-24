@@ -4662,6 +4662,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String providerSponsorLaysoAiDescription(String appName) {
     return 'Claude, GPT, Gemini, DeepSeek, Grok, Codex 등 다양한 모델을 하나의 API 키로 사용하세요. LAYSO AI는 OpenAI API와 완전히 호환되며 스마트 라우팅으로 $appName 및 기타 AI 클라이언트에 연결됩니다. 구독 없이 사용한 만큼만 지불하세요. 일부 모델은 공식 가격의 10% 미만입니다. 가입하면 1🍪를 받습니다. 친구가 초대 링크로 가입하면 두 사람 모두 1🍪를 받고, 친구가 충전할 때마다 커미션을 받습니다.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5666,10 +5667,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutPageEasterEggButton => '좋아요!';
 
   @override
-  String get aboutPage$appNameSearchUnlocked => '이름 없는 문이 살짝 열렸습니다. 설정에서 찾아보세요.';
+  String get aboutPageKelivoSearchUnlocked => '이름 없는 문이 살짝 열렸습니다. 설정에서 찾아보세요.';
 
   @override
-  String get aboutPage$appNameSearchAlreadyUnlocked => '이미 이 문을 열어본 적이 있습니다.';
+  String get aboutPageKelivoSearchAlreadyUnlocked => '이미 이 문을 열어본 적이 있습니다.';
 
   @override
   String aboutPageAppName(String appName) {
@@ -7106,7 +7107,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '최대 토큰 수는 1024에서 32768 사이여야 합니다.';
 
   @override
-  String searchServiceName$appName(String appName) {
+  String searchServiceNameKelivo(String appName) {
     return '$appName';
   }
 
@@ -18798,6 +18799,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String creationGeminiCountHelp(String appName) {
     return 'Gemini는 한 번에 여러 이미지를 반환할 수 있습니다. $appName는 모든 이미지를 보관하며, 선택한 총 개수에 도달하면 요청 전송을 중지합니다.';
+  }
 
   @override
   String get creationReferenceLimit => '참조 이미지';
@@ -20307,6 +20309,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String appControlSubtitle(String appName) {
     return '이 어시스턴트가 $appName 설정을 관리하고 앱 기능을 조회할 수 있도록 허용합니다.';
+  }
 
   @override
   String get appControlEnableAction => '활성화';
@@ -21082,7 +21085,4 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '대기 중으로 되돌리기';
-  }
-  }
-  }
 }

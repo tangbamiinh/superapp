@@ -507,7 +507,10 @@ void main() {
         for (var i = 0; i < 2; i++) {
           await t.tap(notes);
           await t.pumpAndSettle();
-          expect(find.text(l.appUpdateNotes('1.3.7')), findsOneWidget);
+          expect(
+            find.text(l.appUpdateNotes('1.3.7', kAppName)),
+            findsOneWidget,
+          );
           expect(find.text('中文更新说明'), findsOneWidget);
           expect(find.textContaining('→'), findsNothing);
           expect(find.text(l.appUpdateOpenFailed), findsNothing);

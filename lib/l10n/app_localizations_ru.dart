@@ -4835,6 +4835,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String providerSponsorLaysoAiDescription(String appName) {
     return 'Один API-ключ для Claude, GPT, Gemini, DeepSeek, Grok, Codex и других. LAYSO AI полностью совместим с OpenAI API и использует умную маршрутизацию для подключения к $appName и другим AI-клиентам. Оплата по мере использования без подписки. Некоторые модели стоят менее 10% официальной цены. Зарегистрируйтесь и получите 1🍪. Когда друг регистрируется по вашей ссылке-приглашению, вы оба получаете по 1🍪, а вы получаете комиссию с каждого его пополнения.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5880,11 +5881,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aboutPageEasterEggButton => 'Отлично!';
 
   @override
-  String get aboutPage$appNameSearchUnlocked =>
+  String get aboutPageKelivoSearchUnlocked =>
       'Безымянная дверь приоткрылась. Возможно, вы найдёте её в настройках.';
 
   @override
-  String get aboutPage$appNameSearchAlreadyUnlocked =>
+  String get aboutPageKelivoSearchAlreadyUnlocked =>
       'Вы уже проходили через эту дверь.';
 
   @override
@@ -7404,7 +7405,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Максимум токенов должен быть от 1024 до 32768.';
 
   @override
-  String searchServiceName$appName(String appName) {
+  String searchServiceNameKelivo(String appName) {
     return '$appName';
   }
 
@@ -19740,6 +19741,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String creationGeminiCountHelp(String appName) {
     return 'Gemini может вернуть несколько изображений сразу. $appName сохраняет их все и прекращает отправлять запросы, как только достигает выбранного общего количества.';
+  }
 
   @override
   String get creationReferenceLimit => 'Референсные изображения';
@@ -21350,6 +21352,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String appControlSubtitle(String appName) {
     return 'Разрешить ассистенту просматривать и изменять настройки $appName и узнавать о возможностях приложения.';
+  }
 
   @override
   String get appControlEnableAction => 'Включить';
@@ -22174,7 +22177,4 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Вернуть в ожидание';
-  }
-  }
-  }
 }

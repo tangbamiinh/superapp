@@ -20019,9 +20019,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subagentSend => '发送要求';
 
   @override
-  String get statsPagePurposeSubagent => '子代理';
-
-  @override
   String get languageDisplayVietnamese => '越南语';
 
   @override
@@ -20098,10 +20095,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '检查此设备是否可以使用 Shizuku Shell 访问。';
 
   @override
-  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
+  String get statsPagePurposeSubagent => '子代理';
 
   @override
-  String get aboutPageDeveloper => '开发者';
+  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
 
   @override
   String get settingsPageMediaGeneration => '媒体生成';
@@ -20195,6 +20192,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assistantMediaMusicTool => '音乐生成';
+
+  @override
+  String get aboutPageDeveloper => '开发者';
 
   @override
   String get assistantMediaImageToolSubtitle => '按提示词生成图片并显示在对话中。';
@@ -40471,9 +40471,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get subagentSend => '发送要求';
 
   @override
-  String get statsPagePurposeSubagent => '子代理';
-
-  @override
   String get languageDisplayVietnamese => '越南语';
 
   @override
@@ -40550,10 +40547,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '检查此设备是否可以使用 Shizuku Shell 访问。';
 
   @override
-  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
+  String get statsPagePurposeSubagent => '子代理';
 
   @override
-  String get aboutPageDeveloper => '开发者';
+  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
 
   @override
   String get settingsPageMediaGeneration => '媒体生成';
@@ -40647,6 +40644,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get assistantMediaMusicTool => '音乐生成';
+
+  @override
+  String get aboutPageDeveloper => '开发者';
 
   @override
   String get assistantMediaImageToolSubtitle => '按提示词生成图片并显示在对话中。';

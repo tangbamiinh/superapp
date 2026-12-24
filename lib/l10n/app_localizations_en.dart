@@ -4777,6 +4777,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String providerSponsorLaysoAiDescription(String appName) {
     return 'Use one API key for Claude, GPT, Gemini, DeepSeek, Grok, Codex, and more. LAYSO AI is fully compatible with the OpenAI API and uses smart routing to connect to $appName and other AI clients. Pay as you go without a subscription. Select models cost less than 10% of the official price. Sign up to get 1🍪. When a friend signs up through your invite, you each get 1🍪, and you earn a commission every time they top up.';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5804,11 +5805,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutPageEasterEggButton => 'Nice!';
 
   @override
-  String get aboutPage$appNameSearchUnlocked =>
+  String get aboutPageKelivoSearchUnlocked =>
       'An unnamed door opened a crack. You might find it in Settings.';
 
   @override
-  String get aboutPage$appNameSearchAlreadyUnlocked =>
+  String get aboutPageKelivoSearchAlreadyUnlocked =>
       'You\'ve already been through this door.';
 
   @override
@@ -7299,7 +7300,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Maximum tokens must be between 1024 and 32768.';
 
   @override
-  String searchServiceName$appName(String appName) {
+  String searchServiceNameKelivo(String appName) {
     return '$appName';
   }
 
@@ -19381,6 +19382,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String creationGeminiCountHelp(String appName) {
     return 'Gemini may return several images at once. $appName keeps them all and stops sending requests once it reaches the selected total.';
+  }
 
   @override
   String get creationReferenceLimit => 'Reference images';
@@ -20947,6 +20949,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String appControlSubtitle(String appName) {
     return 'Let this assistant manage $appName settings and look up app capabilities.';
+  }
 
   @override
   String get appControlEnableAction => 'Enable';
@@ -21755,7 +21758,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Move back to pending';
-  }
-  }
-  }
 }
