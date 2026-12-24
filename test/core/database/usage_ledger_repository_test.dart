@@ -244,7 +244,7 @@ void main() {
       event(conversationId: null, cost: 400),
     ]);
 
-    final used = await ledger.conversationUsage('c1', const UsageCurrency());
+    final used = await ledger.conversationUsageTotals('c1', const UsageCurrency());
     expect(used.requests, 2);
     expect(used.estimatedRequests, 0);
     expect(used.inputTokens, 1500);
@@ -255,7 +255,7 @@ void main() {
     expect(used.partial, isFalse);
     expect(used.isEmpty, isFalse);
 
-    final empty = await ledger.conversationUsage(
+    final empty = await ledger.conversationUsageTotals(
       'empty',
       const UsageCurrency(),
     );
@@ -264,7 +264,7 @@ void main() {
     expect(empty.costMicros, isNull);
 
     await ledger.insertAll([event(cost: null)]);
-    final partial = await ledger.conversationUsage('c1', const UsageCurrency());
+    final partial = await ledger.conversationUsageTotals('c1', const UsageCurrency());
     expect(partial.requests, 3);
     expect(partial.costMicros, 700);
     expect(partial.partial, isTrue);

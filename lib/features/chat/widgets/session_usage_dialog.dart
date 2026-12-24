@@ -101,7 +101,7 @@ class _SessionUsageDialogState extends State<SessionUsageDialog> {
     if (flush && recorder.isAttached) await recorder.flush();
     final ledger = await chat.usageLedger();
     await ledger.priceBackfillOnce(settings.usagePriceFor);
-    return ledger.conversationUsage(id, settings.usageCurrency);
+    return ledger.conversationUsageTotals(id, settings.usageCurrency);
   }
 
   ConversationUsageTotals _cachedTotals(ChatService chat, String id) {

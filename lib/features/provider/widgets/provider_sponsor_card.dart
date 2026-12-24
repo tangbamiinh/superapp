@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_font_weights.dart';
+import '../../../utils/app_brand.dart';
 
 class ProviderSponsorCard extends StatelessWidget {
   const ProviderSponsorCard({
@@ -37,7 +38,7 @@ class ProviderSponsorCard extends StatelessWidget {
         purchaseUrl: 'https://go.toter.me/buy?from=kelivo',
       ),
       'layso ai' => (
-        description: l10n.providerSponsorLaysoAiDescription,
+        description: l10n.providerSponsorLaysoAiDescription(kAppName),
         website: 'https://layso.ai',
         purchaseUrl: null,
       ),

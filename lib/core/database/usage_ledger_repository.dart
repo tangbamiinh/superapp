@@ -509,7 +509,7 @@ class UsageLedgerRepository {
 
   /// The token totals and cost of every request tied to [conversationId].
   /// The cost is rounded per purpose, like [conversationCost].
-  Future<ConversationUsageTotals> conversationUsage(
+  Future<ConversationUsageTotals> conversationUsageTotals(
     String conversationId,
     UsageCurrency currency,
   ) async {

@@ -201,7 +201,7 @@ class MediaOptionsSection extends StatelessWidget {
             if (caps.variableImageCount)
               _Field(
                 title: l10n.creationCountLabel,
-                help: l10n.creationGeminiCountHelp,
+                help: l10n.creationGeminiCountHelp(kAppName),
                 child: Text(l10n.creationAuto),
               )
             else

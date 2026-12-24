@@ -138,7 +138,6 @@ import 'collapsible_user_text.dart';
 import 'chat_suggestion_bubbles.dart';
 import '../models/message_token_usage.dart';
 import 'message_token_footer.dart';
-import 'session_usage_dialog.dart';
 import 'token_display_widget.dart';
 import 'screen_time_tool_ui.dart';
 import 'weather_tool_ui.dart';
@@ -4553,11 +4552,6 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                   onTap: toggle,
                                 ),
                             ],
-                            if (widget.onToggleFavorite case final toggle?)
-                              MessageFavoriteStar(
-                                messageId: widget.message.id,
-                                onTap: toggle,
-                              ),
                             if (widget.showTokenStats &&
                                 widget.message.conversationId.isNotEmpty)
                               SizedBox(
@@ -4572,6 +4566,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 ),
                               ),
                           ],
+                          usage:
+                              widget.showTokenStats &&
+                                  widget.message.totalTokens != null
+                              ? _messageUsageFooter()
+                              : null,
                         ),
                       ),
               ),

@@ -20,6 +20,7 @@ import '../../media/widgets/creation_controls.dart';
 import '../../model/pages/default_model_page.dart';
 import '../../provider/pages/providers_page.dart';
 import '../../provider/pages/provider_detail_page.dart';
+import '../../../utils/app_brand.dart';
 
 Future<bool> explainAppControl(
   BuildContext context,
@@ -108,7 +109,7 @@ Future<bool> explainAppControl(
           ],
         ),
         children: [
-          Text(l.appControlEnableIntro(assistant.name)),
+          Text(l.appControlEnableIntro(assistant.name, kAppName)),
           const SizedBox(height: 10),
           row(
             LucideIcons.check,

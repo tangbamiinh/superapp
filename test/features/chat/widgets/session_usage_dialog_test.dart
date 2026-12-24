@@ -40,7 +40,7 @@ class _FakeLedger extends Fake implements UsageLedgerRepository {
   Future<void> priceBackfillOnce(UsagePriceLookup priceOf) async {}
 
   @override
-  Future<ConversationUsageTotals> conversationUsage(
+  Future<ConversationUsageTotals> conversationUsageTotals(
     String conversationId,
     UsageCurrency currency,
   ) async {

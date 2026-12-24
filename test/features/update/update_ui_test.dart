@@ -501,7 +501,7 @@ void main() {
           t.getBottomLeft(notes).dy,
           lessThan(t.getTopLeft(find.byType(UpdateSettingsSection)).dy),
         );
-        expect(find.text(l.appUpdateNotes('1.3.7')), findsNothing);
+        expect(find.text(l.appUpdateNotes('1.3.7', kAppName)), findsNothing);
         expect(find.byTooltip(l.appUpdateAllNotes), findsNothing);
         if (desktop) expect(find.text(l.appUpdateLatest), findsOneWidget);
         for (var i = 0; i < 2; i++) {

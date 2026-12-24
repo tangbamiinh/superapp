@@ -250,7 +250,7 @@ class _LocalToolsTab extends StatelessWidget {
             _LocalToolRow(
               icon: Lucide.Settings2,
               title: l10n.appControlTitle,
-              subtitle: l10n.appControlSubtitle,
+              subtitle: l10n.appControlSubtitle(kAppName),
               enabled: assistant.localToolIds.contains(
                 LocalToolNames.appControl,
               ),

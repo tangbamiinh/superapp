@@ -73,6 +73,11 @@ class ToolHandlerService {
   /// passes fixed services.
   final ToolProviderSource providerSource;
 
+  BuildContext? get _widgetContext => switch (providerSource) {
+    BuildContextToolProviderSource(:final context) => context,
+    _ => null,
+  };
+
   WorkspaceToolsService _workspaceTools() {
     try {
       final chat = providerSource.read<ChatService>();
@@ -449,7 +454,7 @@ class ToolHandlerService {
 
     final owner = conversationId == null
         ? null
-        : contextProvider.read<ChatService?>()?.getConversation(conversationId);
+        : providerSource.readOrNull<ChatService>()?.getConversation(conversationId);
     if (owner?.subagent != null) {
       toolDefs.removeWhere(
         (t) => _restrictedInSubtask(t['function']['name'] as String),
@@ -457,7 +462,7 @@ class ToolHandlerService {
     } else if (supportsTools && Delegation.canDelegate(assistant, owner)) {
       final roster = Delegation.roster(
         assistant!,
-        contextProvider.read<AssistantProvider>().assistants,
+        providerSource.read<AssistantProvider>().assistants,
       );
       if (roster.isNotEmpty) {
         toolDefs.add(
@@ -725,10 +730,10 @@ class ToolHandlerService {
                 assistantProvider,
                 chat,
                 if (workspaceContext != null)
-                  contextProvider.read<WorkspaceProvider?>(),
+                  providerSource.readOrNull<WorkspaceProvider>(),
               ]),
               isEnabled: () =>
-                  contextProvider.mounted &&
+                  (_widgetContext?.mounted ?? false) &&
                   assistantProvider
                           .resolveConversationAssistant(
                             chat.getConversation(conversationId)?.assistantId,
@@ -756,7 +761,7 @@ class ToolHandlerService {
               },
             );
             Future<ClientToolResult> perform() => AppControlService(
-              read: contextProvider.read,
+              read: providerSource.read,
               assistantId: assistant.id,
               conversationId: conversationId,
               currentProvider: requestProvider,
@@ -764,14 +769,14 @@ class ToolHandlerService {
               workspace: workspaceContext,
               fileToolEnabled: (tool) =>
                   workspaceContext != null &&
-                  (contextProvider
+                  (providerSource
                           .read<WorkspaceProvider>()
                           .byId(workspaceContext.workspace.id)
                           ?.isToolEnabled(tool) ??
                       false),
-              openPage: unattended
+              openPage: unattended || _widgetContext == null
                   ? null
-                  : (page) => openAppControlPage(contextProvider, page),
+                  : (page) => openAppControlPage(_widgetContext!, page),
             ).run(args, callPermission);
             callPermission.check();
             final id = toolCallId;

@@ -92,6 +92,7 @@ import '../../settings/pages/phone_control_settings_page.dart';
 import '../../settings/pages/shizuku_settings_page.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
+import '../../../utils/app_brand.dart';
 
 part 'assistant_settings_edit_basic_tab.dart';
 part '../widgets/assistant_gradient_settings.dart';

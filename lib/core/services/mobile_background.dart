@@ -112,7 +112,7 @@ class MobileBackgroundCoordinator extends ChangeNotifier
     await _notificationSender(
       conversationId: conversationId,
       title: settings.privacyMode || title.trim().isEmpty
-          ? l10n.backgroundTaskTitle
+          ? l10n.backgroundTaskTitle(kAppName)
           : title,
       body: l10n.subagentReportReady,
     );

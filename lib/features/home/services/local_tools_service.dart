@@ -64,8 +64,6 @@ class LocalToolNames {
   static const String sessionTodo = 'session_todo';
   static const String skillManage = SkillManageTool.name;
 
-  ];
-
   static const List<String> all = [
     generateImage,
     generateVideo,
