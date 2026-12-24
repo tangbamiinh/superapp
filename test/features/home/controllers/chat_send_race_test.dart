@@ -6300,8 +6300,9 @@ WHEN NEW.state = 'failed' BEGIN SELECT RAISE(ABORT, 'terminal write failed'); EN
           apiOverride = (request, body) async {
             final prompt = (body['messages'] as List).last['content']
                 .toString();
-            if (prompt.startsWith('[$kAppName: background'))
+            if (prompt.startsWith('[$kAppName: background')) {
               reports.add(prompt);
+            }
             if (prompt == 'Drop with reply') {
               dropStarted.complete();
               await drop.future;
