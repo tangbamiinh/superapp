@@ -739,7 +739,6 @@ class LocalToolsService {
 
   static const MethodChannel _deviceToolsChannel = DeviceLocalTools._channel;
 
-
   static const Map<String, dynamic> _sessionTodoDefinition = {
     'type': 'function',
     'function': {

@@ -4551,21 +4551,23 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                   messageId: widget.message.id,
                                   onTap: toggle,
                                 ),
-                            ],
-                            if (widget.showTokenStats &&
-                                widget.message.conversationId.isNotEmpty)
-                              SizedBox(
-                                width: 28,
-                                height: 28,
-                                child: Center(
-                                  child: SessionUsageButton(
-                                    conversationId:
-                                        widget.message.conversationId,
-                                    color: cs.onSurface.withValues(alpha: 0.9),
+                              if (widget.showTokenStats &&
+                                  widget.message.conversationId.isNotEmpty)
+                                SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: Center(
+                                    child: SessionUsageButton(
+                                      conversationId:
+                                          widget.message.conversationId,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                           usage:
                               widget.showTokenStats &&
                                   widget.message.totalTokens != null

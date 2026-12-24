@@ -59,9 +59,9 @@ void main() {
         assistant: _assistant,
         supportsTools: true,
         imageCapabilities: const MediaCapabilities(
-        aspectRatios: [],
-        maxReferenceImages: 4,
-      ),
+          aspectRatios: [],
+          maxReferenceImages: 4,
+        ),
       );
       final withImageNames = withImageModel
           .map((tool) => (tool['function'] as Map<String, dynamic>)['name'])

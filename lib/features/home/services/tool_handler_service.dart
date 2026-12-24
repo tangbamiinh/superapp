@@ -454,7 +454,9 @@ class ToolHandlerService {
 
     final owner = conversationId == null
         ? null
-        : providerSource.readOrNull<ChatService>()?.getConversation(conversationId);
+        : providerSource.readOrNull<ChatService>()?.getConversation(
+            conversationId,
+          );
     if (owner?.subagent != null) {
       toolDefs.removeWhere(
         (t) => _restrictedInSubtask(t['function']['name'] as String),
