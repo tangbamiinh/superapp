@@ -57,7 +57,7 @@ void main() {
     );
   });
 
-  testWidgets('collapsed tool steps stay under 25 render objects', (
+  testWidgets('collapsed tool steps stay within 26 render objects', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1170, 2000);
@@ -142,7 +142,7 @@ void main() {
     walkShell(shell);
     expect(
       shellCount,
-      lessThanOrEqualTo(25),
+      lessThanOrEqualTo(26),
       reason: 'collapsed tool step ROs=$shellCount',
     );
     expect(

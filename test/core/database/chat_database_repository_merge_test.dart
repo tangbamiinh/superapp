@@ -644,7 +644,7 @@ void main() {
         final first = await live.mergeBackupSnapshot(sourceFile);
         final remapped = first.remappedConversationIds['paged'];
         expect(first.importedConversations, 1);
-        expect(remapped, 'merge-c6df2c49a5c30e2c81e6b9eeaae41f1b');
+        expect(remapped, 'merge-9c2f66f53de3e0d5ceae9e10d14d3a85');
         final again = await live.mergeBackupSnapshot(sourceFile);
         expect(again.remappedConversationIds['paged'], remapped);
         expect(again.importedConversations, 0);

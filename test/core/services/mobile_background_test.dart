@@ -374,7 +374,7 @@ void main() {
           },
           {
             'id': 'root',
-            'title': l10n.backgroundTaskTitle,
+            'title': l10n.backgroundTaskTitle(kAppName),
             'body': l10n.subagentReportReady,
           },
         ]);

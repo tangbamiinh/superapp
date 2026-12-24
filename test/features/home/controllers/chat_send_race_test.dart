@@ -5,6 +5,7 @@ import 'package:Kelivo/features/side_panel/desktop_side_panel_controller.dart';
 import 'package:Kelivo/features/side_panel/widgets/desktop_side_panel.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/services/subagent/delegation.dart';
+import 'package:Kelivo/utils/app_brand.dart';
 import 'package:Kelivo/core/services/mobile_background.dart';
 import 'package:Kelivo/core/models/assistant_regex.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
@@ -6299,7 +6300,8 @@ WHEN NEW.state = 'failed' BEGIN SELECT RAISE(ABORT, 'terminal write failed'); EN
           apiOverride = (request, body) async {
             final prompt = (body['messages'] as List).last['content']
                 .toString();
-            if (prompt.startsWith('[Kelivo: background')) reports.add(prompt);
+            if (prompt.startsWith('[$kAppName: background'))
+              reports.add(prompt);
             if (prompt == 'Drop with reply') {
               dropStarted.complete();
               await drop.future;
