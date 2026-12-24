@@ -1,5 +1,7 @@
+import 'request_tool_declarations.dart';
 import 'providers/openai/native_compaction.dart';
 import 'providers/openai/responses_request.dart';
+import 'providers/openai/responses_media.dart';
 import '../../models/native_compaction.dart';
 import 'native_compaction_context.dart';
 import 'generation/model_request_attempts.dart';
@@ -77,6 +79,7 @@ class ChatApiService {
               : messages.map(imageContext.nativeCompactionMessage).toList(),
         ),
         tools: tools,
+        media: ResponsesMediaInput.forCompaction(),
         stream: stream,
       );
       return await imageContext?.project(body, preserveSources: true) ?? body;
@@ -388,6 +391,7 @@ class ChatApiService {
     AutoRetryOptions? retryOverride,
     RequestImageContext? imageContext,
     RequestHistoryContext? historyContext,
+    RequestToolDeclarations? toolDeclarations,
     Duration? requestTimeout,
     void Function()? onRequestDispatched,
     // Who the statistics charge this to. Requests are recorded either way.
@@ -407,6 +411,7 @@ class ChatApiService {
     var usageStatus = UsageStatus.cancelled;
     var streamFailed = false;
     final toolCancellation = ToolCallCancellation(
+      declarations: toolDeclarations,
       isCancelled: () => sessionToken.isCancelled,
       cancelled: _whenCancelled(sessionToken),
     );
@@ -453,6 +458,10 @@ class ChatApiService {
         conversationId: conversationId,
         extraHeaders: extraHeaders,
       );
+      final commandCodeSession = commandCodeSessionId(
+        config,
+        conversationId: conversationId,
+      );
       final codexTurnState = config.oauthProvider == OAuthProvider.chatgpt
           ? CodexTurnState()
           : null;
@@ -476,6 +485,16 @@ class ChatApiService {
             !textOnly &&
             (skipImageParsing || ocrActive || useZhipuLayoutParsing),
       );
+      if (!textOnly &&
+          kind == ProviderKind.openai &&
+          config.useResponseApi == true) {
+        ResponsesMediaInput.validateLatest(
+          config,
+          spec,
+          unicodeSafeMessages,
+          userImagePaths,
+        );
+      }
       final safeMessages = await stripUnsupportedMediaFromMessages(
         spec.supportsImageInput
             ? unicodeSafeMessages
@@ -556,6 +575,7 @@ class ChatApiService {
                       () => toolHandler(name, args, toolCallId: toolCallId),
                     ),
               extraHeaders: sessionHeaders,
+              commandCodeSession: commandCodeSession,
               extraBody: textOnly ? null : extraBody,
               serviceTier: textOnly ? null : serviceTier,
               conversationId: conversationId,
@@ -569,8 +589,8 @@ class ChatApiService {
               onRequestDispatched: meter == null
                   ? onRequestDispatched
                   : () {
-                      meter.dispatched();
                       onRequestDispatched?.call();
+                      meter.dispatched();
                     },
               codexTurnState: codexTurnState,
               retryRound: retryRound,
@@ -691,6 +711,7 @@ class ChatApiService {
 
   static Stream<StreamChunk> _sendOnce({
     required ProviderConfig config,
+    required String? commandCodeSession,
     String? conversationId,
     String? serviceTier,
     required String modelId,
@@ -719,7 +740,7 @@ class ChatApiService {
     }
     final cancelToken = CancelToken();
     _bridgeCancel(sessionToken, cancelToken);
-    final client = ProviderOAuthService.instance.authenticatedClient(
+    final authenticated = ProviderOAuthService.instance.authenticatedClient(
       ModelRequestAttempts.wrap(
         providerHttpClient(
           config,
@@ -727,16 +748,7 @@ class ChatApiService {
           onRequestDispatched: onRequestDispatched == null
               ? null
               : (request) {
-                  // Claude can upload code-execution attachments before the
-                  // first Messages request. Only count the model attempt.
-                  final claudeUpload =
-                      kind == ProviderKind.claude &&
-                      request.url.pathSegments.lastOrNull == 'files' &&
-                      request.headers['content-type']?.startsWith(
-                            'multipart/form-data',
-                          ) ==
-                          true;
-                  if (request.method == 'POST' && !claudeUpload) {
+                  if (ModelRequestAttempts.isModelRequest(request)) {
                     onRequestDispatched();
                   }
                 },
@@ -746,6 +758,7 @@ class ChatApiService {
       codexTurnState: codexTurnState,
       cancelToken: cancelToken,
     );
+    final client = withCommandCodeSession(authenticated, commandCodeSession);
     try {
       if (useZhipuLayoutParsing) {
         yield* sendZhipuLayoutParsingStream(

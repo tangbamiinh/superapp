@@ -37,6 +37,7 @@ void main() {
       LocalToolNames.phoneControl,
       LocalToolNames.deviceShell,
       LocalToolNames.shizukuStatus,
+      LocalToolNames.appControl,
       LocalToolNames.browser,
       LocalToolNames.weather,
       LocalToolNames.healthSummary,
@@ -45,7 +46,6 @@ void main() {
       LocalToolNames.remindersComplete,
       LocalToolNames.generateMusic,
       LocalToolNames.sessionTodo,
-      LocalToolNames.subagent,
       LocalToolNames.skillManage,
     ]);
   });

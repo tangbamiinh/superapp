@@ -84,8 +84,10 @@ class _LocalToolsTab extends StatelessWidget {
                   ? l10n.creationLocalToolNeedsModel
                   : null,
               enabled: imageEnabled && imageModel != null,
-              onOpenSettings: () => configureChatImageModel(context),
-              settingsLabel: l10n.creationSelectDefaultImage,
+              onOpenSettings: () => showImageToolSettings(context, assistantId),
+              settingsLabel: imageModel == null
+                  ? l10n.creationSelectDefaultImage
+                  : l10n.creationParameters,
               onChanged: (value) =>
                   toggleTool(LocalToolNames.generateImage, value),
             ),
@@ -193,14 +195,6 @@ class _LocalToolsTab extends StatelessWidget {
             ),
             _iosDivider(context),
             _LocalToolRow(
-              icon: Lucide.Bot,
-              title: l10n.subagentTitle,
-              subtitle: l10n.subagentSubtitle,
-              enabled: assistant.localToolIds.contains(LocalToolNames.subagent),
-              onChanged: (value) => toggleTool(LocalToolNames.subagent, value),
-            ),
-            _iosDivider(context),
-            _LocalToolRow(
               icon: Lucide.WandSparkles,
               title: l10n.assistantEditLocalToolSkillManageTitle,
               subtitle: l10n.assistantEditLocalToolSkillManageSubtitle,
@@ -252,6 +246,17 @@ class _LocalToolsTab extends StatelessWidget {
                     toggleTool(LocalToolNames.currentLocation, value),
               ),
             ],
+            _iosDivider(context),
+            _LocalToolRow(
+              icon: Lucide.Settings2,
+              title: l10n.appControlTitle,
+              subtitle: l10n.appControlSubtitle,
+              enabled: assistant.localToolIds.contains(
+                LocalToolNames.appControl,
+              ),
+              onChanged: (value) =>
+                  toggleTool(LocalToolNames.appControl, value),
+            ),
             if (DeviceLocalTools.phoneControlSupported) ...[
               _iosDivider(context),
               _LocalToolRow(

@@ -22,10 +22,13 @@ final class BusinessKeyRegistry {
 
   static const balanceRefreshIntervalKey = 'balance_refresh_interval_v1';
   static const balanceRefreshOnReplyKey = 'balance_refresh_on_reply_v1';
+  static const appControlReceiptKey = 'app_control_receipt_key_v1';
+  static const appControlExplainedPrefix = 'app_control_explained_';
   static const codexClientVersionCacheKey = 'codex_client_version_v1';
   static const modelListMetadataCacheKey = 'model_list_metadata_v1';
   static const modelSelectorCollapsedGroupsKey =
       'model_selector_collapsed_groups_v1';
+  static const subagentModelsKey = 'subagent_models_v1';
   static const mobileSidebarStyleKey = 'mobile_sidebar_style_v1';
   static const mobileSidebarBlockOrderKey = 'mobile_sidebar_block_order_v1';
   static const mobileSidebarCenterSearchKey = 'mobile_sidebar_center_search_v1';
@@ -44,6 +47,7 @@ final class BusinessKeyRegistry {
   static const conversationSearchRecentKey = 'conversation_search_recent_v1';
   static const desktopShowWindowPinButtonKey =
       'desktop_show_window_pin_button_v1';
+  static const codeFontSizeKey = 'display_code_font_size_v1';
   // The macOS AppDelegate reads this device preference at launch.
   static const macosDockIconFollowsAppearanceKey =
       'macos_dock_icon_follows_appearance_v1';
@@ -63,10 +67,12 @@ final class BusinessKeyRegistry {
     'desktop_hotkeys_commands_v1',
     'desktop_hotkeys_enabled_v1',
     'display_chat_font_scale_v1',
+    codeFontSizeKey,
     'ios_native_selection_menu_enabled_v1',
     'flutter_log_enabled_v1',
     'model_catalog_auto_update_v1',
     'ollama_model_metadata_v1',
+    appControlReceiptKey,
     codexClientVersionCacheKey,
     modelListMetadataCacheKey,
     // Which languages the interpreter listens for: a property of the phone
@@ -111,6 +117,7 @@ final class BusinessKeyRegistry {
     'selected_model_v1',
     'per_chat_model_enabled_v1',
     'pinned_models_v1',
+    subagentModelsKey,
     modelSelectorCollapsedGroupsKey,
     'provider_group_map_v1',
     'provider_group_collapsed_v1',
@@ -230,6 +237,7 @@ final class BusinessKeyRegistry {
     'display_code_font_is_google_v1',
     'display_app_font_local_path_v1',
     'display_code_font_local_path_v1',
+    'display_terminal_font_local_path_v1',
     'display_app_font_local_alias_v1',
     'display_code_font_local_alias_v1',
     'global_proxy_enabled_v1',
@@ -290,7 +298,10 @@ final class BusinessKeyRegistry {
     if (key == 'providers_order_v1') {
       return BusinessKeyDisposition.providerOrder;
     }
-    if (localOnlyKeys.contains(key) || key.startsWith('restore_')) {
+    if (localOnlyKeys.contains(key) ||
+        key.startsWith(appControlExplainedPrefix) ||
+        key.startsWith('kelivo_update_') ||
+        key.startsWith('restore_')) {
       return BusinessKeyDisposition.localOnly;
     }
     if (discardedKeys.contains(key)) {
@@ -645,7 +656,7 @@ final class BusinessSettingsRouter {
             'recentChatsSummaryMessageCount',
             'memoryOrganizeEveryNTurns',
           },
-          maps: const {'reasoning'},
+          maps: const {'reasoning', 'imageToolDefaults'},
           lists: const {
             'customHeaders',
             'customBody',

@@ -321,14 +321,18 @@ class _WorldBookPageState extends State<WorldBookPage> {
               Haptics.light();
               final edited = await _showEntryEditSheet(entry: entry);
               if (edited == null) return;
-              await provider.updateBook(
+              final saved = await provider.saveEditedEntry(
                 book.id,
-                (current) => current.copyWith(
-                  entries: current.entries
-                      .map((e) => e.id == entry.id ? edited : e)
-                      .toList(growable: false),
-                ),
+                entry,
+                edited,
               );
+              if (!saved && context.mounted) {
+                showAppSnackBar(
+                  context,
+                  message: AppLocalizations.of(context)!.appControlEditConflict,
+                  type: NotificationType.warning,
+                );
+              }
             },
             onDeleteEntry: (entry) async {
               Haptics.light();
@@ -1383,6 +1387,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                         IosFormTextField(
                           label: l10n.worldBookEntryNameLabel,
                           controller: _nameController,
+                          textCapitalization: TextCapitalization.sentences,
                           autofocus: base == null,
                           textAlign: TextAlign.start,
                         ),
@@ -1399,6 +1404,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                         IosFormTextField(
                           label: l10n.worldBookEntryContentLabel,
                           controller: _contentController,
+                          textCapitalization: TextCapitalization.sentences,
                           maxLines: 12,
                           minLines: 8,
                           inlineLabel: false,

@@ -87,6 +87,8 @@ int _estimateWireInput(Map<String, dynamic> wire, ProviderKind kind) {
     }
     if ((inline is Map && inline['data'] is String) ||
         type == 'input_audio' ||
+        type == 'input_video_reference' ||
+        type == 'video_read_call_output' ||
         type == 'input_file' ||
         (type == 'file' && value['file'] is Map) ||
         (type == 'document' &&

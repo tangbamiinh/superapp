@@ -1,3 +1,4 @@
+import '../../../core/services/subagent/delegation.dart';
 import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/models/native_compaction.dart';
@@ -28,9 +29,6 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/api/builtin_tools.dart';
 import '../../../core/services/api/chat_api_service.dart';
-import '../../../core/services/api/chat_api_helpers.dart'
-    show apiModelId, builtInTools, customBody;
-import '../../../core/services/api/gemini_tool_config.dart';
 import '../../../core/services/api/response_speed.dart';
 import '../../../core/services/api/providers/openai/responses_history.dart';
 import '../../../core/services/api/reasoning/reasoning_dialects.dart';
@@ -95,6 +93,7 @@ class UnprocessedRequestContext {
     required this.selectedMessages,
     required this.apiMessages,
     required this.toolDefs,
+    this.delegationModels = const {},
     required this.hasBuiltInSearch,
     required this.workspaceContext,
     required this.mcpRouteSnapshot,
@@ -105,6 +104,7 @@ class UnprocessedRequestContext {
   final List<ChatMessage> selectedMessages;
   final List<Map<String, dynamic>> apiMessages;
   final List<Map<String, dynamic>> toolDefs;
+  final Map<String, SubagentModel> delegationModels;
   final bool hasBuiltInSearch;
   final WorkspaceToolContext? workspaceContext;
   final McpToolRouteSnapshot? mcpRouteSnapshot;
@@ -115,6 +115,7 @@ class UnprocessedRequestContext {
 class PreparedGeneration {
   final List<Map<String, dynamic>> apiMessages;
   final List<Map<String, dynamic>> toolDefs;
+  final Map<String, SubagentModel> delegationModels;
   final ToolCallHandler? onToolCall;
   final bool hasBuiltInSearch;
   final List<String> lastUserImagePaths;
@@ -125,6 +126,7 @@ class PreparedGeneration {
   PreparedGeneration({
     required this.apiMessages,
     required this.toolDefs,
+    this.delegationModels = const {},
     this.onToolCall,
     required this.hasBuiltInSearch,
     required this.lastUserImagePaths,
@@ -238,11 +240,12 @@ class MessageGenerationService {
     final includeToolMessages = switch (kind) {
       ProviderKind.openai || ProviderKind.claude || ProviderKind.google => true,
     };
-    final usesClaudeHistory =
-        kind == ProviderKind.claude ||
-        (kind == ProviderKind.google &&
-            cfg.vertexAI == true &&
-            modelId.toLowerCase().startsWith('claude-'));
+    final (:usesClaudeHistory, :builtInToolsOnly) = contextToolPolicy(
+      kind,
+      cfg,
+      modelId,
+      assistant,
+    );
 
     final apiMessages = messageBuilderService.buildApiMessages(
       messages: messages,
@@ -406,20 +409,12 @@ class MessageGenerationService {
           discoverWorkspaceTools &&
           ModelSpecResolver.instance.spec(cfg, modelId).supportsTool,
     );
-    final builtInToolsOnly =
-        kind == ProviderKind.google &&
-        !usesClaudeHistory &&
-        !allowsGeminiFunctionDeclarations(
-          builtInTools(cfg, modelId),
-          allowCoexistence: supportsMixedBuiltInAndFunctionTools(
-            apiModelId(cfg, modelId),
-          ),
-        ) &&
-        !customBody(
-          cfg,
-          modelId,
-          assistantBody: generationController.buildCustomBody(assistant),
-        ).containsKey('tools');
+    final delegationModels =
+        !builtInToolsOnly &&
+            Delegation.canDelegate(assistant, currentConversation) &&
+            ModelSpecResolver.instance.spec(cfg, modelId).supportsTool
+        ? Delegation.modelChoices(settings)
+        : const <String, SubagentModel>{};
     final toolDefs = builtInToolsOnly
         ? <Map<String, dynamic>>[]
         : generationController.buildToolDefinitions(
@@ -428,14 +423,44 @@ class MessageGenerationService {
             providerKey,
             modelId,
             hasBuiltInSearch,
+            delegationModels: delegationModels.keys,
             mcpRouteSnapshot: mcpRouteSnapshot,
             workspaceContext: workspaceContext,
             conversationId: currentConversation?.id,
           );
+    if (currentConversation?.subagent != null) {
+      messageBuilderService.appendToSystemMessage(
+        apiMessages,
+        Delegation.childInstruction,
+      );
+    } else if (assistant != null &&
+        toolDefs.any((t) => t['function']['name'] == Delegation.name)) {
+      if (!contextProvider.mounted) throw StateError('context_changed');
+      final roster = Delegation.roster(
+        assistant,
+        contextProvider.read<AssistantProvider>().assistants,
+      );
+      messageBuilderService.appendToSystemMessage(
+        apiMessages,
+        [
+          'Available subagents for delegate (respect an explicit @mention in the user request):',
+          if (roster.containsKey(Delegation.general))
+            delegationModels.isEmpty
+                ? 'general: inherits your current model and tools.'
+                : 'general: inherits your tools and defaults to your current model.',
+          if (delegationModels.isNotEmpty)
+            'Set a task model only for a named model or a requested model comparison.',
+          for (final e in roster.entries)
+            if (e.key != Delegation.general)
+              '${e.key}: ${e.value.subagentDescription}',
+        ].join('\n'),
+      );
+    }
     return UnprocessedRequestContext(
       selectedMessages: selectedMessages,
       apiMessages: apiMessages,
       toolDefs: toolDefs,
+      delegationModels: delegationModels,
       hasBuiltInSearch: hasBuiltInSearch,
       workspaceContext: workspaceContext,
       mcpRouteSnapshot: mcpRouteSnapshot,
@@ -789,6 +814,7 @@ class MessageGenerationService {
     required String providerKey,
     required String modelId,
     bool omitImages = false,
+    bool unattended = false,
     ToolApprovalService? approvalService,
     AskUserInteractionService? askUserService,
     String? processingMessageId,
@@ -797,6 +823,7 @@ class MessageGenerationService {
     var requestRevision = currentConversation == null
         ? null
         : chatService.contextRevision(currentConversation.id);
+    final assistants = contextProvider.read<AssistantProvider?>();
     final instructions = contextProvider.read<InstructionInjectionProvider?>();
     final worldBooks = contextProvider.read<WorldBookProvider?>();
     await instructions?.initialize();
@@ -807,6 +834,7 @@ class MessageGenerationService {
       providerKey: providerKey,
       modelId: modelId,
       assistant: assistant,
+      assistants: assistants,
       assistantId: assistantId,
       instructions: instructions,
       worldBooks: worldBooks,
@@ -970,6 +998,9 @@ class MessageGenerationService {
         ? generationController.buildToolCallHandler(
             settings,
             assistant,
+            requestProvider: providerKey,
+            requestModel: modelId,
+            unattended: unattended,
             approvalService: approvalService,
             askUserService: askUserService,
             conversationId: currentConversation?.id,
@@ -981,6 +1012,7 @@ class MessageGenerationService {
     return PreparedGeneration(
       apiMessages: apiMessages,
       toolDefs: toolDefs,
+      delegationModels: packed.delegationModels,
       onToolCall: onToolCall,
       hasBuiltInSearch: hasBuiltInSearch,
       lastUserImagePaths: lastUserImagePaths,
@@ -1111,6 +1143,15 @@ class MessageGenerationService {
     String? expectedContextState,
   }) async {
     if (chatService.isTemporaryConversation(conversationId)) {
+      await chatService.beforeRemovingSubtask?.call(
+        conversationId,
+        group: groupId,
+      );
+      await Future.wait([
+        for (final child in chatService.subtasksFor(conversationId))
+          if (child.subagent!['group'] == groupId)
+            chatService.deleteConversation(child.id),
+      ]);
       final assistantMessage = await createAssistantPlaceholder(
         conversationId: conversationId,
         modelId: modelId,
@@ -1169,6 +1210,12 @@ class MessageGenerationService {
     ChatInputData input, {
     required Assistant? assistant,
   }) async {
+    if (input.subagentReport case final batch?) {
+      return [
+        TextPart(input.text),
+        UnknownPart(rawKind: Delegation.reportKind, payload: batch),
+      ];
+    }
     String transform(String text) => applyAssistantRegexes(
       text,
       assistant: assistant,
@@ -1299,6 +1346,7 @@ class MessageGenerationService {
       settings: settings,
       config: settings.getProviderConfig(providerKey),
       toolDefs: prepared.toolDefs,
+      delegationModels: prepared.delegationModels,
       onToolCall: prepared.onToolCall,
       extraHeaders: buildConversationRequestHeaders(
         conversationId: assistantMessage.conversationId,

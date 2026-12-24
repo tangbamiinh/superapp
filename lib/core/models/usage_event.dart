@@ -13,8 +13,8 @@ enum UsagePurpose {
   memory,
   compression,
   scheduled,
-  media,
   subagent,
+  media,
   other;
 
   static UsagePurpose parse(String name) =>

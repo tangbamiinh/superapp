@@ -39,9 +39,9 @@ class StatsLabels {
     UsagePurpose.suggestion => l10n.statsPagePurposeSuggestion,
     UsagePurpose.memory => l10n.statsPagePurposeMemory,
     UsagePurpose.compression => l10n.statsPagePurposeCompression,
+    UsagePurpose.subagent => l10n.subagentUsagePurpose,
     UsagePurpose.scheduled => l10n.statsPagePurposeScheduled,
     UsagePurpose.media => l10n.statsPagePurposeMedia,
-    UsagePurpose.subagent => l10n.statsPagePurposeSubagent,
     UsagePurpose.other => l10n.statsPageOther,
   };
 

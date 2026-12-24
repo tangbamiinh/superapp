@@ -338,6 +338,7 @@ class _StatsPageState extends State<StatsPage> {
         }
         if (_showRequests && _live) {
           return StatsRequestsView(
+            priceOf: context.read<SettingsProvider>().usagePriceFor,
             range: _range,
             revision: _loadId,
             labels: labels,

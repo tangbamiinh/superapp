@@ -474,6 +474,7 @@ class _ScheduledTaskEditorPageState extends State<ScheduledTaskEditorPage> {
             label: l.scheduledTasksName,
             hintText: l.scheduledTasksNameHint,
             controller: name,
+            textCapitalization: TextCapitalization.sentences,
             inlineLabel: false,
           ),
         ],
@@ -557,6 +558,7 @@ class _ScheduledTaskEditorPageState extends State<ScheduledTaskEditorPage> {
               label: l.scheduledTasksPrompt,
               hintText: l.scheduledTasksPromptHint,
               controller: prompt,
+              textCapitalization: TextCapitalization.sentences,
               inlineLabel: false,
               minLines: 4,
               maxLines: 8,
@@ -1145,6 +1147,7 @@ class _ScheduledTaskEditorPageState extends State<ScheduledTaskEditorPage> {
               IosFormTextField(
                 label: '',
                 controller: preparationPrompt,
+                textCapitalization: TextCapitalization.sentences,
                 hintText: l.scheduledTasksPreparationPromptEmpty,
                 minLines: 4,
                 maxLines: 8,

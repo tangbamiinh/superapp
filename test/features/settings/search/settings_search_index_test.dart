@@ -8,6 +8,25 @@ void main() {
   final en = AppLocalizationsEn();
   final index = SettingsSearchIndex(en, platform: TargetPlatform.iOS);
 
+  test(
+    'delegate and subagent searches target the tool description on both layouts',
+    () {
+      for (final candidate in [
+        index,
+        SettingsSearchIndex(
+          AppLocalizationsZh(),
+          platform: TargetPlatform.macOS,
+        ),
+      ]) {
+        for (final query in ['delegate', 'subAgent', '子代理', '委派']) {
+          final hit = candidate.search(query).first;
+          expect(hit.destination, SettingsSearchDestination.toolSchemas);
+          expect(hit.id, 'delegate');
+        }
+      }
+    },
+  );
+
   test('model selector settings are searchable on mobile', () {
     final desktop = SettingsSearchIndex(en, platform: TargetPlatform.macOS);
     for (final query in ['模型选择器', '舒展双行', '右侧供应商滑动索引', '点按索引时展开']) {
@@ -90,6 +109,10 @@ void main() {
     final android = ids(TargetPlatform.android, logs: true, dynamicColor: true);
     final desktop = ids(TargetPlatform.macOS);
     for (final platform in TargetPlatform.values) {
+      expect(
+        ids(platform).contains('displaySettingsPageTerminalFontTitle'),
+        platform == TargetPlatform.android || platform == TargetPlatform.iOS,
+      );
       expect(
         ids(platform).contains('desktopShowWindowPinButton'),
         platform == TargetPlatform.windows || platform == TargetPlatform.macOS,
@@ -206,6 +229,18 @@ void main() {
       }
     },
   );
+
+  test('code size has its own Display search entry', () {
+    for (final platform in TargetPlatform.values) {
+      final candidate = SettingsSearchIndex(en, platform: platform);
+      for (final query in ['code font size', '代码字号']) {
+        final item = candidate.search(query).first;
+        expect(item.id, 'displaySettingsPageCodeFontSizeTitle');
+        expect(item.destination, SettingsSearchDestination.display);
+        expect(item.targetLabel, en.displaySettingsPageCodeFontSizeTitle);
+      }
+    }
+  });
 
   test('legacy inline code style is searchable on every settings surface', () {
     for (final platform in TargetPlatform.values) {

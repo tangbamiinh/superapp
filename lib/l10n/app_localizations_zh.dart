@@ -479,9 +479,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageDisplayEnglish => 'English';
 
   @override
-  String get languageDisplayVietnamese => '越南语';
-
-  @override
   String get languageDisplayTraditionalChinese => '繁體中文';
 
   @override
@@ -3790,12 +3787,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => '用记忆生成建议';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => '开场建议数量';
-
-  @override
   String get defaultModelPageCompressModelTitle => '压缩模型';
 
   @override
@@ -4324,7 +4315,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelSpecFormMaxOutput => '最大输出';
 
   @override
-  String get modelSpecFormPricingSection => '定价 / 1M';
+  String get modelSpecFormPricingSection => '定价';
+
+  @override
+  String get modelSpecFormPerRequestHint => '每次模型请求按固定单价计费。使用工具时，一条回复可能需要多次请求。';
 
   @override
   String get modelSpecFormPricingInput => '输入';
@@ -4337,6 +4331,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modelSpecFormPricingCacheWrite => '缓存写入';
+
+  @override
+  String get modelSpecFormAddPriceTier => '添加价格档位';
+
+  @override
+  String get modelSpecFormRemovePriceTier => '移除价格档位';
+
+  @override
+  String get modelSpecFormTierThreshold => '输入超过（Token）';
+
+  @override
+  String get modelSpecFormTierHint =>
+      '每次请求按输入量超过的最高阈值整笔计费。输入量包含缓存读写。缓存价格留空时，按该档输入价估算。';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      '各档阈值须为不重复的正整数。请填写基础档和每个档位的输入、输出价格，价格不能为负数。';
+
+  @override
+  String get tokenUsagePriceTier => '价格档位';
+
+  @override
+  String get tokenUsageBaseTier => '基础档';
 
   @override
   String get modelSpecFormCurrency => '货币';
@@ -4431,6 +4448,119 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerDetailPageModelsTab => '模型';
 
   @override
+  String get providerDetailWebsite => '官网';
+
+  @override
+  String get providerDetailBuy => '购买';
+
+  @override
+  String get providerDetailEditName => '编辑名称';
+
+  @override
+  String get providerDetailChangeAvatar => '更换头像';
+
+  @override
+  String get providerDetailEnabled => '已启用';
+
+  @override
+  String get providerDetailDisabled => '已停用';
+
+  @override
+  String get providerDetailBalanceOff => '未开启';
+
+  @override
+  String get providerDetailBalanceFailed => '查询失败';
+
+  @override
+  String get providerDetailConnection => '连接';
+
+  @override
+  String get providerDetailInterface => '接口';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint => '改用 /responses 接口发送请求';
+
+  @override
+  String get providerDetailCacheKeyHint => '附加 prompt_cache_key，需供应商支持';
+
+  @override
+  String get providerDetailVertexHint => '改用区域、项目 ID 与服务账号 JSON 认证';
+
+  @override
+  String get providerDetailClaudeCacheHint => '调用 Claude 时附加 cache_control';
+
+  @override
+  String get providerDetailMultiKeyHint => '多个 Key 按负载均衡策略轮换';
+
+  @override
+  String get providerDetailMoreHint => '上下文窗口、请求预算、网络代理、自定义请求、计价';
+
+  @override
+  String get providerDetailTestHeading => '连接测试';
+
+  @override
+  String get providerDetailUntested => '尚未测试';
+
+  @override
+  String get providerDetailTestHint => '发一次最小请求，确认 Key 和地址可用';
+
+  @override
+  String get providerDetailAwaiting => '等待供应商响应';
+
+  @override
+  String get providerDetailTestFailed => '测试失败';
+
+  @override
+  String get providerDetailModified => '配置已修改';
+
+  @override
+  String get providerDetailRetestHint => '改动后还没有测试';
+
+  @override
+  String get providerDetailTestModel => '测试模型';
+
+  @override
+  String get providerDetailRequestDetails => '请求详情';
+
+  @override
+  String get providerDetailResponse => '响应';
+
+  @override
+  String get providerDetailSearch => '搜索模型';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '匹配 $count 个';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return '没有名称包含“$query”的模型';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return '从 $provider 获取可用模型，或手动填写模型 ID。';
+  }
+
+  @override
+  String get providerDetailManualAdd => '手动添加';
+
+  @override
+  String get providerDetailStream => '流式';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return '已移除 $model';
+  }
+
+  @override
+  String get providerDetailRestored => '已恢复';
+
+  @override
   String get providerDetailPageMore => '更多';
 
   @override
@@ -4458,6 +4588,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get providerSponsorSeanAiDescription =>
       '免注册、免填密钥，打开就能直接试聊 20 次！官网包月不限次数畅聊，不用算额度；注册、每日签到还送大量免费额度。提供入梦、DeepSeek、Gemini、Claude 等热门模型，陪伴创作、日常畅聊都拿手。';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return '一个 API Key 畅享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全兼容 OpenAI 接口。精选模型低至官方价格 1 折以下，按量计费，无需订阅，智能路由，轻松接入 $appName 等主流 AI 客户端。注册即送 1🍪，邀请好友注册，双方各得 1🍪，好友每次充值均可享受推广返佣，让 AI 使用更省钱，邀请好友持续赚收益！';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -5812,6 +5947,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displaySettingsPageChatFontSizeTitle => '聊天字体大小';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => '代码字体大小';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow => '跟随聊天字号';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle => '自动跟随底部';
 
   @override
@@ -5900,7 +6041,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displaySettingsPageCodeFontTitle => '代码字体';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => '终端字体';
+
+  @override
   String get fontPickerChooseLocalFile => '选择本地文件';
+
+  @override
+  String get fontPickerImportFailed => '无法应用此字体，请选择有效的 TTF 或 OTF 文件。';
 
   @override
   String get desktopFontLoading => '正在加载字体…';
@@ -6205,30 +6352,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrServicesModelNotDownloadedLabel => '未下载';
 
   @override
-  String get asrModelParaformerName => 'Paraformer 中文小模型';
-
-  @override
-  String get asrModelParaformerDescription => '中文优先，兼顾简单英文';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 多语模型';
-
-  @override
-  String get asrModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
-
-  @override
-  String get asrModelZipformerDescription => '中英双语流式识别';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 越南语 int8';
-
-  @override
-  String get asrModelGipformerDescription => '越南语专用，离线整句识别';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return '模型下载失败：$error';
   }
@@ -6357,6 +6480,33 @@ class AppLocalizationsZh extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => '豆包语音 API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => '仅支持新版 X-Api-Key';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': '团子',
+      'xiaotian': '小天',
+      'yunzhou': '云舟',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': '小何',
+      'other': '自定义',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      '请输入 HTTP 或 HTTPS 基础地址，不能包含用户名、密码或 # 片段。';
+
+  @override
+  String get ttsServicesVoiceIdInvalid => '请输入适用于所选模型的有效音色 ID。';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => '音色 ID';
@@ -7066,49 +7216,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '查询本设备的应用使用时长，需要授予使用情况访问权限。';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => '管理技能';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
-
-  @override
-  String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      '已安装 Shizuku，但服务未运行。请在 Shizuku 应用中启动它。';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku 正在运行。授予访问权限后，助手即可使用设备 Shell。';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku 正在运行，访问权限已授予。';
-
-  @override
-  String get shizukuGrantButton => '授予访问权限';
-
-  @override
-  String get shizukuRunTestButton => '运行测试命令';
-
-  @override
-  String get shizukuDiagnosticsTitle => '诊断';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => '设备 Shell（Shizuku）';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      '以 ADB 级权限运行 Shell 命令，每次调用都会请求你的批准。';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 状态';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      '检查此设备是否可以使用 Shizuku Shell 访问。';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => '总屏幕时间';
@@ -13505,6 +13612,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get markdownCodeLabel => '代码';
 
   @override
+  String get markdownFullScreen => '全屏';
+
+  @override
+  String get markdownReaderRotate => '旋转视图';
+
+  @override
+  String get markdownReaderFitWidth => '适合宽度';
+
+  @override
+  String get markdownReaderZoomIn => '放大';
+
+  @override
+  String get markdownReaderZoomOut => '缩小';
+
+  @override
+  String get markdownReaderActualSize => '原始大小';
+
+  @override
   String get markdownDetailsLabel => '详情';
 
   @override
@@ -14950,7 +15075,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      '允许此对话直接访问本机文件、运行命令及使用已启用的联网工具，不再逐次询问。';
+      '允许此对话直接访问本机文件、运行命令、使用已启用的联网工具，并通过已开启的应用控制修改设置。';
 
   @override
   String get compressStaleSnack => '压缩完成前聊天已经改过，这次结果没有采用。需要的话再压一次。';
@@ -14989,7 +15114,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      '允许此对话在沙箱和已授权文件夹内自动执行工具，不再逐次询问。';
+      '允许此对话自动使用沙箱和已授权文件夹内的工具，并通过已开启的应用控制修改设置。';
 
   @override
   String get compressTaskAdjustRetry => '调整选项后重试';
@@ -16791,9 +16916,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsPagePurposeMedia => '创作';
 
   @override
-  String get statsPagePurposeSubagent => '子代理';
-
-  @override
   String get statsPageModelTitle => '模型';
 
   @override
@@ -18073,6 +18195,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '每边须为 16 的倍数且不超过 3840 像素，总像素最多 8,294,400。宽高比须介于 1:3 和 3:1 之间，静态图片至少需要 655,360 像素。';
 
   @override
+  String get creationInvalidImageDimensions => '宽和高都应为正整数，例如 1536×864。';
+
+  @override
   String get creationExtraHighQuality => '超高';
 
   @override
@@ -18104,6 +18229,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationQuality => '质量';
+
+  @override
+  String get creationStandardQuality => '标准';
+
+  @override
+  String get creationHdQuality => '高清';
 
   @override
   String get creationLowQuality => '低';
@@ -18147,6 +18278,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
+
+  @override
+  String get creationSplitLayers => '图层拆解';
+
+  @override
+  String get creationLayerCount => '期望层数';
+
+  @override
+  String get creationLayerHelp =>
+      '请添加一张参考图。模型会在一次请求中返回背景和透明 PNG 图层。实际层数可能有差异，每层可能单独计费。';
+
+  @override
+  String get creationLayerPrompt => '可选，描述你想单独拆出的元素';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini 一次可能返回多张图片。$appName 会全部保留，累计达到所选张数后停止请求。';
+  }
 
   @override
   String get creationReferenceLimit => '参考图';
@@ -18602,6 +18751,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creationLocalToolTitle => '图像生成';
 
   @override
+  String get creationToolDefaultsHelp => '以下默认参数仅用于当前助手和生图模型。对话中指定的参数只对当次生效。';
+
+  @override
   String get creationLocalToolHelp => '让助手在对话里画图或改图，使用「默认模型」里的生图模型。';
 
   @override
@@ -18611,9 +18763,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationSelectDefaultImage => '选择默认生图模型';
-
-  @override
-  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
 
   @override
   String get creationConfigureImageProvider => '请先在供应商设置中添加或启用一个生图模型。';
@@ -19146,6 +19295,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appUpdateWhatsNew => '看看更新了什么';
 
   @override
+  String get appUpdateNotesAction => '更新内容';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return '$appName $version 更新内容';
   }
@@ -19243,10 +19395,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get tokenUsageConversationTotals => '当前话题累计';
+
+  @override
   String get tokenUsageConversationCost => '当前话题累计费用';
 
   @override
   String get tokenUsagePricedConversationCost => '话题累计费用（仅已计价）';
+
+  @override
+  String get tokenUsagePricedCost => '费用（仅已计价）';
+
+  @override
+  String get tokenUsageShowConversationTokens => '在用量详情中显示话题累计 Token';
 
   @override
   String get tokenUsageShowConversationCost => '在用量详情中显示话题累计费用';
@@ -19282,6 +19443,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tokenUsageRequestsHint => '请求次数只在一次回复有多次请求时出现。';
+
+  @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '仅影响消息底部的用量信息，详情仍跟随应用语言。';
 
   @override
   String get tokenUsageMultiRequest => '多次请求的回复';
@@ -19548,6 +19715,395 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelSelectSheetRailSemanticsLabel => '供应商快捷索引';
 
   @override
+  String get appControlTitle => '应用控制';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return '允许助手查看和修改 $appName 设置、查阅应用用法。';
+  }
+
+  @override
+  String get appControlEnableAction => '开启';
+
+  @override
+  String get appControlEnableTitle => '开启应用控制';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name将可以查看和修改 $appName 的设置。';
+  }
+
+  @override
+  String get appControlDirectTitle => '直接执行';
+
+  @override
+  String get appControlDirectBody =>
+      '读取日志和设置，新增供应商，修改提示词或世界书。可撤销的改动会在对话里显示撤销按钮。';
+
+  @override
+  String get appControlAskTitle => '先问你';
+
+  @override
+  String get appControlAskBody =>
+      '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务、提高子任务运行上限及批量修改会请求批准。';
+
+  @override
+  String get appControlLimitsTitle => '权限范围之外';
+
+  @override
+  String get appControlLimitsBody => '无法读取已保存的密钥、给自己开放工具权限、备份或恢复应用数据。';
+
+  @override
+  String get appControlWebNotice => '这个助手还可以读取网页。网页里的内容可能影响它请求的设置改动。';
+
+  @override
+  String get appControlReadGroup => '查阅';
+
+  @override
+  String get appControlFillKey => '填写密钥';
+
+  @override
+  String get appControlUndoChanged => '这一步之后，对象或它的引用已发生变化。';
+
+  @override
+  String get appControlUndoUnavailable => '这一步当前无法在此处撤销。';
+
+  @override
+  String get appControlImpact => '连带影响';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': '旧密钥不会保留。',
+      'endpoint': '已保存的凭据可能会发往新地址。',
+      'localCommand': '连接时会在本机启动此进程。',
+      'schedule': '任务会在你不在场时运行并消耗模型额度。',
+      'bulk': '将修改多个已有条目。',
+      'delete': '删除后无法撤销。',
+      'overwrite': '现有文件内容将被替换。',
+      'currentConversation': '当前对话正在使用此供应商。',
+      'selected': '当前选择将会变更。',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    return '$count 个对话将恢复使用各自助手的模型。';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return '将清空$slot的模型选择。';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': '列出',
+      'show': '查看',
+      'help': '查阅',
+      'add': '新增',
+      'set': '修改',
+      'remove': '删除',
+      'enable': '启用',
+      'disable': '停用',
+      'fetch': '拉取',
+      'clear': '清空',
+      'open': '打开',
+      'assign': '分配',
+      'choose': '选择',
+      'import': '导入',
+      'export': '导出',
+      'other': '查看',
+    });
+    return '$_temp0$object $target';
+  }
+
+  @override
+  String get appControlFailed => '没有执行';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': '已设置',
+      'other': '未设置',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict => '编辑期间设置已变更，请重新打开查看最新内容。';
+
+  @override
+  String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
+
+  @override
+  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
+
+  @override
+  String get subagentDelegation => '委派';
+
+  @override
+  String get subagentEnable => '允许委派子任务';
+
+  @override
+  String get subagentEnableHelp => '把独立任务交给子代理，并收回结论。';
+
+  @override
+  String get subagentEligible => '可被委派';
+
+  @override
+  String get subagentRole => '作为子代理';
+
+  @override
+  String get subagentEligibleHelp => '允许其他助手把任务交给它，也可以用 @ 点名。';
+
+  @override
+  String get subagentDescriptionHelp => '主助手根据简介选择子代理。';
+
+  @override
+  String get subagentRoster => '可以交给谁';
+
+  @override
+  String get subagentRosterEmpty => '请至少选择一个子代理以使用委派功能。';
+
+  @override
+  String get subagentGeneral => '通用子代理';
+
+  @override
+  String get subagentGeneralHelp => '沿用当前模型和工具';
+
+  @override
+  String get subagentDescription => '简介';
+
+  @override
+  String get subagentDescriptionHint => '写一句适合交给它的任务';
+
+  @override
+  String get subagentRunSettings => '运行设置 · 所有助手共用';
+
+  @override
+  String subagentGroupWorking(int count) {
+    return '$count 个子任务';
+  }
+
+  @override
+  String get subagentGenerate => '根据提示词生成';
+
+  @override
+  String get subagentConcurrency => '同时运行';
+
+  @override
+  String get subagentRounds => '每次运行的请求轮数上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多轮任务会预留最后一轮汇报结果。达到上限后，主助手可以继续该任务一次，请求轮数重新计算。';
+
+  @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定这里选中的模型。留空时，通用子代理跟随当前对话，其他助手使用各自的默认模型。';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已选 $count 个',
+      zero: '未指定',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已选';
+
+  @override
+  String get subagentPlanning => '正在拆分任务';
+
+  @override
+  String subagentGroup(int count) {
+    return '委派了 $count 个子任务';
+  }
+
+  @override
+  String get subagentQueued => '排队中';
+
+  @override
+  String get subagentRunning => '正在处理';
+
+  @override
+  String get subagentApproval => '等待审批';
+
+  @override
+  String get subagentCompleted => '已完成';
+
+  @override
+  String get subagentFailed => '失败';
+
+  @override
+  String subagentFailedCount(int count) {
+    return '$count 个失败';
+  }
+
+  @override
+  String get subagentStopped => '已停止';
+
+  @override
+  String get subagentInterrupted => '已中断';
+
+  @override
+  String get subagentLimit => '已到上限';
+
+  @override
+  String get subagentStop => '停止子任务';
+
+  @override
+  String get subagentContinue => '继续子任务并向主助手汇报';
+
+  @override
+  String get subagentFollowUp => '接着问子代理';
+
+  @override
+  String get subagentSteer => '补充要求';
+
+  @override
+  String get subagentPromote => '转成独立对话';
+
+  @override
+  String subagentBackground(int count) {
+    return '$count 个后台子任务';
+  }
+
+  @override
+  String get subagentReport => '子代理报告';
+
+  @override
+  String get subagentReportReady => '子代理的结果已就绪。';
+
+  @override
+  String get subagentNotificationHelp => '离开当前对话后，后台子任务完成时通知你。';
+
+  @override
+  String get subagentBrief => '任务说明';
+
+  @override
+  String get subagentMention => '交给子代理';
+
+  @override
+  String get subagentGone => '这个子任务已移除。';
+
+  @override
+  String get subagentContinuePrompt => '请从已有进度继续完成子任务，并交回结论。';
+
+  @override
+  String get subagentUsagePurpose => '子任务';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return '排队中 · 前面还有 $count 个';
+  }
+
+  @override
+  String get subagentSend => '发送要求';
+
+  @override
+  String get statsPagePurposeSubagent => '子代理';
+
+  @override
+  String get languageDisplayVietnamese => '越南语';
+
+  @override
+  String get defaultModelPageSuggestionMemory => '用记忆生成建议';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => '开场建议数量';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get asrModelParaformerDescription => '中文优先，兼顾简单英文';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 多语模型';
+
+  @override
+  String get asrModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get asrModelZipformerDescription => '中英双语流式识别';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 越南语 int8';
+
+  @override
+  String get asrModelGipformerDescription => '越南语专用，离线整句识别';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
+
+  @override
+  String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      '已安装 Shizuku，但服务未运行。请在 Shizuku 应用中启动它。';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku 正在运行。授予访问权限后，助手即可使用设备 Shell。';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku 正在运行，访问权限已授予。';
+
+  @override
+  String get shizukuGrantButton => '授予访问权限';
+
+  @override
+  String get shizukuRunTestButton => '运行测试命令';
+
+  @override
+  String get shizukuDiagnosticsTitle => '诊断';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => '设备 Shell（Shizuku）';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      '以 ADB 级权限运行 Shell 命令，每次调用都会请求你的批准。';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 状态';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      '检查此设备是否可以使用 Shizuku Shell 访问。';
+
+  @override
+  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
+
+  @override
+  String get aboutPageDeveloper => '开发者';
+
+  @override
   String get settingsPageMediaGeneration => '媒体生成';
 
   @override
@@ -19639,9 +20195,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assistantMediaMusicTool => '音乐生成';
-
-  @override
-  String get aboutPageDeveloper => '开发者';
 
   @override
   String get assistantMediaImageToolSubtitle => '按提示词生成图片并显示在对话中。';
@@ -19901,12 +20454,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
-
-  @override
-  String get subagentTitle => '子代理';
-
-  @override
-  String get subagentSubtitle => '在独立上下文中把只读研究任务交给辅助代理完成。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -20384,9 +20931,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get languageDisplayEnglish => 'English';
 
   @override
-  String get languageDisplayVietnamese => '越南语';
-
-  @override
   String get languageDisplayTraditionalChinese => '繁體中文';
 
   @override
@@ -23695,12 +24239,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => '用记忆生成建议';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => '开场建议数量';
-
-  @override
   String get defaultModelPageCompressModelTitle => '压缩模型';
 
   @override
@@ -24229,7 +24767,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get modelSpecFormMaxOutput => '最大输出';
 
   @override
-  String get modelSpecFormPricingSection => '定价 / 1M';
+  String get modelSpecFormPricingSection => '定价';
+
+  @override
+  String get modelSpecFormPerRequestHint => '每次模型请求按固定单价计费。使用工具时，一条回复可能需要多次请求。';
 
   @override
   String get modelSpecFormPricingInput => '输入';
@@ -24242,6 +24783,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get modelSpecFormPricingCacheWrite => '缓存写入';
+
+  @override
+  String get modelSpecFormAddPriceTier => '添加价格档位';
+
+  @override
+  String get modelSpecFormRemovePriceTier => '移除价格档位';
+
+  @override
+  String get modelSpecFormTierThreshold => '输入超过（Token）';
+
+  @override
+  String get modelSpecFormTierHint =>
+      '每次请求按输入量超过的最高阈值整笔计费。输入量包含缓存读写。缓存价格留空时，按该档输入价估算。';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      '各档阈值须为不重复的正整数。请填写基础档和每个档位的输入、输出价格，价格不能为负数。';
+
+  @override
+  String get tokenUsagePriceTier => '价格档位';
+
+  @override
+  String get tokenUsageBaseTier => '基础档';
 
   @override
   String get modelSpecFormCurrency => '货币';
@@ -24336,6 +24900,119 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get providerDetailPageModelsTab => '模型';
 
   @override
+  String get providerDetailWebsite => '官网';
+
+  @override
+  String get providerDetailBuy => '购买';
+
+  @override
+  String get providerDetailEditName => '编辑名称';
+
+  @override
+  String get providerDetailChangeAvatar => '更换头像';
+
+  @override
+  String get providerDetailEnabled => '已启用';
+
+  @override
+  String get providerDetailDisabled => '已停用';
+
+  @override
+  String get providerDetailBalanceOff => '未开启';
+
+  @override
+  String get providerDetailBalanceFailed => '查询失败';
+
+  @override
+  String get providerDetailConnection => '连接';
+
+  @override
+  String get providerDetailInterface => '接口';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint => '改用 /responses 接口发送请求';
+
+  @override
+  String get providerDetailCacheKeyHint => '附加 prompt_cache_key，需供应商支持';
+
+  @override
+  String get providerDetailVertexHint => '改用区域、项目 ID 与服务账号 JSON 认证';
+
+  @override
+  String get providerDetailClaudeCacheHint => '调用 Claude 时附加 cache_control';
+
+  @override
+  String get providerDetailMultiKeyHint => '多个 Key 按负载均衡策略轮换';
+
+  @override
+  String get providerDetailMoreHint => '上下文窗口、请求预算、网络代理、自定义请求、计价';
+
+  @override
+  String get providerDetailTestHeading => '连接测试';
+
+  @override
+  String get providerDetailUntested => '尚未测试';
+
+  @override
+  String get providerDetailTestHint => '发一次最小请求，确认 Key 和地址可用';
+
+  @override
+  String get providerDetailAwaiting => '等待供应商响应';
+
+  @override
+  String get providerDetailTestFailed => '测试失败';
+
+  @override
+  String get providerDetailModified => '配置已修改';
+
+  @override
+  String get providerDetailRetestHint => '改动后还没有测试';
+
+  @override
+  String get providerDetailTestModel => '测试模型';
+
+  @override
+  String get providerDetailRequestDetails => '请求详情';
+
+  @override
+  String get providerDetailResponse => '响应';
+
+  @override
+  String get providerDetailSearch => '搜索模型';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '匹配 $count 个';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return '没有名称包含“$query”的模型';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return '从 $provider 获取可用模型，或手动填写模型 ID。';
+  }
+
+  @override
+  String get providerDetailManualAdd => '手动添加';
+
+  @override
+  String get providerDetailStream => '流式';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return '已移除 $model';
+  }
+
+  @override
+  String get providerDetailRestored => '已恢复';
+
+  @override
   String get providerDetailPageMore => '更多';
 
   @override
@@ -24363,6 +25040,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get providerSponsorSeanAiDescription =>
       '免注册、免填密钥，打开就能直接试聊 20 次！官网包月不限次数畅聊，不用算额度；注册、每日签到还送大量免费额度。提供入梦、DeepSeek、Gemini、Claude 等热门模型，陪伴创作、日常畅聊都拿手。';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return '一个 API Key 畅享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全兼容 OpenAI 接口。精选模型低至官方价格 1 折以下，按量计费，无需订阅，智能路由，轻松接入 $appName 等主流 AI 客户端。注册即送 1🍪，邀请好友注册，双方各得 1🍪，好友每次充值均可享受推广返佣，让 AI 使用更省钱，邀请好友持续赚收益！';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -25717,6 +26399,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get displaySettingsPageChatFontSizeTitle => '聊天字体大小';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => '代码字体大小';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow => '跟随聊天字号';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle => '自动跟随底部';
 
   @override
@@ -25805,7 +26493,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get displaySettingsPageCodeFontTitle => '代码字体';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => '终端字体';
+
+  @override
   String get fontPickerChooseLocalFile => '选择本地文件';
+
+  @override
+  String get fontPickerImportFailed => '无法应用此字体，请选择有效的 TTF 或 OTF 文件。';
 
   @override
   String get desktopFontLoading => '正在加载字体…';
@@ -26110,30 +26804,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get asrServicesModelNotDownloadedLabel => '未下载';
 
   @override
-  String get asrModelParaformerName => 'Paraformer 中文小模型';
-
-  @override
-  String get asrModelParaformerDescription => '中文优先，兼顾简单英文';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 多语模型';
-
-  @override
-  String get asrModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
-
-  @override
-  String get asrModelZipformerDescription => '中英双语流式识别';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 越南语 int8';
-
-  @override
-  String get asrModelGipformerDescription => '越南语专用，离线整句识别';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return '模型下载失败：$error';
   }
@@ -26262,6 +26932,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => '豆包语音 API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => '仅支持新版 X-Api-Key';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': '团子',
+      'xiaotian': '小天',
+      'yunzhou': '云舟',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': '小何',
+      'other': '自定义',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      '请输入 HTTP 或 HTTPS 基础地址，不能包含用户名、密码或 # 片段。';
+
+  @override
+  String get ttsServicesVoiceIdInvalid => '请输入适用于所选模型的有效音色 ID。';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => '音色 ID';
@@ -26971,49 +27668,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '查询本设备的应用使用时长，需要授予使用情况访问权限。';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => '管理技能';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
-
-  @override
-  String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      '已安装 Shizuku，但服务未运行。请在 Shizuku 应用中启动它。';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku 正在运行。授予访问权限后，助手即可使用设备 Shell。';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku 正在运行，访问权限已授予。';
-
-  @override
-  String get shizukuGrantButton => '授予访问权限';
-
-  @override
-  String get shizukuRunTestButton => '运行测试命令';
-
-  @override
-  String get shizukuDiagnosticsTitle => '诊断';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => '设备 Shell（Shizuku）';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      '以 ADB 级权限运行 Shell 命令，每次调用都会请求你的批准。';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 状态';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      '检查此设备是否可以使用 Shizuku Shell 访问。';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => '总屏幕时间';
@@ -33410,6 +34064,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get markdownCodeLabel => '代码';
 
   @override
+  String get markdownFullScreen => '全屏';
+
+  @override
+  String get markdownReaderRotate => '旋转视图';
+
+  @override
+  String get markdownReaderFitWidth => '适合宽度';
+
+  @override
+  String get markdownReaderZoomIn => '放大';
+
+  @override
+  String get markdownReaderZoomOut => '缩小';
+
+  @override
+  String get markdownReaderActualSize => '原始大小';
+
+  @override
   String get markdownDetailsLabel => '详情';
 
   @override
@@ -34855,7 +35527,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      '允许此对话直接访问本机文件、运行命令及使用已启用的联网工具，不再逐次询问。';
+      '允许此对话直接访问本机文件、运行命令、使用已启用的联网工具，并通过已开启的应用控制修改设置。';
 
   @override
   String get compressStaleSnack => '压缩完成前聊天已经改过，这次结果没有采用。需要的话再压一次。';
@@ -34894,7 +35566,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      '允许此对话在沙箱和已授权文件夹内自动执行工具，不再逐次询问。';
+      '允许此对话自动使用沙箱和已授权文件夹内的工具，并通过已开启的应用控制修改设置。';
 
   @override
   String get compressTaskAdjustRetry => '调整选项后重试';
@@ -36696,9 +37368,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get statsPagePurposeMedia => '创作';
 
   @override
-  String get statsPagePurposeSubagent => '子代理';
-
-  @override
   String get statsPageModelTitle => '模型';
 
   @override
@@ -37978,6 +38647,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '每边须为 16 的倍数且不超过 3840 像素，总像素最多 8,294,400。宽高比须介于 1:3 和 3:1 之间，静态图片至少需要 655,360 像素。';
 
   @override
+  String get creationInvalidImageDimensions => '宽和高都应为正整数，例如 1536×864。';
+
+  @override
   String get creationExtraHighQuality => '超高';
 
   @override
@@ -38009,6 +38681,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationQuality => '质量';
+
+  @override
+  String get creationStandardQuality => '标准';
+
+  @override
+  String get creationHdQuality => '高清';
 
   @override
   String get creationLowQuality => '低';
@@ -38052,6 +38730,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超过此数量时会拆成多次请求，结果放在同一组。';
+
+  @override
+  String get creationSplitLayers => '图层拆解';
+
+  @override
+  String get creationLayerCount => '期望层数';
+
+  @override
+  String get creationLayerHelp =>
+      '请添加一张参考图。模型会在一次请求中返回背景和透明 PNG 图层。实际层数可能有差异，每层可能单独计费。';
+
+  @override
+  String get creationLayerPrompt => '可选，描述你想单独拆出的元素';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini 一次可能返回多张图片。$appName 会全部保留，累计达到所选张数后停止请求。';
+  }
 
   @override
   String get creationReferenceLimit => '参考图';
@@ -38507,6 +39203,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get creationLocalToolTitle => '图像生成';
 
   @override
+  String get creationToolDefaultsHelp => '以下默认参数仅用于当前助手和生图模型。对话中指定的参数只对当次生效。';
+
+  @override
   String get creationLocalToolHelp => '让助手在对话里画图或改图，使用「默认模型」里的生图模型。';
 
   @override
@@ -38516,9 +39215,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationSelectDefaultImage => '选择默认生图模型';
-
-  @override
-  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
 
   @override
   String get creationConfigureImageProvider => '请先在供应商设置中添加或启用一个生图模型。';
@@ -39051,6 +39747,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get appUpdateWhatsNew => '看看更新了什么';
 
   @override
+  String get appUpdateNotesAction => '更新内容';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return '$appName $version 更新内容';
   }
@@ -39148,10 +39847,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get tokenUsageConversationTotals => '当前话题累计';
+
+  @override
   String get tokenUsageConversationCost => '当前话题累计费用';
 
   @override
   String get tokenUsagePricedConversationCost => '话题累计费用（仅已计价）';
+
+  @override
+  String get tokenUsagePricedCost => '费用（仅已计价）';
+
+  @override
+  String get tokenUsageShowConversationTokens => '在用量详情中显示话题累计 Token';
 
   @override
   String get tokenUsageShowConversationCost => '在用量详情中显示话题累计费用';
@@ -39187,6 +39895,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsageRequestsHint => '请求次数只在一次回复有多次请求时出现。';
+
+  @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '仅影响消息底部的用量信息，详情仍跟随应用语言。';
 
   @override
   String get tokenUsageMultiRequest => '多次请求的回复';
@@ -39453,6 +40167,395 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get modelSelectSheetRailSemanticsLabel => '供应商快捷索引';
 
   @override
+  String get appControlTitle => '应用控制';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return '允许助手查看和修改 $appName 设置、查阅应用用法。';
+  }
+
+  @override
+  String get appControlEnableAction => '开启';
+
+  @override
+  String get appControlEnableTitle => '开启应用控制';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name将可以查看和修改 $appName 的设置。';
+  }
+
+  @override
+  String get appControlDirectTitle => '直接执行';
+
+  @override
+  String get appControlDirectBody =>
+      '读取日志和设置，新增供应商，修改提示词或世界书。可撤销的改动会在对话里显示撤销按钮。';
+
+  @override
+  String get appControlAskTitle => '先问你';
+
+  @override
+  String get appControlAskBody =>
+      '删除、替换密钥、更换地址、配置本地 MCP 命令、设置定时任务、提高子任务运行上限及批量修改会请求批准。';
+
+  @override
+  String get appControlLimitsTitle => '权限范围之外';
+
+  @override
+  String get appControlLimitsBody => '无法读取已保存的密钥、给自己开放工具权限、备份或恢复应用数据。';
+
+  @override
+  String get appControlWebNotice => '这个助手还可以读取网页。网页里的内容可能影响它请求的设置改动。';
+
+  @override
+  String get appControlReadGroup => '查阅';
+
+  @override
+  String get appControlFillKey => '填写密钥';
+
+  @override
+  String get appControlUndoChanged => '这一步之后，对象或它的引用已发生变化。';
+
+  @override
+  String get appControlUndoUnavailable => '这一步当前无法在此处撤销。';
+
+  @override
+  String get appControlImpact => '连带影响';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': '旧密钥不会保留。',
+      'endpoint': '已保存的凭据可能会发往新地址。',
+      'localCommand': '连接时会在本机启动此进程。',
+      'schedule': '任务会在你不在场时运行并消耗模型额度。',
+      'bulk': '将修改多个已有条目。',
+      'delete': '删除后无法撤销。',
+      'overwrite': '现有文件内容将被替换。',
+      'currentConversation': '当前对话正在使用此供应商。',
+      'selected': '当前选择将会变更。',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    return '$count 个对话将恢复使用各自助手的模型。';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return '将清空$slot的模型选择。';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': '列出',
+      'show': '查看',
+      'help': '查阅',
+      'add': '新增',
+      'set': '修改',
+      'remove': '删除',
+      'enable': '启用',
+      'disable': '停用',
+      'fetch': '拉取',
+      'clear': '清空',
+      'open': '打开',
+      'assign': '分配',
+      'choose': '选择',
+      'import': '导入',
+      'export': '导出',
+      'other': '查看',
+    });
+    return '$_temp0$object $target';
+  }
+
+  @override
+  String get appControlFailed => '没有执行';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': '已设置',
+      'other': '未设置',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict => '编辑期间设置已变更，请重新打开查看最新内容。';
+
+  @override
+  String get appControlUndoHistoryFailed => '改动已撤销，聊天记录未能保存这一步的最新状态。';
+
+  @override
+  String get toolApprovalFullAccessScope => '主对话和所有子任务的待审批请求都会通过。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限会影响所有助手，可能增加模型费用。';
+
+  @override
+  String get subagentDelegation => '委派';
+
+  @override
+  String get subagentEnable => '允许委派子任务';
+
+  @override
+  String get subagentEnableHelp => '把独立任务交给子代理，并收回结论。';
+
+  @override
+  String get subagentEligible => '可被委派';
+
+  @override
+  String get subagentRole => '作为子代理';
+
+  @override
+  String get subagentEligibleHelp => '允许其他助手把任务交给它，也可以用 @ 点名。';
+
+  @override
+  String get subagentDescriptionHelp => '主助手根据简介选择子代理。';
+
+  @override
+  String get subagentRoster => '可以交给谁';
+
+  @override
+  String get subagentRosterEmpty => '请至少选择一个子代理以使用委派功能。';
+
+  @override
+  String get subagentGeneral => '通用子代理';
+
+  @override
+  String get subagentGeneralHelp => '沿用当前模型和工具';
+
+  @override
+  String get subagentDescription => '简介';
+
+  @override
+  String get subagentDescriptionHint => '写一句适合交给它的任务';
+
+  @override
+  String get subagentRunSettings => '运行设置 · 所有助手共用';
+
+  @override
+  String subagentGroupWorking(int count) {
+    return '$count 个子任务';
+  }
+
+  @override
+  String get subagentGenerate => '根据提示词生成';
+
+  @override
+  String get subagentConcurrency => '同时运行';
+
+  @override
+  String get subagentRounds => '每次运行的请求轮数上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多轮任务会预留最后一轮汇报结果。达到上限后，主助手可以继续该任务一次，请求轮数重新计算。';
+
+  @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定这里选中的模型。留空时，通用子代理跟随当前对话，其他助手使用各自的默认模型。';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已选 $count 个',
+      zero: '未指定',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已选';
+
+  @override
+  String get subagentPlanning => '正在拆分任务';
+
+  @override
+  String subagentGroup(int count) {
+    return '委派了 $count 个子任务';
+  }
+
+  @override
+  String get subagentQueued => '排队中';
+
+  @override
+  String get subagentRunning => '正在处理';
+
+  @override
+  String get subagentApproval => '等待审批';
+
+  @override
+  String get subagentCompleted => '已完成';
+
+  @override
+  String get subagentFailed => '失败';
+
+  @override
+  String subagentFailedCount(int count) {
+    return '$count 个失败';
+  }
+
+  @override
+  String get subagentStopped => '已停止';
+
+  @override
+  String get subagentInterrupted => '已中断';
+
+  @override
+  String get subagentLimit => '已到上限';
+
+  @override
+  String get subagentStop => '停止子任务';
+
+  @override
+  String get subagentContinue => '继续子任务并向主助手汇报';
+
+  @override
+  String get subagentFollowUp => '接着问子代理';
+
+  @override
+  String get subagentSteer => '补充要求';
+
+  @override
+  String get subagentPromote => '转成独立对话';
+
+  @override
+  String subagentBackground(int count) {
+    return '$count 个后台子任务';
+  }
+
+  @override
+  String get subagentReport => '子代理报告';
+
+  @override
+  String get subagentReportReady => '子代理的结果已就绪。';
+
+  @override
+  String get subagentNotificationHelp => '离开当前对话后，后台子任务完成时通知你。';
+
+  @override
+  String get subagentBrief => '任务说明';
+
+  @override
+  String get subagentMention => '交给子代理';
+
+  @override
+  String get subagentGone => '这个子任务已移除。';
+
+  @override
+  String get subagentContinuePrompt => '请从已有进度继续完成子任务，并交回结论。';
+
+  @override
+  String get subagentUsagePurpose => '子任务';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return '排队中 · 前面还有 $count 个';
+  }
+
+  @override
+  String get subagentSend => '发送要求';
+
+  @override
+  String get statsPagePurposeSubagent => '子代理';
+
+  @override
+  String get languageDisplayVietnamese => '越南语';
+
+  @override
+  String get defaultModelPageSuggestionMemory => '用记忆生成建议';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => '开场建议数量';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get asrModelParaformerDescription => '中文优先，兼顾简单英文';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 多语模型';
+
+  @override
+  String get asrModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get asrModelZipformerDescription => '中英双语流式识别';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 越南语 int8';
+
+  @override
+  String get asrModelGipformerDescription => '越南语专用，离线整句识别';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在对话中创建和更新技能';
+
+  @override
+  String get shizukuSummaryNotInstalled => '未安装 Shizuku。请先安装 Shizuku 应用。';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      '已安装 Shizuku，但服务未运行。请在 Shizuku 应用中启动它。';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku 正在运行。授予访问权限后，助手即可使用设备 Shell。';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku 正在运行，访问权限已授予。';
+
+  @override
+  String get shizukuGrantButton => '授予访问权限';
+
+  @override
+  String get shizukuRunTestButton => '运行测试命令';
+
+  @override
+  String get shizukuDiagnosticsTitle => '诊断';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => '设备 Shell（Shizuku）';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      '以 ADB 级权限运行 Shell 命令，每次调用都会请求你的批准。';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 状态';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      '检查此设备是否可以使用 Shizuku Shell 访问。';
+
+  @override
+  String get creationAddVideoProvider => '请先在「媒体生成」中添加视频服务。';
+
+  @override
+  String get aboutPageDeveloper => '开发者';
+
+  @override
   String get settingsPageMediaGeneration => '媒体生成';
 
   @override
@@ -39544,9 +40647,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get assistantMediaMusicTool => '音乐生成';
-
-  @override
-  String get aboutPageDeveloper => '开发者';
 
   @override
   String get assistantMediaImageToolSubtitle => '按提示词生成图片并显示在对话中。';
@@ -39806,12 +40906,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
-
-  @override
-  String get subagentTitle => '子代理';
-
-  @override
-  String get subagentSubtitle => '在独立上下文中把只读研究任务交给辅助代理完成。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40287,9 +41381,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get languageDisplayEnglish => 'English';
-
-  @override
-  String get languageDisplayVietnamese => '越南語';
 
   @override
   String get languageDisplayTraditionalChinese => '繁體中文';
@@ -43609,12 +44700,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get defaultModelPageSuggestionMemory => '用記憶產生建議';
-
-  @override
-  String get defaultModelPageSuggestionOpeningCount => '開場建議數量';
-
-  @override
   String get defaultModelPageCompressModelTitle => '壓縮模型';
 
   @override
@@ -44143,7 +45228,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get modelSpecFormMaxOutput => '最大輸出';
 
   @override
-  String get modelSpecFormPricingSection => '定價 / 1M';
+  String get modelSpecFormPricingSection => '定價';
+
+  @override
+  String get modelSpecFormPerRequestHint =>
+      '每次模型請求皆按相同單價計費。使用工具時，一則回覆可能需要多次請求。';
 
   @override
   String get modelSpecFormPricingInput => '輸入';
@@ -44156,6 +45245,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get modelSpecFormPricingCacheWrite => '快取寫入';
+
+  @override
+  String get modelSpecFormAddPriceTier => '新增價格檔位';
+
+  @override
+  String get modelSpecFormRemovePriceTier => '移除價格檔位';
+
+  @override
+  String get modelSpecFormTierThreshold => '輸入超過（Token）';
+
+  @override
+  String get modelSpecFormTierHint =>
+      '每次請求依輸入量超過的最高門檻，整筆套用該檔價格。輸入量包含快取讀取與寫入。快取價格留空時，依該檔輸入價格估算。';
+
+  @override
+  String get modelSpecFormInvalidPriceTier =>
+      '各檔門檻須為不重複的正整數。請為基礎檔及每個檔位填寫非負數的輸入與輸出價格。';
+
+  @override
+  String get tokenUsagePriceTier => '價格檔位';
+
+  @override
+  String get tokenUsageBaseTier => '基礎檔';
 
   @override
   String get modelSpecFormCurrency => '貨幣';
@@ -44250,6 +45362,119 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get providerDetailPageModelsTab => '模型';
 
   @override
+  String get providerDetailWebsite => '官網';
+
+  @override
+  String get providerDetailBuy => '購買';
+
+  @override
+  String get providerDetailEditName => '編輯名稱';
+
+  @override
+  String get providerDetailChangeAvatar => '更換頭像';
+
+  @override
+  String get providerDetailEnabled => '已啟用';
+
+  @override
+  String get providerDetailDisabled => '已停用';
+
+  @override
+  String get providerDetailBalanceOff => '未開啟';
+
+  @override
+  String get providerDetailBalanceFailed => '查詢失敗';
+
+  @override
+  String get providerDetailConnection => '連線';
+
+  @override
+  String get providerDetailInterface => '介面';
+
+  @override
+  String get providerDetailResponsesTitle => 'Response API';
+
+  @override
+  String get providerDetailResponsesHint => '改用 /responses 介面傳送請求';
+
+  @override
+  String get providerDetailCacheKeyHint => '附加 prompt_cache_key，需供應商支援';
+
+  @override
+  String get providerDetailVertexHint => '改用區域、專案 ID 與服務帳戶 JSON 認證';
+
+  @override
+  String get providerDetailClaudeCacheHint => '呼叫 Claude 時附加 cache_control';
+
+  @override
+  String get providerDetailMultiKeyHint => '多個 Key 依負載平衡策略輪換';
+
+  @override
+  String get providerDetailMoreHint => '上下文視窗、請求預算、網路代理、自訂請求、計價';
+
+  @override
+  String get providerDetailTestHeading => '連線測試';
+
+  @override
+  String get providerDetailUntested => '尚未測試';
+
+  @override
+  String get providerDetailTestHint => '發送一次最小請求，確認 Key 和位址可用';
+
+  @override
+  String get providerDetailAwaiting => '等待供應商回應';
+
+  @override
+  String get providerDetailTestFailed => '測試失敗';
+
+  @override
+  String get providerDetailModified => '設定已修改';
+
+  @override
+  String get providerDetailRetestHint => '變更後尚未測試';
+
+  @override
+  String get providerDetailTestModel => '測試模型';
+
+  @override
+  String get providerDetailRequestDetails => '請求詳情';
+
+  @override
+  String get providerDetailResponse => '回應';
+
+  @override
+  String get providerDetailSearch => '搜尋模型';
+
+  @override
+  String providerDetailMatches(int count) {
+    return '符合 $count 個';
+  }
+
+  @override
+  String providerDetailNoMatch(String query) {
+    return '沒有名稱包含「$query」的模型';
+  }
+
+  @override
+  String providerDetailEmptyHint(String provider) {
+    return '從 $provider 取得可用模型，或手動填寫模型 ID。';
+  }
+
+  @override
+  String get providerDetailManualAdd => '手動新增';
+
+  @override
+  String get providerDetailStream => '串流';
+
+  @override
+  String providerDetailRemoved(String model) {
+    return '已移除 $model';
+  }
+
+  @override
+  String get providerDetailRestored => '已還原';
+
+  @override
   String get providerDetailPageMore => '更多';
 
   @override
@@ -44277,6 +45502,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get providerSponsorSeanAiDescription =>
       '免註冊、免填金鑰，開啟即可直接試聊 20 次！官網包月不限次數暢聊，無需計算額度；註冊、每日簽到還送大量免費額度。提供入夢、DeepSeek、Gemini、Claude 等熱門模型，陪伴創作、日常暢聊都拿手。';
+
+  @override
+  String providerSponsorLaysoAiDescription(String appName) {
+    return '一組 API Key 即可暢享 Claude、GPT、Gemini、DeepSeek、Grok、Codex 等主流 AI 模型，完全相容於 OpenAI API，並透過智慧路由輕鬆接入 $appName 等主流 AI 用戶端。精選模型低至官方價格 1 折以下，按用量計費，無需訂閱。註冊即送 1🍪；好友透過你的邀請註冊，雙方各得 1🍪，且好友每次儲值你都能獲得推廣佣金。';
+  }
 
   @override
   String get providerSponsorX6AiDescription =>
@@ -45635,6 +46865,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get displaySettingsPageChatFontSizeTitle => '聊天字體大小';
 
   @override
+  String get displaySettingsPageCodeFontSizeTitle => '程式碼字型大小';
+
+  @override
+  String get displaySettingsPageCodeFontSizeFollow => '跟隨聊天字型大小';
+
+  @override
   String get displaySettingsPageAutoScrollEnableTitle => '自動跟隨底部';
 
   @override
@@ -45723,7 +46959,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get displaySettingsPageCodeFontTitle => '程式碼字體';
 
   @override
+  String get displaySettingsPageTerminalFontTitle => '終端機字型';
+
+  @override
   String get fontPickerChooseLocalFile => '選擇本機檔案';
+
+  @override
+  String get fontPickerImportFailed => '無法套用此字型，請選擇有效的 TTF 或 OTF 檔案。';
 
   @override
   String get desktopFontLoading => '正在載入字體…';
@@ -46028,30 +47270,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get asrServicesModelNotDownloadedLabel => '未下載';
 
   @override
-  String get asrModelParaformerName => 'Paraformer 中文小模型';
-
-  @override
-  String get asrModelParaformerDescription => '中文優先，兼顧簡單英文';
-
-  @override
-  String get asrModelSenseVoiceName => 'SenseVoice int8 多語模型';
-
-  @override
-  String get asrModelSenseVoiceDescription => '支援中文、英文、粵語、日語和韓語';
-
-  @override
-  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
-
-  @override
-  String get asrModelZipformerDescription => '中英雙語串流識別';
-
-  @override
-  String get asrModelGipformerName => 'Gipformer 1.5 越南語 int8';
-
-  @override
-  String get asrModelGipformerDescription => '越南語專用，離線整句識別';
-
-  @override
   String asrServicesDownloadFailed(String error) {
     return '模型下載失敗：$error';
   }
@@ -46180,6 +47398,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ttsServicesVolcengineApiKeyLabel => '豆包語音 API Key';
+
+  @override
+  String get ttsServicesVolcengineApiKeyHint => '僅支援新版 X-Api-Key';
+
+  @override
+  String ttsServicesVolcengineVoice(String voice) {
+    String _temp0 = intl.Intl.selectLogic(voice, {
+      'tuanzi': '糰子',
+      'xiaotian': '小天',
+      'yunzhou': '雲舟',
+      'marcus': 'Marcus',
+      'vivi': 'Vivi',
+      'xiaohe': '小何',
+      'other': '自訂',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ttsServicesBaseUrlInvalid =>
+      '請輸入 HTTP 或 HTTPS 基礎位址，不能包含使用者名稱、密碼或 # 片段。';
+
+  @override
+  String get ttsServicesVoiceIdInvalid => '請輸入適用於所選模型的有效音色 ID。';
 
   @override
   String get ttsServicesFieldVoiceIdLabel => '音色 ID';
@@ -46891,49 +48136,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolScreenTimeSubtitle =>
       '查詢本裝置的應用使用時長，需要授予使用情況存取權限。';
-
-  @override
-  String get assistantEditLocalToolSkillManageTitle => '管理技能';
-
-  @override
-  String get assistantEditLocalToolSkillManageSubtitle => '在對話中建立和更新技能';
-
-  @override
-  String get shizukuSummaryNotInstalled => '未安裝 Shizuku。請先安裝 Shizuku 應用程式。';
-
-  @override
-  String get shizukuSummaryNotRunning =>
-      '已安裝 Shizuku，但服務未執行。請在 Shizuku 應用程式中啟動它。';
-
-  @override
-  String get shizukuSummaryPermissionNeeded =>
-      'Shizuku 正在執行。授予存取權限後，助手即可使用裝置 Shell。';
-
-  @override
-  String get shizukuSummaryReady => 'Shizuku 正在執行，存取權限已授予。';
-
-  @override
-  String get shizukuGrantButton => '授予存取權限';
-
-  @override
-  String get shizukuRunTestButton => '執行測試命令';
-
-  @override
-  String get shizukuDiagnosticsTitle => '診斷';
-
-  @override
-  String get assistantEditLocalToolDeviceShellTitle => '裝置 Shell（Shizuku）';
-
-  @override
-  String get assistantEditLocalToolDeviceShellSubtitle =>
-      '以 ADB 等級權限執行 Shell 命令，每次呼叫都會要求你的核准。';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 狀態';
-
-  @override
-  String get assistantEditLocalToolShizukuStatusSubtitle =>
-      '檢查此裝置是否可以使用 Shizuku Shell 存取。';
 
   @override
   String get chatMessageWidgetScreenTimeTotal => '總螢幕使用時間';
@@ -53338,6 +54540,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get markdownCodeLabel => '程式碼';
 
   @override
+  String get markdownFullScreen => '全螢幕';
+
+  @override
+  String get markdownReaderRotate => '旋轉檢視';
+
+  @override
+  String get markdownReaderFitWidth => '符合寬度';
+
+  @override
+  String get markdownReaderZoomIn => '放大';
+
+  @override
+  String get markdownReaderZoomOut => '縮小';
+
+  @override
+  String get markdownReaderActualSize => '實際大小';
+
+  @override
   String get markdownDetailsLabel => '詳情';
 
   @override
@@ -54784,7 +56004,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolPermissionFullAccessDesc =>
-      '允許此對話直接存取本機檔案、執行命令及使用已啟用的聯網工具，不再逐次詢問。';
+      '允許此對話直接存取本機檔案、執行命令、使用已啟用的聯網工具，並透過已開啟的應用程式控制修改設定。';
 
   @override
   String get compressStaleSnack => '壓縮完成前聊天已經改過，這次結果沒有套用。需要的話再壓一次。';
@@ -54823,7 +56043,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toolPermissionFullAccessDescMobile =>
-      '允許此對話在沙盒和已授權資料夾內自動執行工具，不再逐次詢問。';
+      '允許此對話自動使用沙箱和已授權資料夾內的工​​具，並透過已開啟的應用程式控制修改設定。';
 
   @override
   String get compressTaskAdjustRetry => '調整選項後重試';
@@ -56632,9 +57852,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get statsPagePurposeMedia => '創作';
 
   @override
-  String get statsPagePurposeSubagent => '子代理';
-
-  @override
   String get statsPageModelTitle => '模型';
 
   @override
@@ -57965,6 +59182,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '每邊須為 16 的倍數且不超過 3840 像素，總像素最多 8,294,400。寬高比須介於 1:3 和 3:1 之間，靜態圖片至少需要 655,360 像素。';
 
   @override
+  String get creationInvalidImageDimensions => '寬和高都應為正整數，例如 1536×864。';
+
+  @override
   String get creationExtraHighQuality => '超高';
 
   @override
@@ -57996,6 +59216,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationQuality => '品質';
+
+  @override
+  String get creationStandardQuality => '標準';
+
+  @override
+  String get creationHdQuality => '高畫質';
 
   @override
   String get creationLowQuality => '低';
@@ -58039,6 +59265,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationMaxPerRequestHelp => '超過此數量時會拆成多次請求，結果放在同一組。';
+
+  @override
+  String get creationSplitLayers => '圖層拆解';
+
+  @override
+  String get creationLayerCount => '期望層數';
+
+  @override
+  String get creationLayerHelp =>
+      '請新增一張參考圖。模型會在一次請求中回傳背景和透明 PNG 圖層。實際層數可能有差異，每層可能單獨計費。';
+
+  @override
+  String get creationLayerPrompt => '選填，描述你想單獨拆出的元素';
+
+  @override
+  String creationGeminiCountHelp(String appName) {
+    return 'Gemini 一次可能回傳多張圖片。$appName 會全部保留，累計達到所選張數後停止請求。';
+  }
 
   @override
   String get creationReferenceLimit => '參考圖';
@@ -58494,6 +59738,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get creationLocalToolTitle => '圖像生成';
 
   @override
+  String get creationToolDefaultsHelp => '以下預設參數僅用於目前助手和生圖模型。對話中指定的參數只對當次生效。';
+
+  @override
   String get creationLocalToolHelp => '讓助手在對話裡畫圖或改圖，使用「預設模型」裡的生圖模型。';
 
   @override
@@ -58508,9 +59755,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationSelectDefaultImage => '選擇預設生圖模型';
-
-  @override
-  String get creationAddVideoProvider => '請先在「媒體生成」中新增影片服務。';
 
   @override
   String get creationConfigureImageProvider => '請先在供應商設定中新增或啟用一個生圖模型。';
@@ -59049,6 +60293,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get appUpdateWhatsNew => '看看更新了什麼';
 
   @override
+  String get appUpdateNotesAction => '更新內容';
+
+  @override
   String appUpdateNotes(String version, String appName) {
     return '$appName $version 更新內容';
   }
@@ -59146,10 +60393,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get tokenUsageConversationTotals => '目前話題累計';
+
+  @override
   String get tokenUsageConversationCost => '對話累計費用';
 
   @override
   String get tokenUsagePricedConversationCost => '對話累計費用（僅已計價）';
+
+  @override
+  String get tokenUsagePricedCost => '費用（僅已計價）';
+
+  @override
+  String get tokenUsageShowConversationTokens => '在用量詳情中顯示話題累計 Token';
 
   @override
   String get tokenUsageShowConversationCost => '在使用量詳情中顯示對話累計費用';
@@ -59185,6 +60441,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsageRequestsHint => '請求次數只在一次回覆有多次請求時出現。';
+
+  @override
+  String get tokenUsageEnglishFooter => '用量行使用英文';
+
+  @override
+  String get tokenUsageEnglishFooterHint => '僅影響每則回覆下方的用量行，詳細資料仍跟隨應用程式語言。';
 
   @override
   String get tokenUsageMultiRequest => '多次請求的回覆';
@@ -59464,6 +60726,407 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get modelSelectSheetRailSemanticsLabel => '供應商快速索引';
+
+  @override
+  String get appControlTitle => '應用程式控制';
+
+  @override
+  String appControlSubtitle(String appName) {
+    return '允許助手查看和修改 $appName 設定、查閱應用程式用法。';
+  }
+
+  @override
+  String get appControlEnableAction => '啟用';
+
+  @override
+  String get appControlEnableTitle => '開啟應用程式控制';
+
+  @override
+  String appControlEnableIntro(String name, String appName) {
+    return '$name將可以查看和修改 $appName 的設定。';
+  }
+
+  @override
+  String get appControlDirectTitle => '直接執行';
+
+  @override
+  String get appControlDirectBody =>
+      '讀取日誌和設定，新增供應商，修改提示詞或世界書。可撤銷的改動會在對話裡顯示撤銷按鈕。';
+
+  @override
+  String get appControlAskTitle => '先問你';
+
+  @override
+  String get appControlAskBody =>
+      '刪除、替換金鑰、更換位址、設定本機 MCP 命令、設定排程任務、提高子任務執行上限及批次修改會請求核准。';
+
+  @override
+  String get appControlLimitsTitle => '權限範圍之外';
+
+  @override
+  String get appControlLimitsBody => '無法讀取已儲存的密鑰、給自己開放工具權限、備份或還原應用程式資料。';
+
+  @override
+  String get appControlWebNotice => '這個助手還可以讀取網頁。網頁裡的內容可能影響它請求的設定改動。';
+
+  @override
+  String get appControlReadGroup => '查閱';
+
+  @override
+  String get appControlFillKey => '填寫密鑰';
+
+  @override
+  String get appControlUndoChanged => '這一步之後，物件或它的參照已發生變化。';
+
+  @override
+  String get appControlUndoUnavailable => '這一步目前無法在此處撤銷。';
+
+  @override
+  String get appControlImpact => '連帶影響';
+
+  @override
+  String appControlEffect(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'credential': '舊密鑰不會保留。',
+      'endpoint': '已儲存的憑證可能會傳送到新位址。',
+      'localCommand': '連線時會在本機啟動此程序。',
+      'schedule': '任務會在你不在場時執行並消耗模型額度。',
+      'bulk': '將修改多個現有項目。',
+      'delete': '刪除後無法復原。',
+      'overwrite': '現有檔案內容將被取代。',
+      'currentConversation': '目前對話正在使用此供應商。',
+      'selected': '目前的選擇將會變更。',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String appControlConversationReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個對話將切換回其各自助手的模型。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appControlModelReference(String slot) {
+    return '將清空$slot的模型選擇。';
+  }
+
+  @override
+  String appControlAction(String action, String object, String target) {
+    String _temp0 = intl.Intl.selectLogic(action, {
+      'list': '列出',
+      'show': '查看',
+      'help': '查閱',
+      'add': '新增',
+      'set': '修改',
+      'remove': '刪除',
+      'enable': '啟用',
+      'disable': '停用',
+      'fetch': '拉取',
+      'clear': '清空',
+      'open': '開啟',
+      'assign': '指派',
+      'choose': '選擇',
+      'import': '匯入',
+      'export': '匯出',
+      'other': '查看',
+    });
+    return '$_temp0$object $target';
+  }
+
+  @override
+  String get appControlFailed => '沒有執行';
+
+  @override
+  String appControlKeyState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'set': '已設定',
+      'other': '未設定',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appControlEditConflict => '編輯期間設定已變更，請重新開啟以檢視最新內容。';
+
+  @override
+  String get appControlUndoHistoryFailed => '已復原變更，但聊天無法儲存更新後的步驟。';
+
+  @override
+  String get toolApprovalFullAccessScope => '主對話和所有子任務的待審批請求都會通過。';
+
+  @override
+  String get appControlSubagentLimit => '提高上限會影響所有助手，可能增加模型費用。';
+
+  @override
+  String get subagentDelegation => '委派';
+
+  @override
+  String get subagentEnable => '允許委派子任務';
+
+  @override
+  String get subagentEnableHelp => '把獨立任務交給子代理，並收回結論。';
+
+  @override
+  String get subagentEligible => '可被委派';
+
+  @override
+  String get subagentRole => '作為子代理';
+
+  @override
+  String get subagentEligibleHelp => '允許其他助手將任務交給它，也可以用 @ 點名。';
+
+  @override
+  String get subagentDescriptionHelp => '協助其他助理判斷何時委派。';
+
+  @override
+  String get subagentRoster => '可用的子代理';
+
+  @override
+  String get subagentRosterEmpty => '請至少選擇一個子代理以使用委派功能。';
+
+  @override
+  String get subagentGeneral => '通用子代理';
+
+  @override
+  String get subagentGeneralHelp => '沿用目前模型和工具';
+
+  @override
+  String get subagentDescription => '簡介';
+
+  @override
+  String get subagentDescriptionHint => '這個助理適合處理哪些任務？';
+
+  @override
+  String get subagentRunSettings => '所有助手共用的執行設定';
+
+  @override
+  String subagentGroupWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個子任務',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentGenerate => '根據提示詞生成';
+
+  @override
+  String get subagentConcurrency => '同時執行';
+
+  @override
+  String get subagentRounds => '每次執行的請求輪數上限';
+
+  @override
+  String get subagentRoundsHelp =>
+      '多輪任務會預留最後一輪用於回報結果。達到上限後，主助手可以繼續該任務一次，請求輪數重新計算。';
+
+  @override
+  String get subagentModelChoices => '可指定的模型';
+
+  @override
+  String get subagentModelChoicesHelp =>
+      '主助手只能指定這裡選取的模型。留空時，通用子代理跟隨目前對話，其他助手則使用各自的預設模型。';
+
+  @override
+  String subagentModelChoicesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已選 $count 個',
+      zero: '未指定',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelSelectSheetClearSelection => '清空';
+
+  @override
+  String get modelSelectSheetSelected => '已選';
+
+  @override
+  String get subagentPlanning => '正在拆分任務';
+
+  @override
+  String subagentGroup(int count) {
+    return '委派了 $count 個子任務';
+  }
+
+  @override
+  String get subagentQueued => '排隊中';
+
+  @override
+  String get subagentRunning => '正在處理';
+
+  @override
+  String get subagentApproval => '等待核准';
+
+  @override
+  String get subagentCompleted => '已完成';
+
+  @override
+  String get subagentFailed => '失敗';
+
+  @override
+  String subagentFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個失敗',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subagentStopped => '已停止';
+
+  @override
+  String get subagentInterrupted => '已中斷';
+
+  @override
+  String get subagentLimit => '已達上限';
+
+  @override
+  String get subagentStop => '停止子任務';
+
+  @override
+  String get subagentContinue => '繼續子任務並向主助手匯報';
+
+  @override
+  String get subagentFollowUp => '接著問子代理';
+
+  @override
+  String get subagentSteer => '補充要求';
+
+  @override
+  String get subagentPromote => '轉為獨立對話';
+
+  @override
+  String subagentBackground(int count) {
+    return '$count 個背景子任務';
+  }
+
+  @override
+  String get subagentReport => '子代理報告';
+
+  @override
+  String get subagentReportReady => '子代理的結果已就緒。';
+
+  @override
+  String get subagentNotificationHelp => '離開當前對話後，後台子任務完成時通知你。';
+
+  @override
+  String get subagentBrief => '任務說明';
+
+  @override
+  String get subagentMention => '交給子代理';
+
+  @override
+  String get subagentGone => '這個子任務已移除。';
+
+  @override
+  String get subagentContinuePrompt => '請從已有進度繼續完成子任務，並交回結論。';
+
+  @override
+  String get subagentUsagePurpose => '子任務';
+
+  @override
+  String subagentQueueAhead(int count) {
+    return '排隊中 · 前面還有 $count 個';
+  }
+
+  @override
+  String get subagentSend => '傳送指示';
+
+  @override
+  String get languageDisplayVietnamese => '越南語';
+
+  @override
+  String get defaultModelPageSuggestionMemory => '用記憶產生建議';
+
+  @override
+  String get defaultModelPageSuggestionOpeningCount => '開場建議數量';
+
+  @override
+  String get asrModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get asrModelParaformerDescription => '中文優先，兼顧簡單英文';
+
+  @override
+  String get asrModelSenseVoiceName => 'SenseVoice int8 多語模型';
+
+  @override
+  String get asrModelSenseVoiceDescription => '支援中文、英文、粵語、日語和韓語';
+
+  @override
+  String get asrModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get asrModelZipformerDescription => '中英雙語串流識別';
+
+  @override
+  String get asrModelGipformerName => 'Gipformer 1.5 越南語 int8';
+
+  @override
+  String get asrModelGipformerDescription => '越南語專用，離線整句識別';
+
+  @override
+  String get assistantEditLocalToolSkillManageTitle => '管理技能';
+
+  @override
+  String get assistantEditLocalToolSkillManageSubtitle => '在對話中建立和更新技能';
+
+  @override
+  String get shizukuSummaryNotInstalled => '未安裝 Shizuku。請先安裝 Shizuku 應用程式。';
+
+  @override
+  String get shizukuSummaryNotRunning =>
+      '已安裝 Shizuku，但服務未執行。請在 Shizuku 應用程式中啟動它。';
+
+  @override
+  String get shizukuSummaryPermissionNeeded =>
+      'Shizuku 正在執行。授予存取權限後，助手即可使用裝置 Shell。';
+
+  @override
+  String get shizukuSummaryReady => 'Shizuku 正在執行，存取權限已授予。';
+
+  @override
+  String get shizukuGrantButton => '授予存取權限';
+
+  @override
+  String get shizukuRunTestButton => '執行測試命令';
+
+  @override
+  String get shizukuDiagnosticsTitle => '診斷';
+
+  @override
+  String get assistantEditLocalToolDeviceShellTitle => '裝置 Shell（Shizuku）';
+
+  @override
+  String get assistantEditLocalToolDeviceShellSubtitle =>
+      '以 ADB 等級權限執行 Shell 命令，每次呼叫都會要求你的核准。';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusTitle => 'Shizuku 狀態';
+
+  @override
+  String get assistantEditLocalToolShizukuStatusSubtitle =>
+      '檢查此裝置是否可以使用 Shizuku Shell 存取。';
+
+  @override
+  String get statsPagePurposeSubagent => '子代理';
+
+  @override
+  String get creationAddVideoProvider => '請先在「媒體生成」中新增影片服務。';
 
   @override
   String get settingsPageMediaGeneration => '媒體生成';
@@ -59819,10 +61482,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待處理';
-
-  @override
-  String get subagentTitle => '子代理';
-
-  @override
-  String get subagentSubtitle => '在獨立上下文中將唯讀研究任務交給輔助代理完成。';
 }

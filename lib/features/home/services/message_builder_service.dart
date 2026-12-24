@@ -1,3 +1,4 @@
+import '../../../core/services/subagent/delegation.dart';
 import '../../../core/models/carried_original.dart';
 import '../../../core/models/native_compaction.dart';
 import '../../../core/services/api/request_image_context.dart';
@@ -171,6 +172,8 @@ class MessageBuilderService {
   }) : documentCache = documentCache ?? DocumentExtractionCache();
 
   final ChatService chatService;
+  bool Function(String parent, String messageId, String callId)?
+  isDelegationActive;
 
   /// Optional override for `promptContent` freeze and §7.6 injection.
   /// When null, falls back to [ChatService.chatRepositoryOrNull].
@@ -298,7 +301,7 @@ class MessageBuilderService {
             .every((op) => op.revoked) &&
         conversation.lastSummarizedMessageCount ==
             await chatService.resolveMessageCount(conversation.id)) {
-      _appendToSystemMessage(
+      appendToSystemMessage(
         messages,
         'Conversation summary:\n${conversation.summary}',
         source: ContextSource.systemPrompt,
@@ -309,7 +312,7 @@ class MessageBuilderService {
       settings: settings,
     );
     if (memory.isNotEmpty) {
-      _appendToSystemMessage(
+      appendToSystemMessage(
         messages,
         memory,
         source: ContextSource.memoryRules,
@@ -413,6 +416,11 @@ class MessageBuilderService {
       }
     }
 
+    late final deliveredReports = <String>{
+      for (final m in source)
+        if (m.subagentReportBatch case final batch?) batch,
+    };
+    bool alreadyDelivered(Object? batch) => deliveredReports.contains(batch);
     final thinkingRecovery = ClaudeThinkingRecovery();
     for (final m in source) {
       if (isCarriedMessageId(m.id)) {
@@ -486,6 +494,7 @@ class MessageBuilderService {
           content: m.content,
         );
         if (history != null) {
+          _restoreDelegateReports(m, history, alreadyDelivered);
           for (final message in history) {
             identify(message, m.id);
             ContextSegmentTags.replaceWithSingle(
@@ -503,6 +512,9 @@ class MessageBuilderService {
         }
       }
       var content = _quotedContent(m);
+      if (m.subagentReportBatch != null) {
+        content = Delegation.backgroundReportPrompt(m.content);
+      }
       var hasClaudeToolTurn = false;
       // Signed native blocks belong to the provider/model that produced them.
       // Tool turns carry their artifact on the tool-call message below.
@@ -522,6 +534,7 @@ class MessageBuilderService {
       }
       if (includeToolMessages && m.role == 'assistant' && preserveToolTurns) {
         final history = buildAssistantToolHistory(m.parts);
+        _restoreDelegateReports(m, history.messages, alreadyDelivered);
         for (final message in history.messages) {
           identify(message, m.id);
           ContextSegmentTags.replaceWithSingle(
@@ -597,6 +610,7 @@ class MessageBuilderService {
               });
             }
 
+            _restoreDelegateReports(m, toolMessages, alreadyDelivered);
             if (calls.isNotEmpty) {
               final assistantToolMessage = <String, dynamic>{
                 'role': 'assistant',
@@ -1107,6 +1121,33 @@ class MessageBuilderService {
     return false;
   }
 
+  // Carried copies bypass ordinary prompts. Add only the time, after any
+  // profile filtering, and keep the separate Responses input in sync.
+  void _appendCarriedTime(
+    Map<String, dynamic> message,
+    DateTime timestamp,
+    Assistant assistant,
+  ) {
+    final text = message['content'] as String;
+    if (MemoryPrompts.hasTimeTag(text)) return;
+    final tag = MemoryPrompts.formatCurrentTimeTag(
+      timestamp,
+      useIso8601: assistant.useIso8601TimeFormat,
+    );
+    final suffix = '\n\n$tag';
+    final content = '$text$suffix';
+    message['content'] = content;
+    message[multimodalInternalLiteralTextKey] = content;
+    ContextSegmentTags.append(
+      message,
+      source: ContextSource.chatHistory,
+      length: suffix.length,
+    );
+    if (message[carriedWireKey] case final Map<String, dynamic> wire) {
+      message[carriedWireKey] = appendCarriedWireSuffix(wire, suffix);
+    }
+  }
+
   /// Process user messages in apiMessages: prefer frozen `promptContent`, else
   /// assemble (docs/OCR → memory prefix → template → time) and freeze (§8).
   ///
@@ -1284,9 +1325,25 @@ class MessageBuilderService {
     // block and stripped off their message.
     final snapshotRevisionIds = <String>{};
     final workspaceAttachmentPrompts = <int, String>{};
+    late final carriedTimes = {
+      for (final m in sourceMessages ?? const <ChatMessage>[])
+        if (m.id.startsWith(carriedPrefix) &&
+            m.timestamp != unknownCarriedTimestamp &&
+            !m.providerArtifactSnapshot.containsKey(carriedFrozenInputKey))
+          m.id: m.timestamp,
+    };
 
     for (int i = 0; i < apiMessages.length; i++) {
-      if (!isPersistedUserMessage(apiMessages[i])) continue;
+      if (!isPersistedUserMessage(apiMessages[i])) {
+        final message = apiMessages[i];
+        if (assistant?.appendCurrentTimeToUserMessage == true &&
+            message['role'] == 'user' &&
+            message[carriedTextOnlyKey] == true) {
+          final time = carriedTimes[message[imageContextOwnerKey]];
+          if (time != null) _appendCarriedTime(message, time, assistant!);
+        }
+        continue;
+      }
       final revisionId = (apiMessages[i][internalRevisionIdKey] ?? '')
           .toString()
           .trim();
@@ -1295,6 +1352,9 @@ class MessageBuilderService {
         conversation: conversation,
         sourceMessages: sourceMessages,
       );
+      // Generated reports already carry their origin and structured result.
+      // Keep ordinary message templates, regexes and frozen prompts off them.
+      if (chatMessageForParts?.subagentReportBatch != null) continue;
       final parsedUser = chatMessageForParts != null
           ? parseInputFromMessage(chatMessageForParts)
           : parseInputFromApiMap(apiMessages[i]);
@@ -2226,7 +2286,7 @@ class MessageBuilderService {
         if (buf.isNotEmpty) buf.write('\n\n');
         buf.write(MemoryPrompts.rulesPastConversationRecallFor(lang));
       }
-      _appendToSystemMessage(
+      appendToSystemMessage(
         apiMessages,
         buf.toString(),
         source: ContextSource.memoryRules,
@@ -2250,7 +2310,7 @@ class MessageBuilderService {
       buf.writeln(
         template.replaceAll(MemoryPrompts.legacyCurrentTimePlaceholder, ''),
       );
-      _appendToSystemMessage(
+      appendToSystemMessage(
         apiMessages,
         buf.toString(),
         source: ContextSource.memoryRules,
@@ -2260,8 +2320,16 @@ class MessageBuilderService {
       final chats = chatService.getAllConversations();
       final excludeId =
           currentConversationId ?? chatService.currentConversationId;
+      final parentId = excludeId == null
+          ? null
+          : chatService.getConversation(excludeId)?.subagent?['parent'];
       final relevantChats = chats
-          .where((c) => c.assistantId == assistant.id && c.id != excludeId)
+          .where(
+            (c) =>
+                c.assistantId == assistant.id &&
+                c.id != excludeId &&
+                c.id != parentId,
+          )
           .where((c) => c.title.trim().isNotEmpty)
           .take(10)
           .toList();
@@ -2283,7 +2351,7 @@ class MessageBuilderService {
           sb.writeln('</conversation>');
         }
         sb.writeln('</recent_chats>');
-        _appendToSystemMessage(
+        appendToSystemMessage(
           apiMessages,
           sb.toString(),
           source: ContextSource.memoryRules,
@@ -2301,7 +2369,7 @@ class MessageBuilderService {
   ) {
     if (assistant?.searchEnabled == true && !hasBuiltInSearch) {
       final prompt = SearchToolService.getSystemPrompt();
-      _appendToSystemMessage(
+      appendToSystemMessage(
         apiMessages,
         prompt,
         source: ContextSource.searchPrompt,
@@ -2328,7 +2396,7 @@ class MessageBuilderService {
             : null,
       );
       if (prompt.isNotEmpty) {
-        _appendToSystemMessage(
+        appendToSystemMessage(
           apiMessages,
           prompt,
           source: ContextSource.instructionInjection,
@@ -2362,7 +2430,7 @@ class MessageBuilderService {
         environmentVariableNames: environment?.variables.keys ?? const [],
       );
       if (fragment.trim().isEmpty) return false;
-      _appendToSystemMessage(
+      appendToSystemMessage(
         apiMessages,
         fragment,
         source: ContextSource.workspace,
@@ -2403,7 +2471,7 @@ class MessageBuilderService {
         selectedSkillIds: override ?? assistant?.skillIds ?? const [],
       );
       if (fragment.trim().isEmpty) return false;
-      _appendToSystemMessage(
+      appendToSystemMessage(
         apiMessages,
         fragment,
         source: ContextSource.skills,
@@ -2792,8 +2860,47 @@ class MessageBuilderService {
     }
   }
 
+  void _restoreDelegateReports(
+    ChatMessage origin,
+    Iterable<Map<String, dynamic>> history,
+    bool Function(Object?) alreadyDelivered,
+  ) {
+    for (final block in history) {
+      if (block['role'] != 'tool' || block['name'] != Delegation.name) continue;
+      final callId = block['tool_call_id'];
+      if (callId is! String ||
+          isDelegationActive?.call(origin.conversationId, origin.id, callId) ==
+              true) {
+        continue;
+      }
+      final children = chatService.subtasksFor(
+        origin.conversationId,
+        messageId: origin.id,
+        callId: callId,
+      );
+      if (children.isEmpty ||
+          children.first.subagent?['background'] != true ||
+          alreadyDelivered(children.first.subagent?['batch'])) {
+        continue;
+      }
+      final reports = <Map<String, dynamic>>[];
+      for (final c in children) {
+        final data = c.delegationReport;
+        reports.add(
+          Delegation.result(c.title, {
+            ...data,
+            // A saved nonterminal child with no live batch was interrupted.
+            if (data['conclusion'] == null)
+              'status': SubagentStatus.interrupted.name,
+          }),
+        );
+      }
+      if (reports.isNotEmpty) block['content'] = jsonEncode(reports);
+    }
+  }
+
   /// Helper to append content to the system message (or create one if missing).
-  void _appendToSystemMessage(
+  void appendToSystemMessage(
     List<Map<String, dynamic>> apiMessages,
     String content, {
     ContextSource? source,

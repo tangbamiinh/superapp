@@ -276,10 +276,9 @@ final class MessageSearchIndex {
     LEFT JOIN selections s
       ON s.conversation_id = m.conversation_id AND s.group_id = $_group
     WHERE m.role IN ('user', 'assistant') AND m.is_streaming = 0
+      AND (CASE WHEN json_valid(c.extras_json) THEN json_type(c.extras_json, '\$.subagent') END) IS NULL
       ${scoped ? 'AND (c.assistant_id IS NULL OR c.assistant_id IN (SELECT value FROM json_each(?)))' : ''}
       AND c.id NOT IN (SELECT value FROM json_each(?))
-      AND NOT (json_valid(c.extras_json)
-        AND json_extract(c.extras_json, '\$."subagent.parent_id"') IS NOT NULL)
       AND $_visibleRevisionSql
     ORDER BY m.timestamp DESC, m.id DESC
     LIMIT ?

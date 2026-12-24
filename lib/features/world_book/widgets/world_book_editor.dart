@@ -52,9 +52,13 @@ Future<void> editWorldBook(
       await provider.updateBook(
         book.id,
         (current) => current.copyWith(
-          name: edit.name,
-          description: edit.description,
-          enabled: edit.enabled,
+          name: edit.name == book.name ? current.name : edit.name,
+          description: edit.description == book.description
+              ? current.description
+              : edit.description,
+          enabled: edit.enabled == book.enabled
+              ? current.enabled
+              : edit.enabled,
         ),
         group: edit.groupId == originalGroupId ? null : (groupId: edit.groupId),
       );
@@ -137,6 +141,7 @@ class _BookEditorState extends State<_BookEditor> {
             IosFormTextField(
               label: l10n.worldBookNameLabel,
               controller: _name,
+              textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
               textAlign: TextAlign.start,
               inlineLabel: false,
@@ -144,6 +149,7 @@ class _BookEditorState extends State<_BookEditor> {
             IosFormTextField(
               label: l10n.worldBookDescriptionLabel,
               controller: _description,
+              textCapitalization: TextCapitalization.sentences,
               minLines: 2,
               maxLines: 2,
               textInputAction: TextInputAction.newline,
