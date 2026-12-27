@@ -16567,6 +16567,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get compressionTrigger => '사용량 도달 시';
 
   @override
+  String get compressionContextBudget => '컨텍스트 예산(토큰, 0 = 끄기)';
+
+  @override
   String get compressionTarget => '목표 사용량';
 
   @override

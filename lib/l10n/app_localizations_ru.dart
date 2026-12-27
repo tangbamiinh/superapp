@@ -17385,6 +17385,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get compressionTrigger => 'Начинать при';
 
   @override
+  String get compressionContextBudget => 'Бюджет контекста (токены, 0 = выкл.)';
+
+  @override
   String get compressionTarget => 'Целевой расход';
 
   @override

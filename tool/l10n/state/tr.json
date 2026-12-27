@@ -4941,6 +4941,7 @@
   "compressionKeepHint": "9d6874b1f913af638041245f0820d2c58b547dc592e0c5581ed43a6a20b1cc49",
   "compressionLength": "89f40bc3c1be54597a6e5c86b4b6facc45c7df7c7b3b4bc27d906ab1eb54ae71",
   "compressionTrigger": "bb2a107c9d9c8c2d024c7f9faaee7f98886b1df6ff5ef80c12f70bebefe15479",
+  "compressionContextBudget": "ae33139445415c312e9849f25a288e30be31cfef01afd22964a894e6490050a1",
   "compressionTarget": "98ab89e0aeb84192cbbe6394689a3a5a98401745fa4cdee22bcc9baf530789b7",
   "compressionWindow": "41c400f84aa49c51fe2f5ec8bc1b1f8f6958b818a829eca0a999690d4f2d344b",
   "compressionReference": "8e9e351a8c5263593146241992f042290b09601341e635c32f53b27ff98197d3",

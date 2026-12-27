@@ -4941,6 +4941,7 @@
   "compressionKeepHint": "Один ход — это одно сообщение пользователя плюс следующие за ним ответы и действия инструментов.",
   "compressionLength": "Длина сводки (токены)",
   "compressionTrigger": "Начинать при",
+  "compressionContextBudget": "Бюджет контекста (токены, 0 = выкл.)",
   "compressionTarget": "Целевой расход",
   "compressionWindow": "Окно планирования автосжатия",
   "compressionReference": "Использовать системный промпт, книгу мира и память",

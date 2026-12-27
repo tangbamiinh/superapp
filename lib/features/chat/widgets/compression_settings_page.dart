@@ -146,6 +146,13 @@ class _CompressionSettingsPageState extends State<CompressionSettingsPage> {
                   onChanged: (v) => save({'triggerInputRatio': v! / 100}),
                 ),
                 ContextNumberSetting(
+                  label: l.compressionContextBudget,
+                  value: config.contextBudgetTokens,
+                  min: 0,
+                  max: 10000000,
+                  onChanged: (v) => save({'contextBudgetTokens': v!.toInt()}),
+                ),
+                ContextNumberSetting(
                   label: l.compressionKeepTurns,
                   value: config.keepRecentUserTurns,
                   min: 0,

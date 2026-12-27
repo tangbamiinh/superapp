@@ -29792,6 +29792,12 @@ abstract class AppLocalizations {
   /// **'Start at'**
   String get compressionTrigger;
 
+  /// Number field in automatic compression settings: estimated input token ceiling where compression starts, even when the model window is larger. A value of 0 turns the ceiling off.
+  ///
+  /// In en, this message translates to:
+  /// **'Context budget (tokens, 0 = off)'**
+  String get compressionContextBudget;
+
   /// Percentage field in automatic compression settings giving a preferred input usage after compression. This percentage guides planning.
   ///
   /// In en, this message translates to:

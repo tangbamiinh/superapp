@@ -4941,6 +4941,7 @@
   "compressionKeepHint": "一輪是一則使用者訊息，加上它後面的回覆和工具內容。",
   "compressionLength": "摘要大約多長（tokens）",
   "compressionTrigger": "用量達到",
+  "compressionContextBudget": "上下文預算（tokens，0 = 關閉）",
   "compressionTarget": "目標用量",
   "compressionWindow": "自動壓縮估算視窗",
   "compressionReference": "參考系統提示、世界書與記憶",

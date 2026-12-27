@@ -4941,6 +4941,7 @@
   "compressionKeepHint": "Bir tur, bir kullanıcı mesajı ile onu izleyen yanıtlar ve araç etkinliklerinden oluşur.",
   "compressionLength": "Özet uzunluğu (token)",
   "compressionTrigger": "Başlangıç",
+  "compressionContextBudget": "Bağlam bütçesi (token, 0 = kapalı)",
   "compressionTarget": "Hedef",
   "compressionWindow": "Otomatik sıkıştırma planlama penceresi",
   "compressionReference": "Sistem istemini, dünya kitabını ve belleği kullan",

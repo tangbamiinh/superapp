@@ -17191,6 +17191,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get compressionTrigger => 'Başlangıç';
 
   @override
+  String get compressionContextBudget => 'Bağlam bütçesi (token, 0 = kapalı)';
+
+  @override
   String get compressionTarget => 'Hedef';
 
   @override
