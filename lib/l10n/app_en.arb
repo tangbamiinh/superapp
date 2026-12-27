@@ -8962,6 +8962,7 @@
   "compressionKeepHint": "A turn is one user message plus the replies and tool activity that follow it.",
   "compressionLength": "Summary length (tokens)",
   "compressionTrigger": "Start at",
+  "compressionContextBudget": "Context budget (tokens, 0 = off)",
   "compressionTarget": "Aim for",
   "compressionWindow": "Auto compression planning window",
   "compressionReference": "Use system prompt, world book and memory",
@@ -23356,6 +23357,9 @@
   },
   "@compressionTrigger": {
     "description": "Percentage field in automatic compression settings: input usage at which compression starts."
+  },
+  "@compressionContextBudget": {
+    "description": "Number field in automatic compression settings: estimated input token ceiling where compression starts, even when the model window is larger. A value of 0 turns the ceiling off."
   },
   "@compressionTarget": {
     "description": "Percentage field in automatic compression settings giving a preferred input usage after compression. This percentage guides planning."

@@ -6305,6 +6305,7 @@
   "compressionKeepHint": "一轮是一条用户消息，加上它后面的回复和工具内容。",
   "compressionLength": "摘要大约多长（tokens）",
   "compressionTrigger": "用量达到",
+  "compressionContextBudget": "上下文预算（tokens，0 = 关闭）",
   "compressionTarget": "目标用量",
   "compressionWindow": "自动压缩估算窗口",
   "compressionReference": "参考系统提示、世界书与记忆",

@@ -17086,6 +17086,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compressionTrigger => 'Start at';
 
   @override
+  String get compressionContextBudget => 'Context budget (tokens, 0 = off)';
+
+  @override
   String get compressionTarget => 'Aim for';
 
   @override

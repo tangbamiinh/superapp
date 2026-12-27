@@ -16202,6 +16202,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionTrigger => '用量达到';
 
   @override
+  String get compressionContextBudget => '上下文预算（tokens，0 = 关闭）';
+
+  @override
   String get compressionTarget => '目标用量';
 
   @override
@@ -36652,6 +36655,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get compressionTrigger => '用量达到';
+
+  @override
+  String get compressionContextBudget => '上下文预算（tokens，0 = 关闭）';
 
   @override
   String get compressionTarget => '目标用量';
@@ -57135,6 +57141,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get compressionTrigger => '用量達到';
+
+  @override
+  String get compressionContextBudget => '上下文預算（tokens，0 = 關閉）';
 
   @override
   String get compressionTarget => '目標用量';

@@ -4941,6 +4941,7 @@
   "compressionKeepHint": "한 턴은 사용자 메시지 하나와 그 뒤의 답변 및 도구 내용을 포함합니다.",
   "compressionLength": "요약 길이(토큰)",
   "compressionTrigger": "사용량 도달 시",
+  "compressionContextBudget": "컨텍스트 예산(토큰, 0 = 끄기)",
   "compressionTarget": "목표 사용량",
   "compressionWindow": "자동 압축 추정 윈도우",
   "compressionReference": "시스템 프롬프트, 월드 북 및 메모리 사용",
