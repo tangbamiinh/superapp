@@ -68,6 +68,7 @@ import 'core/services/memory/memory_repository.dart';
 import 'core/providers/s3_backup_provider.dart';
 import 'core/providers/backup_reminder_provider.dart';
 import 'core/providers/hotkey_provider.dart';
+import 'core/providers/remote_workspace_provider.dart';
 import 'core/providers/workspace_provider.dart';
 import 'core/providers/session_todo_provider.dart';
 import 'core/services/workspace/workspace_binding_actions.dart';
@@ -1112,8 +1113,14 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(create: (_) => _WorkspaceStackHolder()),
         ChangeNotifierProvider(
+          create: (_) =>
+              RemoteWorkspaceProvider(preferences: businessPreferences),
+        ),
+        ChangeNotifierProvider(
           create: (ctx) {
             final provider = WorkspaceRuntimeProvider();
+            final remote = ctx.read<RemoteWorkspaceProvider>();
+            provider.remoteRuntimeResolver = remote.runtimeFor;
             final extras = ctx.read<_WorkspaceStackHolder>();
             final env = ctx.read<EnvironmentProvider>();
             provider.initialization = (() async {

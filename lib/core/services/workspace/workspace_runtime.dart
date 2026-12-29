@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../models/workspace.dart';
 import 'desktop_shell.dart';
 
 /// Classification of a resolved path relative to the workspace zones.
@@ -124,7 +125,7 @@ class RuntimeStatus {
   final bool ready;
   final String? reason;
 
-  /// One of `proot`, `ish`, `process`, `fake`.
+  /// One of `proot`, `ish`, `process`, `fake`, `microvm`.
   final String engine;
   final bool sandboxed;
   final DesktopShell? shell;
@@ -184,7 +185,12 @@ abstract interface class WorkspaceStdioRuntime implements WorkspaceRuntime {
 class WorkspaceRuntimeProvider extends ChangeNotifier {
   /// Platform bootstrap, awaited by unattended work before resolving tools.
   Future<void>? initialization;
+
+  /// Local runtime used by non-remote workspaces.
   WorkspaceRuntime? runtime;
+
+  /// Resolves the runtime for a remote workspace, when one is registered.
+  WorkspaceRuntime? Function(String remoteWorkspaceId)? remoteRuntimeResolver;
   RuntimeStatus? lastStatus;
   int _refreshGeneration = 0;
 
@@ -193,6 +199,20 @@ class WorkspaceRuntimeProvider extends ChangeNotifier {
     _refreshGeneration++;
     lastStatus = null;
     notifyListeners();
+  }
+
+  /// Returns the runtime selected by the workspace's remote identity.
+  ///
+  /// Remote workspaces deliberately bypass the local proot/iSH runtime. When
+  /// a remote workspace is selected before its control configuration loads,
+  /// the returned MicroVM runtime still raises a clear configuration error on
+  /// its first operation.
+  WorkspaceRuntime? runtimeFor(Workspace workspace) {
+    final remoteId = workspace.remoteWorkspaceId;
+    if (workspace.isRemote && remoteId != null) {
+      return remoteRuntimeResolver?.call(remoteId) ?? runtime;
+    }
+    return runtime;
   }
 
   Future<RuntimeStatus> refresh() async {

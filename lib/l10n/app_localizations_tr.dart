@@ -21871,4 +21871,65 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Beklemeye geri taşı';
+
+  @override
+  String get workspaceRemoteTitle => 'Uzak MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => 'Uzak çalışma alanı kimliği';
+
+  @override
+  String get workspaceRemoteIdHint =>
+      'Kontrol düzlemindeki çalışma alanı kimliği';
+
+  @override
+  String get workspaceRemoteServerSettings => 'Uzak sunucu ayarları';
+
+  @override
+  String get workspaceRemoteServerUrl => 'Kontrol uç noktası URL\'si';
+
+  @override
+  String get workspaceRemoteServerToken => 'Erişim belirteci';
+
+  @override
+  String get workspaceRemoteSession => 'Oturum';
+
+  @override
+  String get workspaceRemoteStart => 'Oturumu başlat';
+
+  @override
+  String get workspaceRemoteStop => 'Oturumu durdur';
+
+  @override
+  String get workspaceRemoteSave => 'Sunucu ayarlarını kaydet';
+
+  @override
+  String get workspaceRemoteSaved => 'Uzak sunucu ayarları kaydedildi.';
+
+  @override
+  String get workspaceRemoteNotConfigured =>
+      'Önce kontrol uç noktası URL\'sini ve belirteci ayarlayın.';
+
+  @override
+  String get workspaceRemoteNoSession => 'Etkin oturum yok.';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return 'Bitiş $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => 'Durumu yenile';
+
+  @override
+  String get workspaceRemoteError => 'Uzak oturum başarısız oldu.';
+
+  @override
+  String get workspaceFilesCopy => 'Kopyala';
+
+  @override
+  String get workspaceFilesSearch => 'Ara';
+
+  @override
+  String get workspaceFilesCopyHere => 'Buraya kopyala';
 }

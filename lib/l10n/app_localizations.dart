@@ -37355,6 +37355,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move back to pending'**
   String get sessionTodoMarkPending;
+
+  /// Section title for remote MicroVM workspace settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote MicroVM'**
+  String get workspaceRemoteTitle;
+
+  /// Field label for the remote workspace ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote workspace ID'**
+  String get workspaceRemoteWorkspaceId;
+
+  /// Helper text for the remote workspace ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace ID in the control plane'**
+  String get workspaceRemoteIdHint;
+
+  /// Button label to edit the remote control server connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server settings'**
+  String get workspaceRemoteServerSettings;
+
+  /// Field label for the remote control endpoint URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Control endpoint URL'**
+  String get workspaceRemoteServerUrl;
+
+  /// Field label for the control endpoint bearer token.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token'**
+  String get workspaceRemoteServerToken;
+
+  /// Label for the current remote session status.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get workspaceRemoteSession;
+
+  /// Button label to start a remote workspace session.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get workspaceRemoteStart;
+
+  /// Button label to stop a remote workspace session.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop session'**
+  String get workspaceRemoteStop;
+
+  /// Button label to save remote server settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save server settings'**
+  String get workspaceRemoteSave;
+
+  /// Confirmation that remote server settings were saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server settings saved.'**
+  String get workspaceRemoteSaved;
+
+  /// Message shown when remote server connection settings are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the control endpoint URL and token first.'**
+  String get workspaceRemoteNotConfigured;
+
+  /// Message shown when a workspace has no active remote session.
+  ///
+  /// In en, this message translates to:
+  /// **'No active session.'**
+  String get workspaceRemoteNoSession;
+
+  /// Session expiry time label. {time} is a local date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {time}'**
+  String workspaceRemoteExpires(String time);
+
+  /// Button label to refresh the remote session status.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get workspaceRemoteRefresh;
+
+  /// Generic failure message for a remote session action.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote session failed.'**
+  String get workspaceRemoteError;
+
+  /// File browser action label to duplicate a file or folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get workspaceFilesCopy;
+
+  /// Search files button label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get workspaceFilesSearch;
+
+  /// File browser action label to copy an item into the selected folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy here'**
+  String get workspaceFilesCopyHere;
 }
 
 class _AppLocalizationsDelegate

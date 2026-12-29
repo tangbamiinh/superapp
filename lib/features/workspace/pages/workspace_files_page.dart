@@ -7,6 +7,7 @@ import 'package:Kelivo/features/workspace/workspace_layout.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/files/remote_file_browser.dart';
 
 class WorkspaceFilesPage extends StatelessWidget {
   const WorkspaceFilesPage({
@@ -35,6 +36,31 @@ class WorkspaceFilesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final workspaces = context.select<WorkspaceProvider, List<Workspace>>(
+      (provider) => provider.workspaces,
+    );
+    Workspace? workspace;
+    for (final item in workspaces) {
+      if (item.id == workspaceId) {
+        workspace = item;
+        break;
+      }
+    }
+    final remoteId = workspace?.remoteWorkspaceId;
+    if (workspace != null && workspace.isRemote && remoteId != null) {
+      if (useDesktopWorkspaceLayout(context)) {
+        return RemoteWorkspaceFilesDesktopLayout(
+          workspaceId: workspaceId,
+          remoteWorkspaceId: remoteId,
+          initialRelativePath: initialRelativePath ?? '',
+        );
+      }
+      return RemoteWorkspaceFilesMobileLayout(
+        workspaceId: workspaceId,
+        remoteWorkspaceId: remoteId,
+        initialRelativePath: initialRelativePath ?? '',
+      );
+    }
     if (useDesktopWorkspaceLayout(context)) {
       return WorkspaceFilesDesktopLayout(
         workspaceId: workspaceId,

@@ -45,6 +45,7 @@ import '../../../core/services/workspace/tool_run_registry.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/services/media/media_tool_executor.dart';
+import '../../../core/providers/remote_workspace_provider.dart';
 import '../../../core/providers/workspace_provider.dart';
 import '../../../utils/app_directories.dart';
 import 'ask_user_interaction_service.dart';
@@ -84,6 +85,7 @@ class ToolHandlerService {
       return WorkspaceToolsService(
         registry: providerSource.read<ToolRunRegistry>(),
         runtimeProvider: providerSource.read<WorkspaceRuntimeProvider>(),
+        remoteWorkspaces: providerSource.readOrNull<RemoteWorkspaceProvider>(),
         updateConversationExtras: chat.updateConversationExtras,
         readPermissionState: ConversationToolPermissions.forChat(chat).read,
         permissionChanges: chat,

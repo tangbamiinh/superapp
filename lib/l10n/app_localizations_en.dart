@@ -21761,4 +21761,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Move back to pending';
+
+  @override
+  String get workspaceRemoteTitle => 'Remote MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => 'Remote workspace ID';
+
+  @override
+  String get workspaceRemoteIdHint => 'Workspace ID in the control plane';
+
+  @override
+  String get workspaceRemoteServerSettings => 'Remote server settings';
+
+  @override
+  String get workspaceRemoteServerUrl => 'Control endpoint URL';
+
+  @override
+  String get workspaceRemoteServerToken => 'Access token';
+
+  @override
+  String get workspaceRemoteSession => 'Session';
+
+  @override
+  String get workspaceRemoteStart => 'Start session';
+
+  @override
+  String get workspaceRemoteStop => 'Stop session';
+
+  @override
+  String get workspaceRemoteSave => 'Save server settings';
+
+  @override
+  String get workspaceRemoteSaved => 'Remote server settings saved.';
+
+  @override
+  String get workspaceRemoteNotConfigured =>
+      'Set the control endpoint URL and token first.';
+
+  @override
+  String get workspaceRemoteNoSession => 'No active session.';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return 'Expires $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => 'Refresh status';
+
+  @override
+  String get workspaceRemoteError => 'Remote session failed.';
+
+  @override
+  String get workspaceFilesCopy => 'Copy';
+
+  @override
+  String get workspaceFilesSearch => 'Search';
+
+  @override
+  String get workspaceFilesCopyHere => 'Copy here';
 }

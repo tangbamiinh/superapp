@@ -91,3 +91,8 @@ internationalization.md
 .hermes/
 /android/.kotlin/
 /.artideck/
+
+# Remote MicroVM local build/deploy artifacts
+/remote/image/agent
+/remote/deploy/.state/
+/remote/agent/superapp-remote-agent

@@ -69,6 +69,18 @@ class WorkspaceToolContext {
   final bool skillsOnly;
 
   String get cwd {
+    if (workspace.isRemote) {
+      final raw = binding.cwd.replaceAll('\\', '/');
+      if (raw == '/workspace' ||
+          raw.startsWith('/workspace/') ||
+          raw == '/chat' ||
+          raw.startsWith('/chat/') ||
+          raw == '/tmp' ||
+          raw.startsWith('/tmp/')) {
+        return raw;
+      }
+      return '/workspace';
+    }
     final raw = binding.cwd.isNotEmpty ? binding.cwd : workspace.defaultCwd;
     return paths.normalizeCwd(raw.isEmpty ? null : raw);
   }

@@ -22180,4 +22180,65 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Вернуть в ожидание';
+
+  @override
+  String get workspaceRemoteTitle => 'Удалённая MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => 'ID удалённой рабочей области';
+
+  @override
+  String get workspaceRemoteIdHint =>
+      'ID рабочей области в контрольной плоскости';
+
+  @override
+  String get workspaceRemoteServerSettings => 'Настройки удалённого сервера';
+
+  @override
+  String get workspaceRemoteServerUrl => 'URL контрольной точки';
+
+  @override
+  String get workspaceRemoteServerToken => 'Токен доступа';
+
+  @override
+  String get workspaceRemoteSession => 'Сессия';
+
+  @override
+  String get workspaceRemoteStart => 'Запустить сессию';
+
+  @override
+  String get workspaceRemoteStop => 'Остановить сессию';
+
+  @override
+  String get workspaceRemoteSave => 'Сохранить настройки сервера';
+
+  @override
+  String get workspaceRemoteSaved => 'Настройки удалённого сервера сохранены.';
+
+  @override
+  String get workspaceRemoteNotConfigured =>
+      'Сначала укажите URL контрольной точки и токен.';
+
+  @override
+  String get workspaceRemoteNoSession => 'Нет активной сессии.';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return 'Истекает $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => 'Обновить статус';
+
+  @override
+  String get workspaceRemoteError => 'Ошибка удалённой сессии.';
+
+  @override
+  String get workspaceFilesCopy => 'Копировать';
+
+  @override
+  String get workspaceFilesSearch => 'Поиск';
+
+  @override
+  String get workspaceFilesCopyHere => 'Копировать сюда';
 }

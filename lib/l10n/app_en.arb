@@ -13690,8 +13690,7 @@
     "description": "Sean AI's sponsor description at the top of its provider details in Kelivo. The 20 free trials are chat requests. Keep the model brand 入梦 recognizable."
   },
   "@providerSponsorLaysoAiDescription": {
-    "description": "Sponsor copy on the LAYSO AI provider detail card. Describes its OpenAI-compatible API, pay-as-you-go pricing below 10% of the official price for select models, signup and referral rewards, and commissions on each referred top-up. Keep the 1🍪 credit amounts and brand names unchanged."
-,
+    "description": "Sponsor copy on the LAYSO AI provider detail card. Describes its OpenAI-compatible API, pay-as-you-go pricing below 10% of the official price for select models, signup and referral rewards, and commissions on each referred top-up. Keep the 1🍪 credit amounts and brand names unchanged.",
     "placeholders": {
       "appName": {
         "type": "String"
@@ -25409,8 +25408,7 @@
   },
   "creationGeminiCountHelp": "Gemini may return several images at once. {appName} keeps them all and stops sending requests once it reaches the selected total.",
   "@creationGeminiCountHelp": {
-    "description": "Help in the Gemini generateContent model editor and the image count picker in Creation. The chosen count is a target for the batch. All images in the last response are kept even if they exceed that target."
-,
+    "description": "Help in the Gemini generateContent model editor and the image count picker in Creation. The chosen count is a target for the batch. All images in the last response are kept even if they exceed that target.",
     "placeholders": {
       "appName": {
         "type": "String"
@@ -27491,8 +27489,7 @@
   },
   "appControlSubtitle": "Let this assistant manage {appName} settings and look up app capabilities.",
   "@appControlSubtitle": {
-    "description": "Subtitle of the App control switch in assistant settings."
-,
+    "description": "Subtitle of the App control switch in assistant settings.",
     "placeholders": {
       "appName": {
         "type": "String"
@@ -27513,8 +27510,7 @@
     "placeholders": {
       "name": {
         "type": "String"
-      }
-,
+      },
       "appName": {
         "type": "String"
       }
@@ -27695,7 +27691,11 @@
   "subagentGroupWorking": "{count, plural, =1{1 subtask} other{{count} subtasks}}",
   "@subagentGroupWorking": {
     "description": "Title of the delegation step while some subtasks are still running, queued or awaiting approval.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "@subagentDescription": {
     "description": "Field label for the short description that helps a parent choose a subagent."
@@ -27727,7 +27727,11 @@
   "subagentModelChoicesCount": "{count, plural, =0{None} other{{count} selected}}",
   "@subagentModelChoicesCount": {
     "description": "Value on the model picker row in delegation settings. {count} is the number of selected, available chat models for explicit overrides. Zero means overrides are disabled.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "modelSelectSheetClearSelection": "Clear",
   "@modelSelectSheetClearSelection": {
@@ -27770,7 +27774,11 @@
   "subagentFailedCount": "{count, plural, =1{1 failed} other{{count} failed}}",
   "@subagentFailedCount": {
     "description": "Status at the right of the delegation timeline header when some subtasks failed. Count is the number of failed subtasks.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "@subagentFailed": {
     "description": "Subtask row status after an unsuccessful model request."
@@ -28448,5 +28456,86 @@
   "sessionTodoMarkPending": "Move back to pending",
   "@sessionTodoMarkPending": {
     "description": "Tooltip of the button that moves an in-progress to-do item back to pending."
+  },
+  "workspaceRemoteTitle": "Remote MicroVM",
+  "@workspaceRemoteTitle": {
+    "description": "Section title for remote MicroVM workspace settings."
+  },
+  "workspaceRemoteWorkspaceId": "Remote workspace ID",
+  "@workspaceRemoteWorkspaceId": {
+    "description": "Field label for the remote workspace ID."
+  },
+  "workspaceRemoteIdHint": "Workspace ID in the control plane",
+  "@workspaceRemoteIdHint": {
+    "description": "Helper text for the remote workspace ID field."
+  },
+  "workspaceRemoteServerSettings": "Remote server settings",
+  "@workspaceRemoteServerSettings": {
+    "description": "Button label to edit the remote control server connection."
+  },
+  "workspaceRemoteServerUrl": "Control endpoint URL",
+  "@workspaceRemoteServerUrl": {
+    "description": "Field label for the remote control endpoint URL."
+  },
+  "workspaceRemoteServerToken": "Access token",
+  "@workspaceRemoteServerToken": {
+    "description": "Field label for the control endpoint bearer token."
+  },
+  "workspaceRemoteSession": "Session",
+  "@workspaceRemoteSession": {
+    "description": "Label for the current remote session status."
+  },
+  "workspaceRemoteStart": "Start session",
+  "@workspaceRemoteStart": {
+    "description": "Button label to start a remote workspace session."
+  },
+  "workspaceRemoteStop": "Stop session",
+  "@workspaceRemoteStop": {
+    "description": "Button label to stop a remote workspace session."
+  },
+  "workspaceRemoteSave": "Save server settings",
+  "@workspaceRemoteSave": {
+    "description": "Button label to save remote server settings."
+  },
+  "workspaceRemoteSaved": "Remote server settings saved.",
+  "@workspaceRemoteSaved": {
+    "description": "Confirmation that remote server settings were saved."
+  },
+  "workspaceRemoteNotConfigured": "Set the control endpoint URL and token first.",
+  "@workspaceRemoteNotConfigured": {
+    "description": "Message shown when remote server connection settings are missing."
+  },
+  "workspaceRemoteNoSession": "No active session.",
+  "@workspaceRemoteNoSession": {
+    "description": "Message shown when a workspace has no active remote session."
+  },
+  "workspaceRemoteExpires": "Expires {time}",
+  "@workspaceRemoteExpires": {
+    "description": "Session expiry time label. {time} is a local date and time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceRemoteRefresh": "Refresh status",
+  "@workspaceRemoteRefresh": {
+    "description": "Button label to refresh the remote session status."
+  },
+  "workspaceRemoteError": "Remote session failed.",
+  "@workspaceRemoteError": {
+    "description": "Generic failure message for a remote session action."
+  },
+  "workspaceFilesCopy": "Copy",
+  "@workspaceFilesCopy": {
+    "description": "File browser action label to duplicate a file or folder."
+  },
+  "workspaceFilesSearch": "Search",
+  "@workspaceFilesSearch": {
+    "description": "Search files button label."
+  },
+  "workspaceFilesCopyHere": "Copy here",
+  "@workspaceFilesCopyHere": {
+    "description": "File browser action label to copy an item into the selected folder."
   }
 }

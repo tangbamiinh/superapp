@@ -40,6 +40,17 @@ void main() {
       expect(decoded, workspace);
     });
 
+    test('remote workspace fields round trip and clear explicitly', () {
+      final workspace = sample().copyWith(remoteWorkspaceId: 'remote-1');
+      expect(workspace.isRemote, isTrue);
+      final decoded = Workspace.fromJson(workspace.toJson());
+      expect(decoded.remoteWorkspaceId, 'remote-1');
+      expect(decoded, workspace);
+      final cleared = workspace.copyWith(clearRemoteWorkspaceId: true);
+      expect(cleared.isRemote, isFalse);
+      expect(cleared.hashCode, isNot(workspace.hashCode));
+    });
+
     test('tool choices round trip independently and survive other edits', () {
       final original = sample();
       final disabled = original.copyWith(

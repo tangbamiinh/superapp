@@ -15,6 +15,7 @@ import 'package:Kelivo/features/workspace/widgets/workspace_tools_pane.dart';
 import 'package:Kelivo/features/workspace/widgets/desktop_workspace_button.dart';
 import 'package:Kelivo/features/workspace/widgets/files/file_browser.dart';
 import 'package:Kelivo/features/workspace/widgets/files/file_browser_ops.dart';
+import 'package:Kelivo/features/workspace/widgets/files/remote_file_browser.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
@@ -80,7 +81,12 @@ class _DesktopWorkspaceFilesState extends State<DesktopWorkspaceFiles> {
   }
 
   void _loadRoot() {
-    _root = context.read<WorkspaceProvider>().hostRootFor(widget.workspace);
+    final workspace = widget.workspace;
+    if (workspace.isRemote) {
+      _root = Future.value(workspace.remoteWorkspaceId!);
+      return;
+    }
+    _root = context.read<WorkspaceProvider>().hostRootFor(workspace);
   }
 
   @override
@@ -121,7 +127,9 @@ class _DesktopWorkspaceFilesState extends State<DesktopWorkspaceFiles> {
     final workspace = widget.workspace;
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    final runtime = context.watch<WorkspaceRuntimeProvider?>()?.runtime;
+    final runtime = context.watch<WorkspaceRuntimeProvider?>()?.runtimeFor(
+      widget.workspace,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -225,6 +233,13 @@ class _DesktopWorkspaceFilesState extends State<DesktopWorkspaceFiles> {
                 child: FutureBuilder<String>(
                   future: _root,
                   builder: (context, snapshot) {
+                    if (workspace.isRemote) {
+                      return RemoteFileBrowser(
+                        workspaceId: workspace.id,
+                        remoteWorkspaceId: workspace.remoteWorkspaceId!,
+                        initialRelativePath: widget.initialRelativePath ?? '',
+                      );
+                    }
                     if (snapshot.hasError) {
                       return Center(
                         child: DesktopWorkspaceButton(

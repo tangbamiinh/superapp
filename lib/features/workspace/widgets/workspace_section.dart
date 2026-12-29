@@ -347,7 +347,9 @@ class _WorkspaceSectionState extends State<WorkspaceSection> {
         ? workspaces.byId(binding.workspaceId!)
         : null;
     final runtimeProvider = context.watch<WorkspaceRuntimeProvider>();
-    final runtime = runtimeProvider.runtime;
+    final runtime = workspace == null
+        ? runtimeProvider.runtime
+        : runtimeProvider.runtimeFor(workspace);
     final env = context.watch<EnvironmentProvider>();
     final envManager = _resolvedEnvManager();
     final desktop = useDesktopWorkspaceLayout(context);
