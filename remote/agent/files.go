@@ -89,7 +89,7 @@ func (s *fileServer) handleStat(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w)
 		return
 	}
-	resolved, err := s.paths.resolve(queryPath(r))
+	resolved, err := s.resolvePath(r, queryPath(r))
 	if err != nil {
 		respondError(w, err)
 		return
@@ -132,7 +132,7 @@ func (s *fileServer) handleList(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w)
 		return
 	}
-	resolved, err := s.paths.resolve(queryPath(r))
+	resolved, err := s.resolvePath(r, queryPath(r))
 	if err != nil {
 		respondError(w, err)
 		return
@@ -191,7 +191,7 @@ func (s *fileServer) handleRead(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w)
 		return
 	}
-	resolved, err := s.paths.resolve(queryPath(r))
+	resolved, err := s.resolvePath(r, queryPath(r))
 	if err != nil {
 		respondError(w, err)
 		return
@@ -258,7 +258,7 @@ func (s *fileServer) handleWrite(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w)
 		return
 	}
-	resolved, err := s.paths.resolve(queryPath(r))
+	resolved, err := s.resolvePath(r, queryPath(r))
 	if err != nil {
 		respondError(w, err)
 		return
@@ -360,7 +360,7 @@ func (s *fileServer) handleMkdir(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	resolved, err := s.paths.resolve(req.Path)
+	resolved, err := s.resolvePath(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -382,12 +382,12 @@ func (s *fileServer) handleRename(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	from, err := s.paths.resolve(req.From)
+	from, err := s.resolvePath(r, req.From)
 	if err != nil {
 		respondError(w, err)
 		return
 	}
-	to, err := s.paths.resolve(req.To)
+	to, err := s.resolvePath(r, req.To)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -396,7 +396,18 @@ func (s *fileServer) handleRename(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "invalid_path", "the workspace root cannot be renamed")
 		return
 	}
+	if from.real == to.real {
+		writeJSON(w, http.StatusOK, map[string]any{"from": from.model, "path": to.model})
+		return
+	}
 	if _, err := os.Lstat(from.real); err != nil {
+		respondError(w, err)
+		return
+	}
+	if _, err := os.Lstat(to.real); err == nil {
+		writeAPIError(w, http.StatusConflict, "already_exists", "destination already exists")
+		return
+	} else if !errors.Is(err, os.ErrNotExist) {
 		respondError(w, err)
 		return
 	}
@@ -416,7 +427,7 @@ func (s *fileServer) handleDelete(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	resolved, err := s.paths.resolve(req.Path)
+	resolved, err := s.resolvePath(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -442,18 +453,27 @@ func (s *fileServer) handleCopy(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	from, err := s.paths.resolve(req.From)
+	from, err := s.resolvePath(r, req.From)
 	if err != nil {
 		respondError(w, err)
 		return
 	}
-	to, err := s.paths.resolve(req.To)
+	to, err := s.resolvePath(r, req.To)
 	if err != nil {
 		respondError(w, err)
 		return
 	}
 	if to.isRoot() {
 		writeAPIError(w, http.StatusBadRequest, "invalid_path", "cannot copy over the workspace root")
+		return
+	}
+	fromInfo, err := os.Lstat(from.real)
+	if err != nil {
+		respondError(w, err)
+		return
+	}
+	if fromInfo.IsDir() && withinRoot(from.real, to.real) {
+		writeAPIError(w, http.StatusBadRequest, "copy_into_self", "cannot copy a folder into itself")
 		return
 	}
 	if _, err := os.Lstat(to.real); err == nil {
@@ -555,7 +575,7 @@ func (s *fileServer) handleGlob(w http.ResponseWriter, r *http.Request) {
 	if req.Path == "" {
 		req.Path = "/workspace"
 	}
-	base, err := s.paths.resolve(req.Path)
+	base, err := s.resolvePath(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -630,7 +650,7 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 	if req.Path == "" {
 		req.Path = "/workspace"
 	}
-	base, err := s.paths.resolve(req.Path)
+	base, err := s.resolvePath(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -784,7 +804,7 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	source, err := s.paths.resolve(req.Path)
+	source, err := s.resolvePath(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -801,13 +821,24 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 	if req.Dest == "" {
 		req.Dest = source.model + ".zip"
 	}
-	dest, err := s.paths.resolve(req.Dest)
+	dest, err := s.resolvePath(r, req.Dest)
 	if err != nil {
 		respondError(w, err)
 		return
 	}
 	if dest.isRoot() || dest.real == source.real {
 		writeAPIError(w, http.StatusBadRequest, "invalid_path", "invalid zip destination")
+		return
+	}
+	if info.IsDir() && withinRoot(source.real, dest.real) {
+		writeAPIError(w, http.StatusBadRequest, "invalid_path", "zip destination cannot be inside the source folder")
+		return
+	}
+	if _, err := os.Lstat(dest.real); err == nil {
+		writeAPIError(w, http.StatusConflict, "already_exists", "destination already exists")
+		return
+	} else if !errors.Is(err, os.ErrNotExist) {
+		respondError(w, err)
 		return
 	}
 	if err := os.MkdirAll(filepath.Dir(dest.real), 0o755); err != nil {

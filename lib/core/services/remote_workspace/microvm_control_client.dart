@@ -134,7 +134,7 @@ class MicroVmControlClient {
       'POST',
       _uri('/session'),
       body: body,
-      timeout: const Duration(seconds: 90),
+      timeout: const Duration(seconds: 190),
     );
     return MicroVmSession.fromJson(response);
   }
@@ -148,14 +148,50 @@ class MicroVmControlClient {
   }
 
   Future<void> stopSession(String workspaceId) async {
-    await _send(
+    final response = await _send(
       'POST',
       _uri('/session/stop'),
       body: {'workspace_id': workspaceId},
+      timeout: const Duration(seconds: 45),
+    );
+    if (response['stopped'] == true) return;
+
+    final stopAfter = _epochFromJson(response['stop_after']);
+    if (stopAfter != null) {
+      final wait = stopAfter.difference(DateTime.now().toUtc());
+      if (!wait.isNegative) {
+        await Future<void>.delayed(wait + const Duration(seconds: 1));
+      }
+    }
+
+    final deadline = DateTime.now().add(const Duration(seconds: 240));
+    while (DateTime.now().isBefore(deadline)) {
+      try {
+        final status = await this.status(workspaceId);
+        if (!status.active) return;
+      } on RemoteWorkspaceException catch (error) {
+        final transient =
+            error.statusCode == 503 ||
+            error.code == 'network_error' ||
+            error.code == 'control_timeout';
+        if (!transient) rethrow;
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    throw const RemoteWorkspaceException(
+      code: 'stop_timeout',
+      message: 'The remote workspace is still stopping. Try again shortly.',
     );
   }
 
   void close() {
     if (_ownsHttp) _http.close();
   }
+}
+
+DateTime? _epochFromJson(Object? value) {
+  if (value is! num) return null;
+  final seconds = value.toInt();
+  if (seconds <= 0) return null;
+  return DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
 }

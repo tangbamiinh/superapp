@@ -2,10 +2,16 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+const chatScopeHeader = "X-Kelivo-Chat-Scope"
+
+var chatScopePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
 var (
 	errInvalidPath  = errors.New("path is outside the allowed workspace roots")
@@ -31,6 +37,36 @@ type resolvedPath struct {
 	real  string
 	root  string
 	rel   string
+}
+
+func (s *agentServer) resolvePath(r *http.Request, modelPath string) (resolvedPath, error) {
+	return s.files.resolvePath(r, modelPath)
+}
+
+func (s *fileServer) resolvePath(r *http.Request, modelPath string) (resolvedPath, error) {
+	scope := strings.TrimSpace(r.Header.Get(chatScopeHeader))
+	if scope == "" {
+		return s.paths.resolve(modelPath)
+	}
+	if !chatScopePattern.MatchString(scope) {
+		return resolvedPath{}, &apiError{
+			Status:  http.StatusBadRequest,
+			Code:    "invalid_chat_scope",
+			Message: "invalid chat scope",
+		}
+	}
+	scoped := *s.paths
+	scoped.chatRoot = filepath.Join(s.paths.chatRoot, scope)
+	clean := strings.TrimSpace(modelPath)
+	if strings.HasPrefix(clean, "/") {
+		clean = filepath.ToSlash(filepath.Clean(clean))
+		if clean == "/chat" || strings.HasPrefix(clean, "/chat/") {
+			if err := os.MkdirAll(scoped.chatRoot, 0o755); err != nil {
+				return resolvedPath{}, err
+			}
+		}
+	}
+	return scoped.resolve(modelPath)
 }
 
 func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {

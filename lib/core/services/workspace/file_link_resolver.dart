@@ -342,6 +342,7 @@ class FileLinkResolver {
             link.relativePath,
             remotePath,
             root,
+            chatScope: sessionId,
           );
           if (downloaded != null) return downloaded;
         }
@@ -410,14 +411,15 @@ class FileLinkResolver {
     Workspace workspace,
     String relativePath,
     String modelPath,
-    String root,
-  ) async {
+    String root, {
+    required String chatScope,
+  }) async {
     final provider = remoteWorkspaces;
     final remoteId = workspace.remoteWorkspaceId;
     if (provider == null || remoteId == null) return null;
     if (relativePath.isEmpty) return null;
     try {
-      final client = await provider.clientFor(remoteId);
+      final client = await provider.clientFor(remoteId, chatScope: chatScope);
       final stat = await client.stat(modelPath);
       if (!stat.exists || stat.isDir) return null;
       final file = File(p.joinAll([root, ...relativePath.split('/')]));

@@ -17,6 +17,7 @@ class WorkspaceToolContext {
     required this.outputsDir,
     this.conversationId,
     this.assistantId,
+    this.chatScope,
     this.permissionMode = ToolPermissionMode.requestApproval,
     this.runtimeStatus,
     this.runtimeRegistered = false,
@@ -63,6 +64,9 @@ class WorkspaceToolContext {
   final Directory outputsDir;
   final String? conversationId;
   final String? assistantId;
+
+  /// Per-conversation namespace for remote `/chat` files.
+  final String? chatScope;
   final ToolPermissionMode permissionMode;
   final RuntimeStatus? runtimeStatus;
   final bool runtimeRegistered;

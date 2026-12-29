@@ -50,6 +50,9 @@ env = {
     "MAX_DURATION": os.environ.get("REMOTE_MAX_DURATION", "28800"),
     "MAX_IDLE_SECONDS": os.environ.get("REMOTE_MAX_IDLE_SECONDS", "900"),
     "MAX_SUSPENDED_SECONDS": os.environ.get("REMOTE_MAX_SUSPENDED_SECONDS", "900"),
+    "START_WAIT_SECONDS": os.environ.get("REMOTE_START_WAIT_SECONDS", "110"),
+    "START_LOCK_SECONDS": os.environ.get("REMOTE_START_LOCK_SECONDS", "210"),
+    "EXPORT_GRACE_SECONDS": os.environ.get("REMOTE_EXPORT_GRACE_SECONDS", "75"),
 }
 
 exists = False
@@ -67,7 +70,7 @@ if not exists:
         Role=s["control_role_arn"],
         Handler="lambda_function.handler",
         Code={"ZipFile": zip_path.read_bytes()},
-        Timeout=60,
+        Timeout=180,
         MemorySize=256,
         Publish=True,
         Environment={"Variables": env},
@@ -78,7 +81,7 @@ else:
     lam.update_function_code(FunctionName=FUNCTION, ZipFile=zip_path.read_bytes(), Publish=True)
     lam.get_waiter("function_updated").wait(FunctionName=FUNCTION)
     lam.update_function_configuration(
-        FunctionName=FUNCTION, Timeout=60, MemorySize=256, Environment={"Variables": env}
+        FunctionName=FUNCTION, Timeout=180, MemorySize=256, Environment={"Variables": env}
     )
     print("updated function")
 lam.get_waiter("function_active_v2").wait(FunctionName=FUNCTION)

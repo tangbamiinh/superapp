@@ -80,7 +80,7 @@ func (s *agentServer) handleExec(w http.ResponseWriter, r *http.Request) {
 	if cwdModel == "" {
 		cwdModel = "/workspace"
 	}
-	resolved, err := s.paths.resolve(cwdModel)
+	resolved, err := s.resolvePath(r, cwdModel)
 	if err != nil {
 		sendError(err.Error())
 		return
@@ -252,7 +252,7 @@ func (s *agentServer) handlePTY(w http.ResponseWriter, r *http.Request) {
 	if cwdModel == "" {
 		cwdModel = "/workspace"
 	}
-	resolved, err := s.paths.resolve(cwdModel)
+	resolved, err := s.resolvePath(r, cwdModel)
 	if err != nil {
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("ERR: "+err.Error()))
 		return

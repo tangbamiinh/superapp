@@ -44,6 +44,20 @@ def control(method, path, body=None):
     return response.json()
 
 
+def stop_session_and_wait():
+    deadline = time.time() + 150
+    while True:
+        result = control("POST", "/session/stop", {"workspace_id": WORKSPACE})
+        if result.get("stopped") is True:
+            return result
+        check(time.time() < deadline, "control stop completes")
+        stop_after = result.get("stop_after")
+        delay = 5
+        if isinstance(stop_after, (int, float)):
+            delay = max(1, min(10, stop_after - time.time() + 1))
+        time.sleep(delay)
+
+
 def start_session():
     session = control("POST", "/session", {"workspace_id": WORKSPACE})
     endpoint = session.get("endpoint", "")
@@ -362,7 +376,7 @@ def main():
         marker = b"survives-s3-files"
         raw_write(first, "/workspace/persist.txt", marker)
         time.sleep(75)
-        stop = control("POST", "/session/stop", {"workspace_id": WORKSPACE})
+        stop = stop_session_and_wait()
         check(stop.get("stopped") is True, "control stop session")
         sessions.clear()
         second = start_session()
@@ -379,7 +393,7 @@ def main():
     finally:
         for session in sessions:
             try:
-                control("POST", "/session/stop", {"workspace_id": WORKSPACE})
+                stop_session_and_wait()
             except Exception as error:
                 print("cleanup stop failed:", error)
             break

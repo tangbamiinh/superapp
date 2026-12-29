@@ -309,7 +309,12 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
     });
   }
 
-  Future<String?> _pickFolder(String title) async {
+  bool _isExcludedFolder(String candidate, String? excludePath) {
+    if (excludePath == null || excludePath.isEmpty) return false;
+    return candidate == excludePath || candidate.startsWith('$excludePath/');
+  }
+
+  Future<String?> _pickFolder(String title, {String? excludePath}) async {
     final l10n = AppLocalizations.of(context)!;
     var folder = '';
     return showDialog<String>(
@@ -319,6 +324,7 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
           final remotePath = folder.isEmpty
               ? '/workspace'
               : '/workspace/$folder';
+          final selectionExcluded = _isExcludedFolder(folder, excludePath);
           return AlertDialog(
             title: Text(title),
             content: SizedBox(
@@ -331,9 +337,13 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
                   if (!snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  final folders =
-                      snapshot.data!.items.where((e) => e.isDir).toList()
-                        ..sort((a, b) => a.name.compareTo(b.name));
+                  final folders = snapshot.data!.items.where((e) {
+                    if (!e.isDir) return false;
+                    final candidate = folder.isEmpty
+                        ? e.name
+                        : '$folder/${e.name}';
+                    return !_isExcludedFolder(candidate, excludePath);
+                  }).toList()..sort((a, b) => a.name.compareTo(b.name));
                   final child = folder.isEmpty ? null : p.posix.dirname(folder);
                   return ListView(
                     children: [
@@ -371,7 +381,9 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
                 child: Text(l10n.workspaceFilesCancel),
               ),
               FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(folder),
+                onPressed: selectionExcluded
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(folder),
                 child: Text(l10n.workspaceFilesSelectDirectory),
               ),
             ],
@@ -383,7 +395,10 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
 
   Future<void> _move(RemoteWorkspaceEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
-    final target = await _pickFolder(l10n.workspaceFilesMoveTitle);
+    final target = await _pickFolder(
+      l10n.workspaceFilesMoveTitle,
+      excludePath: entry.isDir ? _childPath(entry.name) : null,
+    );
     if (target == null) return;
     final destination = target == _relativePath
         ? _childPath(entry.name)
@@ -399,7 +414,10 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
 
   Future<void> _copyTo(RemoteWorkspaceEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
-    final target = await _pickFolder(l10n.workspaceFilesCopyHere);
+    final target = await _pickFolder(
+      l10n.workspaceFilesCopyHere,
+      excludePath: entry.isDir ? _childPath(entry.name) : null,
+    );
     if (target == null || target == _relativePath) return;
     final destination = target.isEmpty ? entry.name : '$target/${entry.name}';
     await _runMutation(

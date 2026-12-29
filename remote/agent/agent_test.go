@@ -70,6 +70,138 @@ func doJSON(t *testing.T, client *http.Client, method, url string, body any, exp
 	return result
 }
 
+func doScopedJSON(
+	t *testing.T,
+	client *http.Client,
+	method, url string,
+	body any,
+	scope string,
+	expected int,
+) map[string]any {
+	t.Helper()
+	var reader io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reader = bytes.NewReader(raw)
+	}
+	request, err := http.NewRequest(method, url, reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	if scope != "" {
+		request.Header.Set(chatScopeHeader, scope)
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(response.Body)
+	if response.StatusCode != expected {
+		t.Fatalf("%s %s: got %d expected %d: %s", method, url, response.StatusCode, expected, raw)
+	}
+	var result map[string]any
+	if len(raw) > 0 && json.Valid(raw) {
+		_ = json.Unmarshal(raw, &result)
+	}
+	return result
+}
+
+func TestFileSafetyGuards(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	base := httpServer.URL
+
+	if err := os.MkdirAll(filepath.Join(workspace, "src", "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(workspace, "src", "file.txt"), []byte("source"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	doJSON(t, client, http.MethodPost, base+"/files/copy",
+		map[string]string{"from": "/workspace/src", "to": "/workspace/src/sub/copy"},
+		http.StatusBadRequest)
+	if _, err := os.Stat(filepath.Join(workspace, "src", "sub", "copy")); !os.IsNotExist(err) {
+		t.Fatalf("recursive copy destination exists: %v", err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workspace, "a.txt"), []byte("A"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(workspace, "b.txt"), []byte("B"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	doJSON(t, client, http.MethodPost, base+"/files/rename",
+		map[string]string{"from": "/workspace/a.txt", "to": "/workspace/b.txt"},
+		http.StatusConflict)
+	if data, _ := os.ReadFile(filepath.Join(workspace, "a.txt")); string(data) != "A" {
+		t.Fatalf("source changed after conflict: %q", data)
+	}
+	if data, _ := os.ReadFile(filepath.Join(workspace, "b.txt")); string(data) != "B" {
+		t.Fatalf("destination changed after conflict: %q", data)
+	}
+
+	zipPath := base + "/files/zip"
+	doJSON(t, client, http.MethodPost, zipPath,
+		map[string]string{"path": "/workspace/src", "dest": "/workspace/src.zip"},
+		http.StatusOK)
+	doJSON(t, client, http.MethodPost, zipPath,
+		map[string]string{"path": "/workspace/src", "dest": "/workspace/src.zip"},
+		http.StatusConflict)
+	doJSON(t, client, http.MethodPost, zipPath,
+		map[string]string{"path": "/workspace/src", "dest": "/workspace/src/inside.zip"},
+		http.StatusBadRequest)
+
+	writeRaw := func(scope, value string) {
+		request, err := http.NewRequest(http.MethodPost, base+"/files/write?path=/chat/note.txt", strings.NewReader(value))
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set(chatScopeHeader, scope)
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("scoped write %s: %d", scope, response.StatusCode)
+		}
+	}
+	writeRaw("session-a", "alpha")
+	writeRaw("session-b", "beta")
+	readScoped := func(scope string, expected int) string {
+		request, err := http.NewRequest(http.MethodGet, base+"/files/read?path=/chat/note.txt", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set(chatScopeHeader, scope)
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		raw, _ := io.ReadAll(response.Body)
+		if response.StatusCode != expected {
+			t.Fatalf("scoped read %s: got %d expected %d: %s", scope, response.StatusCode, expected, raw)
+		}
+		return string(raw)
+	}
+	if got := readScoped("session-a", http.StatusOK); got != "alpha" {
+		t.Fatalf("session-a read: %q", got)
+	}
+	if got := readScoped("session-b", http.StatusOK); got != "beta" {
+		t.Fatalf("session-b read: %q", got)
+	}
+	readScoped("", http.StatusNotFound)
+	readScoped("bad/scope", http.StatusBadRequest)
+}
+
 func TestFileLifecycle(t *testing.T) {
 	httpServer, _, workspace := newTestServer(t)
 	client := httpServer.Client()

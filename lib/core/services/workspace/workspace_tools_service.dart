@@ -197,6 +197,7 @@ class WorkspaceToolsService {
       outputsDir: Directory(p.join(sessionDir.path, 'outputs')),
       conversationId: conversationId,
       assistantId: conversation.assistantId,
+      chatScope: conversation.fileSessionId,
       runtimeStatus: status,
       runtimeRegistered: runtime != null,
     );
@@ -784,7 +785,10 @@ class WorkspaceToolsService {
       );
     }
 
-    final runtime = runtimeProvider.runtimeFor(ctx.workspace);
+    final runtime = runtimeProvider.runtimeFor(
+      ctx.workspace,
+      chatScope: ctx.chatScope,
+    );
     RuntimeStatus? status = ctx.runtimeStatus;
     if (runtime != null && status == null) {
       try {
@@ -1765,12 +1769,7 @@ class WorkspaceToolsService {
         (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
       return false;
     }
-    String normalized;
-    try {
-      normalized = _remoteModelPath(ctx, trimmed);
-    } on PathResolutionException {
-      return true;
-    }
+    final normalized = _lexicalModelPath(ctx, trimmed);
     if (normalized == '/skills' || normalized.startsWith('/skills/')) {
       return false;
     }
@@ -1779,6 +1778,13 @@ class WorkspaceToolsService {
       return false;
     }
     return true;
+  }
+
+  static String _lexicalModelPath(WorkspaceToolContext ctx, String raw) {
+    final base = ctx.cwd.startsWith('/') ? ctx.cwd : '/workspace';
+    return p.posix.normalize(
+      raw.startsWith('/') ? raw : p.posix.join(base, raw),
+    );
   }
 
   static String _remoteModelPath(
@@ -1791,10 +1797,7 @@ class WorkspaceToolsService {
       if (allowEmpty) return _remoteModelPath(ctx, ctx.cwd);
       throw const PathResolutionException('path must not be empty');
     }
-    final base = ctx.cwd.startsWith('/') ? ctx.cwd : '/workspace';
-    final normalized = p.posix.normalize(
-      trimmed.startsWith('/') ? trimmed : p.posix.join(base, trimmed),
-    );
+    final normalized = _lexicalModelPath(ctx, trimmed);
     final allowed =
         normalized == '/workspace' ||
         normalized.startsWith('/workspace/') ||
@@ -1825,7 +1828,7 @@ class WorkspaceToolsService {
         message: 'This workspace has no MicroVM workspace identifier.',
       );
     }
-    return provider.clientFor(remoteId);
+    return provider.clientFor(remoteId, chatScope: ctx.chatScope);
   }
 
   static String? _remoteLinkFor(String modelPath) {

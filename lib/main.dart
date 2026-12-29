@@ -1120,7 +1120,8 @@ class MyApp extends StatelessWidget {
           create: (ctx) {
             final provider = WorkspaceRuntimeProvider();
             final remote = ctx.read<RemoteWorkspaceProvider>();
-            provider.remoteRuntimeResolver = remote.runtimeFor;
+            provider.remoteRuntimeResolver = (id, {chatScope}) =>
+                remote.runtimeFor(id, chatScope: chatScope);
             final extras = ctx.read<_WorkspaceStackHolder>();
             final env = ctx.read<EnvironmentProvider>();
             provider.initialization = (() async {

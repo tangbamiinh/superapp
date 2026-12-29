@@ -18,12 +18,14 @@ class MicroVmWorkspaceClient {
   MicroVmWorkspaceClient({
     required this.workspaceId,
     required this.control,
+    this.chatScope,
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client(),
        _ownsHttp = httpClient == null;
 
   final String workspaceId;
   final MicroVmControlClient control;
+  final String? chatScope;
   final http.Client _http;
   final bool _ownsHttp;
 
@@ -35,6 +37,14 @@ class MicroVmWorkspaceClient {
   static const _tokenRefreshWindow = Duration(minutes: 45);
 
   MicroVmSession? get cachedSession => _session;
+
+  Map<String, String> _headersFor(MicroVmSession session) {
+    final scope = chatScope?.trim();
+    return {
+      session.header: session.authToken,
+      if (scope != null && scope.isNotEmpty) 'X-Kelivo-Chat-Scope': scope,
+    };
+  }
 
   Future<MicroVmSession> ensureSession({bool forceRefresh = false}) {
     if (_closed) {
@@ -111,9 +121,7 @@ class MicroVmWorkspaceClient {
         rethrow;
       }
       try {
-        return await action(_httpBase(session.endpoint), {
-          session.header: session.authToken,
-        });
+        return await action(_httpBase(session.endpoint), _headersFor(session));
       } on RemoteWorkspaceException catch (error) {
         lastError = error;
         if (attempt + 1 < maxAttempts && _isRetryable(error)) {
@@ -581,7 +589,7 @@ class MicroVmWorkspaceClient {
       try {
         return await WebSocket.connect(
           uri.toString(),
-          headers: {session.header: session.authToken},
+          headers: _headersFor(session),
         ).timeout(const Duration(seconds: 30));
       } on WebSocketException catch (error) {
         lastError = RemoteWorkspaceException(

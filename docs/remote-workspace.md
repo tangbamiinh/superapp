@@ -19,10 +19,11 @@ Flutter app
 `remote/control/lambda_function.py` is a bearer-protected Lambda Function URL.
 
 - One DynamoDB item per workspace (`workspace#<workspace_id>`).
-- `POST /session` creates or reuses a MicroVM. A conditional DynamoDB write serializes concurrent creation for one workspace.
-- `GET /session?workspace_id=...` reports session state and expiry.
-- `POST /session/stop` terminates the MicroVM and removes its record.
-- Defaults: maximum lifetime 8 hours, idle timeout 15 minutes, suspended timeout 15 minutes. All are environment-configurable and clamped.
+- `POST /session` creates or reuses a MicroVM. A conditional DynamoDB write serializes concurrent creation for one workspace. The start lock records the MicroVM ID as soon as it exists, waits up to 110 seconds for `RUNNING`, and expires after 210 seconds; the Lambda timeout is 180 seconds.
+- `GET /session?workspace_id=...` reports session state and expiry. A transient status-read failure returns `503 session_status_unavailable` without deleting the session record.
+- `POST /session/stop` marks an active session `STOPPING` and only calls `TerminateMicrovm` after the 75-second S3 Files export grace period. Stop requests during `STARTING` set a cancellation flag; the starter terminates its MicroVM instead of activating the session. `GET /session` finishes an expired `STOPPING` cleanup and is idempotent.
+- Start failures, cancellation, timeouts, and token-mint failures terminate the freshly created MicroVM and clear the start claim; a failed termination keeps the claim so cleanup can retry.
+- Defaults: maximum lifetime 8 hours, idle timeout 15 minutes, suspended timeout 15 minutes, start wait 110 seconds, start lock 210 seconds, export grace 75 seconds. These are environment-configurable.
 - The `run` lifecycle hook receives `workspace_id`, `purpose`, and a timestamp.
 - Authentication is still a shared bearer token in the Function URL. Per-device enrollment is not implemented.
 
@@ -31,9 +32,10 @@ Flutter app
 `remote/agent/` is a static Go binary (`CGO_ENABLED=0`, `linux/amd64`).
 
 - Data plane listens on `:8080`. Lifecycle hooks listen on `:9000` under `/aws/lambda-microvms/runtime/v1`.
-- Production mounts S3 Files at `/s3files`, links `/workspace` to `/s3files/workspaces/<workspace_id>`, and links `/chat` to `/workspace/.kelivo/chat`.
+- Production mounts S3 Files at `/s3files`, links `/workspace` to `/s3files/workspaces/<workspace_id>`, and links `/chat` to `/workspace/.kelivo/chat`. Requests carrying `X-Kelivo-Chat-Scope` map model `/chat` to `/workspace/.kelivo/chat/<conversation-session-id>` so conversations cannot see each other's attachments or outputs.
 - The resolver evaluates symlinks, resolves the deepest existing parent for new paths, rejects escapes outside allowed roots, and protects the roots from rename, delete, and overwrite.
 - Model path zones are `/workspace`, `/chat`, and `/tmp`. `/skills` and external mounts stay on the device and are not exposed by the remote agent.
+- Rename, move, and zip reject existing destinations with `409 already_exists`; copy and zip reject destinations inside the source folder with `400`. Model-visible paths stay `/chat/...` when chat scoping is used.
 - Maximum request body: 128 MiB. Limits: grep file size 8 MiB, grep results 500, glob results 2000, grep line 1 MiB.
 - Writes and zip output are staged in a temporary file and atomically renamed.
 
@@ -76,7 +78,7 @@ The Android SDK tools are x86_64-only. The image does not include an Android emu
 - `MicroVmRuntime`: implements the app's shell and PTY runtime contract.
 - Models and `RemoteWorkspaceException`.
 
-`RemoteWorkspaceProvider` persists the device-wide control URL in `BusinessPreferences` and the bearer token in `FlutterSecureStorage`. It requires HTTPS except localhost, `127.0.0.1`, and `10.0.2.2`. It caches one client and runtime per remote workspace ID and disposes them when the connection changes.
+`RemoteWorkspaceProvider` persists the device-wide control URL in `BusinessPreferences` and the bearer token in `FlutterSecureStorage`. It requires HTTPS except localhost, `127.0.0.1`, and `10.0.2.2`. It caches one client and runtime per remote workspace ID and optional conversation chat scope, and disposes them when the connection changes. `MicroVmControlClient.stopSession` polls until the control plane has finished the export grace period and terminated the session.
 
 A `Workspace` stores an optional `remoteWorkspaceId`. `WorkspaceRuntimeProvider.runtimeFor(workspace)` selects the remote runtime; local workspaces keep the existing runtime.
 
@@ -86,8 +88,9 @@ A `Workspace` stores an optional `remoteWorkspaceId`. `WorkspaceRuntimeProvider.
 
 `read_file`, `view_image`, `write_file`, `edit_file`, `list_dir`, `glob`, `grep`, and shell commands.
 
-- `/skills` and external mounts stay local.
+- `/skills` and external mounts stay local, including when the current cwd or a relative path resolves to them.
 - Relative paths normalize against the session cwd. A remote session uses `/workspace`.
+- Each conversation uses its own chat scope; attachments, outputs, shell cwd under `/chat`, and remote chat file links do not bleed across conversations.
 - Remote reads probe the first 8 KiB for binary data, read images fully for snapshots, and use ranged reads to collect enough text bytes for the requested line page. Page size stays 32 KiB of UTF-8-safe output.
 - Remote `edit_file` applies the normal local matcher and unified diff calculation before writing back.
 - Shell sync uploads local session files except `outputs/` before a remote command, capped at 200 files per run. Targeted reads of local `/chat/...` attachments upload a missing file.
@@ -98,7 +101,7 @@ A `Workspace` stores an optional `remoteWorkspaceId`. `WorkspaceRuntimeProvider.
 
 `FileLinkResolver` resolves remote workspace links on demand. Directories map to a local cache directory. Files download to `AppData/cache/remote_workspaces/<workspace_id>/workspace/...` and reuse a cache entry when it is at least as new as the remote file. Missing chat attachments or outputs download into the normal local session directory.
 
-The workspace Files page routes remote workspaces to `RemoteFileBrowser`. It supports refresh, hidden entries, upload, new folder, new text file, preview (read-only local cache), rename, delete, duplicate, copy to another folder, move, zip, path copy, and glob search. Desktop and mobile use separate page wrappers.
+The workspace Files page routes remote workspaces to `RemoteFileBrowser`. It supports refresh, hidden entries, upload, new folder, new text file, preview (read-only local cache), rename, delete, duplicate, copy to another folder, move, zip, path copy, and glob search. Folder move/copy pickers exclude the source subtree. Rename, move, and zip refuse to overwrite an existing destination and surface the server conflict. Desktop and mobile use separate page wrappers.
 
 Workspace settings expose a remote workspace ID and a remote server dialog for the control URL, token, session status, and start/stop actions. Deleting a remote workspace attempts to stop its session; it does not delete remote S3 files.
 
@@ -190,10 +193,11 @@ gofmt -w .
 go test ./...
 ```
 
-Python syntax checks:
+Python syntax checks and control tests:
 
 ```
 python3 -m py_compile remote/control/lambda_function.py remote/deploy/*.py
+python3 -m pytest remote/control/test_lambda_function.py
 ```
 
 Flutter checks:
@@ -226,7 +230,7 @@ Without `LIVE_STATE_FILE` or `CONTROL_URL`/`CONTROL_TOKEN`, that test is skipped
 ## Known limits and cautions
 
 - No cross-client file locking is implemented. Concurrent writers to one workspace are not verified.
-- S3 Files exports are asynchronous. A pilot write left about 65 seconds before termination survived; immediate termination after a write was not safe. Do not rely on an immediate stop after a write.
+- S3 Files exports are asynchronous. Stop keeps an active session in `STOPPING` for a 75-second export grace period before terminating, and the settings stop action waits for completion while workspace deletion starts the same stop in the background. Force-new starts during an active session are converted into this graceful stop.
 - Suspending preserves running processes; a final termination or replacement does not.
 - MicroVM sessions end at the configured maximum lifetime (default 8 hours). Work that must outlive the session belongs in `/workspace` or `/chat`, not in process memory or `/tmp`.
 - PTY reconnection across app backgrounding is not implemented.

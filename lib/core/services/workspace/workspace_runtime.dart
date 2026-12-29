@@ -190,7 +190,8 @@ class WorkspaceRuntimeProvider extends ChangeNotifier {
   WorkspaceRuntime? runtime;
 
   /// Resolves the runtime for a remote workspace, when one is registered.
-  WorkspaceRuntime? Function(String remoteWorkspaceId)? remoteRuntimeResolver;
+  WorkspaceRuntime? Function(String remoteWorkspaceId, {String? chatScope})?
+  remoteRuntimeResolver;
   RuntimeStatus? lastStatus;
   int _refreshGeneration = 0;
 
@@ -207,10 +208,11 @@ class WorkspaceRuntimeProvider extends ChangeNotifier {
   /// a remote workspace is selected before its control configuration loads,
   /// the returned MicroVM runtime still raises a clear configuration error on
   /// its first operation.
-  WorkspaceRuntime? runtimeFor(Workspace workspace) {
+  WorkspaceRuntime? runtimeFor(Workspace workspace, {String? chatScope}) {
     final remoteId = workspace.remoteWorkspaceId;
     if (workspace.isRemote && remoteId != null) {
-      return remoteRuntimeResolver?.call(remoteId) ?? runtime;
+      return remoteRuntimeResolver?.call(remoteId, chatScope: chatScope) ??
+          runtime;
     }
     return runtime;
   }

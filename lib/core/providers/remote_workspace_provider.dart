@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../database/business_preferences.dart';
 
 import '../services/remote_workspace/microvm_control_client.dart';
@@ -112,25 +113,50 @@ class RemoteWorkspaceProvider extends ChangeNotifier {
     );
   }
 
-  Future<MicroVmWorkspaceClient> clientFor(String remoteWorkspaceId) async {
+  String _cacheKey(String remoteWorkspaceId, String? chatScope) {
+    final scope = chatScope?.trim();
+    return scope == null || scope.isEmpty
+        ? remoteWorkspaceId
+        : '$remoteWorkspaceId#$scope';
+  }
+
+  Future<MicroVmWorkspaceClient> clientFor(
+    String remoteWorkspaceId, {
+    String? chatScope,
+  }) async {
     await ensureLoaded();
-    final existing = _clients[remoteWorkspaceId];
+    final key = _cacheKey(remoteWorkspaceId, chatScope);
+    final existing = _clients[key];
     if (existing != null) return existing;
     final client = MicroVmWorkspaceClient(
       workspaceId: remoteWorkspaceId,
       control: _ensureControlClient(),
+      chatScope: chatScope,
     );
-    _clients[remoteWorkspaceId] = client;
+    _clients[key] = client;
     return client;
   }
 
   /// Synchronous so runtime selection works during widget builds and tool
   /// resolution. The client factory inside the runtime awaits configuration.
-  MicroVmRuntime runtimeFor(String remoteWorkspaceId) {
+  MicroVmRuntime runtimeFor(String remoteWorkspaceId, {String? chatScope}) {
+    final key = _cacheKey(remoteWorkspaceId, chatScope);
     return _runtimes.putIfAbsent(
-      remoteWorkspaceId,
-      () => MicroVmRuntime(clientFactory: () => clientFor(remoteWorkspaceId)),
+      key,
+      () => MicroVmRuntime(
+        clientFactory: () => clientFor(remoteWorkspaceId, chatScope: chatScope),
+      ),
     );
+  }
+
+  Iterable<MicroVmWorkspaceClient> _clientsFor(String remoteWorkspaceId) {
+    final prefix = '$remoteWorkspaceId#';
+    return _clients.entries
+        .where(
+          (entry) =>
+              entry.key == remoteWorkspaceId || entry.key.startsWith(prefix),
+        )
+        .map((entry) => entry.value);
   }
 
   Future<MicroVmSessionStatus> status(String remoteWorkspaceId) async {
@@ -149,11 +175,12 @@ class RemoteWorkspaceProvider extends ChangeNotifier {
       forceNew: forceNew,
       maxDurationSeconds: maxDurationSeconds,
     );
-    final client = _clients[remoteWorkspaceId];
-    if (client != null && session.authToken.isNotEmpty) {
-      // The next request asks the control plane for a token through the normal
-      // client path, avoiding a second client-side copy of token bookkeeping.
-      client.resetSession();
+    for (final client in _clientsFor(remoteWorkspaceId)) {
+      if (session.authToken.isNotEmpty) {
+        // The next request asks the control plane for a token through the
+        // normal client path, avoiding a second client-side token copy.
+        client.resetSession();
+      }
     }
     notifyListeners();
     return session;
@@ -162,8 +189,9 @@ class RemoteWorkspaceProvider extends ChangeNotifier {
   Future<void> stopSession(String remoteWorkspaceId) async {
     await ensureLoaded();
     await _ensureControlClient().stopSession(remoteWorkspaceId);
-    final client = _clients[remoteWorkspaceId];
-    client?.resetSession();
+    for (final client in _clientsFor(remoteWorkspaceId)) {
+      client.resetSession();
+    }
     notifyListeners();
   }
 
