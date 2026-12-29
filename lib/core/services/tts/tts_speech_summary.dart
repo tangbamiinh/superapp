@@ -129,7 +129,8 @@ class TtsSpeechSummaryService {
   static const int maxSummaryChars = 600;
   static const Duration requestTimeout = Duration(seconds: 25);
 
-  static const String defaultPrompt = '''You write a short spoken summary of an assistant reply for a text-to-speech listener.
+  static const String defaultPrompt =
+      '''You write a short spoken summary of an assistant reply for a text-to-speech listener.
 Return only the summary: 1 to 3 short sentences of plain text.
 Use the same language as the reply.
 Keep the main facts and any action the user must take.
