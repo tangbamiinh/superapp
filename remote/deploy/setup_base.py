@@ -331,6 +331,7 @@ put_inline(
                 "Effect": "Allow",
                 "Action": [
                     "dynamodb:GetItem",
+                    "dynamodb:Scan",
                     "dynamodb:PutItem",
                     "dynamodb:DeleteItem",
                     "dynamodb:UpdateItem",

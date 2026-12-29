@@ -429,8 +429,8 @@ def _claim_microvm(workspace_id, claim_id, microvm_id, endpoint):
         result = table.update_item(
             Key={"pk": workspace_key(workspace_id)},
             ConditionExpression="#s = :starting AND lock_id = :lock",
-            UpdateExpression="SET microvm_id = :microvm, endpoint = :endpoint, updated_at = :now",
-            ExpressionAttributeNames={"#s": "status"},
+            UpdateExpression="SET microvm_id = :microvm, #endpoint = :endpoint, updated_at = :now",
+            ExpressionAttributeNames={"#s": "status", "#endpoint": "endpoint"},
             ExpressionAttributeValues={
                 ":starting": "STARTING",
                 ":lock": claim_id,
@@ -456,10 +456,10 @@ def _finalize_active(workspace_id, claim_id, info, endpoint):
                 "AND (attribute_not_exists(cancel_requested) OR cancel_requested = :false)"
             ),
             UpdateExpression=(
-                "SET #s = :active, state = :state, endpoint = :endpoint, updated_at = :now "
+                "SET #s = :active, #state = :state, #endpoint = :endpoint, updated_at = :now "
                 "REMOVE lock_id, lock_expires_at, cancel_requested, stop_requested_at"
             ),
-            ExpressionAttributeNames={"#s": "status"},
+            ExpressionAttributeNames={"#s": "status", "#state": "state", "#endpoint": "endpoint"},
             ExpressionAttributeValues={
                 ":starting": "STARTING",
                 ":active": "ACTIVE",
