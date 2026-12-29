@@ -10,7 +10,7 @@ name: Fork APK
 # version tag and `workflow_dispatch` (= write access) reach it, and the job
 # checks the repository name as a second gate.
 #
-# Auto build:      push app changes to minh (build = 1000 + workflow run number)
+# Auto build:      every push to minh (build = 1000 + workflow run number)
 # Cut a version:   git tag v1.3.9-93 && git push origin v1.3.9-93
 # Manual build:    Actions -> Fork APK -> Run workflow
 
@@ -25,13 +25,6 @@ on:
   push:
     branches: [minh]
     tags: ['v*']
-    paths:
-      - 'lib/**'
-      - 'android/**'
-      - 'assets/**'
-      - 'dependencies/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
   workflow_dispatch:
     inputs:
       build_number:
