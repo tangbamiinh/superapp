@@ -28,10 +28,13 @@ Map<String, String> _liveConfig() {
 
 void main() {
   final config = _liveConfig();
-  final skip = config.isEmpty ? 'Set LIVE_STATE_FILE or CONTROL_URL/CONTROL_TOKEN' : null;
+  final skip = config.isEmpty
+      ? 'Set LIVE_STATE_FILE or CONTROL_URL/CONTROL_TOKEN'
+      : null;
 
   test('Dart client works against a live MicroVM deployment', () async {
-    final workspaceId = Platform.environment['REMOTE_WORKSPACE_ID'] ?? 'dart-live-e2e';
+    final workspaceId =
+        Platform.environment['REMOTE_WORKSPACE_ID'] ?? 'dart-live-e2e';
     final control = MicroVmControlClient(
       baseUrl: config['url']!,
       token: config['token']!,
@@ -93,9 +96,7 @@ void main() {
       expect(exitFrame['exit_code'], 3);
       final output = frames
           .where((f) => f['type'] == 'output' && f['stream'] == 'stdout')
-          .map(
-            (f) => utf8.decode(base64Decode(f['data'] as String)),
-          )
+          .map((f) => utf8.decode(base64Decode(f['data'] as String)))
           .join();
       expect(output, 'DART_OK');
 
@@ -106,18 +107,16 @@ void main() {
       );
       final ptyOut = StringBuffer();
       final ptyDone = Completer<void>();
-      pty.listen(
-        (raw) {
-          if (raw is String) {
-            ptyOut.write(raw);
-          } else if (raw is List<int>) {
-            ptyOut.write(utf8.decode(raw, allowMalformed: true));
-          }
-          if (ptyOut.toString().contains('DART_PTY')) {
-            if (!ptyDone.isCompleted) ptyDone.complete();
-          }
-        },
-      );
+      pty.listen((raw) {
+        if (raw is String) {
+          ptyOut.write(raw);
+        } else if (raw is List<int>) {
+          ptyOut.write(utf8.decode(raw, allowMalformed: true));
+        }
+        if (ptyOut.toString().contains('DART_PTY')) {
+          if (!ptyDone.isCompleted) ptyDone.complete();
+        }
+      });
       pty.add(utf8.encode('echo DART_PTY\n'));
       await ptyDone.future.timeout(const Duration(seconds: 30));
       await pty.close();
