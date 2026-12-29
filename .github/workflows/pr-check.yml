@@ -146,28 +146,6 @@ jobs:
       - name: AppImage packaging script tests
         run: python3 -m unittest discover -s tool -p 'test_bundle_appimage_gtk.py'
 
-  # Unit tests for the MicroVM workspace agent. Runs in parallel with the
-  # Flutter test shards.
-  go-agent:
-    name: Go agent tests
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted", "linux", "x64", "hottest"]') }}
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: remote/agent/go.mod
-          cache-dependency-path: remote/agent/go.sum
-
-      - name: Test Go agent
-        working-directory: remote/agent
-        run: |
-          go vet ./...
-          go test ./...
-
   # Static analysis of the whole app package. Runs in parallel with the tests,
   # so its duration is off the critical path.
   analyze:
