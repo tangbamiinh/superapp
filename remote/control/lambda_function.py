@@ -269,6 +269,9 @@ def _recover_stale_start(record):
         except Exception as error:
             LOG.warning("stale start recovery failed for %s: %s", workspace_id, error)
             return False
+        if not microvm_id:
+            LOG.warning("stale start recovery returned no microvmId for %s", workspace_id)
+            return False
     if microvm_id and not terminate_if_present(microvm_id):
         if claim_id:
             _record_claim_vm(workspace_id, claim_id, microvm_id)
@@ -292,12 +295,20 @@ def _delete_claim(workspace_id, claim_id):
 
 def _delete_stopping(workspace_id, stop_after):
     try:
-        _delete_if(
-            workspace_id,
-            "#s = :stopping AND stop_after = :after",
-            {"#s": "status"},
-            {":stopping": "STOPPING", ":after": stop_after},
-        )
+        if stop_after:
+            _delete_if(
+                workspace_id,
+                "#s = :stopping AND stop_after = :after",
+                {"#s": "status"},
+                {":stopping": "STOPPING", ":after": stop_after},
+            )
+        else:
+            _delete_if(
+                workspace_id,
+                "#s = :stopping",
+                {"#s": "status"},
+                {":stopping": "STOPPING"},
+            )
     except Exception as error:
         LOG.warning("stopping cleanup failed for %s: %s", workspace_id, error)
 
@@ -758,7 +769,7 @@ def status_session(event):
     status = record.get("status")
     if status == "STARTING":
         lock_expires = _as_int(record.get("lock_expires_at"))
-        if lock_expires and lock_expires <= now:
+        if lock_expires <= now:
             if not _recover_stale_start(record):
                 return response(503, {"error": "session_cleanup_unavailable"})
             return response(
@@ -847,7 +858,7 @@ def stop_session(event):
             return _finish_stopping(workspace_id, record)
         if status == "STARTING":
             lock_expires = _as_int(record.get("lock_expires_at"))
-            if lock_expires and lock_expires <= now:
+            if lock_expires <= now:
                 if not _recover_stale_start(record):
                     return response(503, {"error": "session_cleanup_unavailable"})
                 return response(
@@ -982,6 +993,7 @@ def sweep_sessions():
         if not next_key:
             break
         scan_kwargs["ExclusiveStartKey"] = next_key
+    LOG.info("sweep completed: checked=%d cleaned=%d", checked, cleaned)
     return checked, cleaned
 
 

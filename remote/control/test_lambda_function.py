@@ -1,6 +1,7 @@
 import copy
 import importlib.util
 import json
+import logging
 import os
 import pathlib
 
@@ -46,13 +47,26 @@ def _split_top_level(value):
 class FakeTable:
     def __init__(self):
         self.items = {}
+        self.scan_page_size = None
 
     def get_item(self, Key):
         item = self.items.get(Key["pk"])
         return {"Item": copy.deepcopy(item)} if item else {}
 
-    def scan(self, **_):
-        return {"Items": copy.deepcopy(list(self.items.values()))}
+    def scan(self, ExclusiveStartKey=None, **_):
+        items = sorted(self.items.values(), key=lambda item: item["pk"])
+        start = 0
+        if ExclusiveStartKey:
+            keys = [item["pk"] for item in items]
+            start = keys.index(ExclusiveStartKey["pk"]) + 1
+        if self.scan_page_size:
+            page = items[start : start + self.scan_page_size]
+        else:
+            page = items[start:]
+        result = {"Items": copy.deepcopy(page)}
+        if self.scan_page_size and start + len(page) < len(items) and page:
+            result["LastEvaluatedKey"] = {"pk": page[-1]["pk"]}
+        return result
 
     def put_item(self, Item, ConditionExpression=None, **_):
         key = Item["pk"]
@@ -159,6 +173,8 @@ class FakeTable:
             )
         if text == "#s = :active":
             return item.get(status_name) == values[":active"]
+        if text == "#s = :stopping":
+            return item.get(status_name) == values[":stopping"]
         if text == "#s = :stopping AND stop_after = :after":
             return (
                 item.get(status_name) == values[":stopping"]
@@ -375,6 +391,122 @@ def test_sweep_cleans_expired_stopping_session():
     assert (checked, cleaned) == (1, 1)
     assert ("terminate", "microvm-sweep") in lambda_module.lm.calls
     assert "workspace#ws-sweep" not in lambda_module.table.items
+
+
+def test_sweep_logs_completion(caplog):
+    caplog.set_level(logging.INFO)
+    lambda_module.table.items["workspace#ws-log"] = {
+        "pk": "workspace#ws-log",
+        "workspace_id": "ws-log",
+        "status": "STOPPING",
+        "microvm_id": "microvm-log",
+        "stop_after": 1,
+    }
+    lambda_module.lm.microvms["microvm-log"] = {
+        "microvmId": "microvm-log",
+        "state": "RUNNING",
+        "endpoint": "log.example",
+    }
+    assert lambda_module.sweep_sessions() == (1, 1)
+    assert any(
+        "sweep completed: checked=1 cleaned=1" in record.getMessage()
+        for record in caplog.records
+    )
+
+
+def test_legacy_starting_without_lock_expiry_cleans_on_status():
+    lambda_module.table.items["workspace#ws-legacy-status"] = {
+        "pk": "workspace#ws-legacy-status",
+        "workspace_id": "ws-legacy-status",
+        "status": "STARTING",
+        "lock_id": "legacy-status-claim",
+        "started_at": 1,
+        "max_duration_seconds": 900,
+    }
+    response = lambda_module.handler(
+        make_event("GET", "/session", query={"workspace_id": "ws-legacy-status"}),
+        FakeContext(),
+    )
+    assert response["statusCode"] == 200
+    assert body_of(response)["state"] == "INACTIVE"
+    assert "workspace#ws-legacy-status" not in lambda_module.table.items
+    assert any(call[0] == "terminate" for call in lambda_module.lm.calls)
+
+
+def test_legacy_starting_without_lock_expiry_cleans_on_stop():
+    lambda_module.table.items["workspace#ws-legacy-stop"] = {
+        "pk": "workspace#ws-legacy-stop",
+        "workspace_id": "ws-legacy-stop",
+        "status": "STARTING",
+        "lock_id": "legacy-stop-claim",
+        "started_at": 1,
+        "max_duration_seconds": 900,
+    }
+    response = lambda_module.handler(
+        make_event("POST", "/session/stop", {"workspace_id": "ws-legacy-stop"}),
+        FakeContext(),
+    )
+    assert response["statusCode"] == 200
+    assert body_of(response)["stopped"] is True
+    assert "workspace#ws-legacy-stop" not in lambda_module.table.items
+
+
+def test_legacy_stopping_without_stop_after_is_cleaned():
+    lambda_module.table.items["workspace#ws-legacy-stopping"] = {
+        "pk": "workspace#ws-legacy-stopping",
+        "workspace_id": "ws-legacy-stopping",
+        "status": "STOPPING",
+        "microvm_id": "microvm-legacy-stopping",
+    }
+    lambda_module.lm.microvms["microvm-legacy-stopping"] = {
+        "microvmId": "microvm-legacy-stopping",
+        "state": "RUNNING",
+        "endpoint": "legacy-stopping.example",
+    }
+    assert lambda_module.sweep_sessions() == (1, 1)
+    assert ("terminate", "microvm-legacy-stopping") in lambda_module.lm.calls
+    assert "workspace#ws-legacy-stopping" not in lambda_module.table.items
+
+
+def test_stale_start_recovery_missing_microvm_id_keeps_claim():
+    lambda_module.table.items["workspace#ws-no-id-retry"] = {
+        "pk": "workspace#ws-no-id-retry",
+        "workspace_id": "ws-no-id-retry",
+        "status": "STARTING",
+        "lock_id": "legacy-no-id",
+        "lock_expires_at": 1,
+    }
+    lambda_module.lm.run_microvm = lambda **_: {}
+    result = lambda_module.handler(
+        {"internal_action": "sweep", "source": "kelivo-control-schedule"},
+        FakeContext(),
+    )
+    assert result == {"ok": True, "checked": 1, "cleaned": 0}
+    record = lambda_module.table.items["workspace#ws-no-id-retry"]
+    assert record["status"] == "STARTING"
+    assert record["lock_id"] == "legacy-no-id"
+
+
+def test_handler_rejects_wrong_control_token():
+    event = make_event("GET", "/session", query={"workspace_id": "ws-unauth"})
+    event["headers"]["authorization"] = "Bearer wrong-token"
+    response = lambda_module.handler(event, FakeContext())
+    assert response["statusCode"] == 401
+    assert body_of(response)["error"] == "unauthorized"
+
+
+def test_sweep_paginates_scan():
+    for index in range(3):
+        workspace_id = f"ws-page-{index}"
+        lambda_module.table.items[f"workspace#{workspace_id}"] = {
+            "pk": f"workspace#{workspace_id}",
+            "workspace_id": workspace_id,
+            "status": "STARTING",
+            "lock_id": f"page-lock-{index}",
+            "lock_expires_at": 9999999999,
+        }
+    lambda_module.table.scan_page_size = 1
+    assert lambda_module.sweep_sessions() == (3, 0)
 
 
 def test_run_failure_removes_start_claim():
