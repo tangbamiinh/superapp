@@ -2,11 +2,14 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../models/workspace.dart';
 import '../../models/workspace_binding.dart';
 import '../../models/conversation.dart';
+import '../../providers/remote_workspace_provider.dart';
 import '../../providers/workspace_provider.dart';
 import '../../providers/external_mounts_provider.dart';
 import '../../../utils/app_directories.dart';
+import '../remote_workspace/microvm_errors.dart';
 import 'workspace_paths.dart';
 
 enum KelivoLinkKind {
@@ -246,11 +249,13 @@ class FileLinkResolver {
     required this.workspaces,
     this.externalMounts,
     this.conversationById,
+    this.remoteWorkspaces,
   });
 
   final WorkspaceProvider workspaces;
   final ExternalMountsProvider? externalMounts;
   final Conversation? Function(String)? conversationById;
+  final RemoteWorkspaceProvider? remoteWorkspaces;
 
   Future<File?> resolveToHostFile(
     KelivoLink link, {
@@ -285,6 +290,9 @@ class FileLinkResolver {
         await workspaces.loaded;
         final workspace = workspaces.byId(binding.workspaceId!);
         if (workspace == null) return null;
+        if (workspace.isRemote) {
+          return _downloadRemoteWorkspaceEntry(workspace, link.relativePath);
+        }
         root = await workspaces.hostRootFor(workspace);
       case KelivoLinkKind.chatAttachment:
         root = p.join(
@@ -322,7 +330,102 @@ class FileLinkResolver {
       case KelivoLinkKind.terminal:
         return null;
     }
-    return _entryUnderRoot(root, link.relativePath);
+    try {
+      return _entryUnderRoot(root, link.relativePath);
+    } on FileLinkException {
+      final remotePath = _remoteChatPath(link.kind, link.relativePath);
+      if (remotePath != null) {
+        final remote = await _remoteWorkspaceFor(binding);
+        if (remote != null) {
+          final downloaded = await _downloadRemoteChatEntry(
+            remote,
+            link.relativePath,
+            remotePath,
+            root,
+          );
+          if (downloaded != null) return downloaded;
+        }
+      }
+      rethrow;
+    }
+  }
+
+  Future<Workspace?> _remoteWorkspaceFor(WorkspaceBinding binding) async {
+    if (!binding.isBound) return null;
+    await workspaces.loaded;
+    final workspace = workspaces.byId(binding.workspaceId!);
+    if (workspace == null || !workspace.isRemote) return null;
+    return workspace;
+  }
+
+  String? _remoteChatPath(KelivoLinkKind kind, String relativePath) {
+    return switch (kind) {
+      KelivoLinkKind.chatAttachment => '/chat/attachments/$relativePath',
+      KelivoLinkKind.chatOutput => '/chat/outputs/$relativePath',
+      KelivoLinkKind.chatFile => '/chat/$relativePath',
+      _ => null,
+    };
+  }
+
+  Future<FileSystemEntity?> _downloadRemoteWorkspaceEntry(
+    Workspace workspace,
+    String relativePath,
+  ) async {
+    final provider = remoteWorkspaces;
+    final remoteId = workspace.remoteWorkspaceId;
+    if (provider == null || remoteId == null) return null;
+    try {
+      final client = await provider.clientFor(remoteId);
+      final modelPath = relativePath.isEmpty
+          ? '/workspace'
+          : '/workspace/$relativePath';
+      final stat = await client.stat(modelPath);
+      if (!stat.exists) throw const FileLinkException(FileLinkFailure.missing);
+      final cache = await AppDirectories.getCacheDirectory();
+      final target = p.joinAll([
+        cache.path,
+        'remote_workspaces',
+        workspace.id,
+        'workspace',
+        ...relativePath.split('/').where((part) => part.isNotEmpty),
+      ]);
+      if (stat.isDir) {
+        await Directory(target).create(recursive: true);
+        return Directory(target);
+      }
+      final file = File(target);
+      if (await file.exists() &&
+          stat.modTime != null &&
+          !stat.modTime!.isAfter((await file.lastModified()).toUtc())) {
+        return file;
+      }
+      await client.downloadFile(modelPath, file);
+      return file;
+    } on RemoteWorkspaceException {
+      throw const FileLinkException(FileLinkFailure.missing);
+    }
+  }
+
+  Future<FileSystemEntity?> _downloadRemoteChatEntry(
+    Workspace workspace,
+    String relativePath,
+    String modelPath,
+    String root,
+  ) async {
+    final provider = remoteWorkspaces;
+    final remoteId = workspace.remoteWorkspaceId;
+    if (provider == null || remoteId == null) return null;
+    if (relativePath.isEmpty) return null;
+    try {
+      final client = await provider.clientFor(remoteId);
+      final stat = await client.stat(modelPath);
+      if (!stat.exists || stat.isDir) return null;
+      final file = File(p.joinAll([root, ...relativePath.split('/')]));
+      await client.downloadFile(modelPath, file);
+      return file;
+    } on RemoteWorkspaceException {
+      return null;
+    }
   }
 
   static bool _isSafeRelativePath(String relativePath) {

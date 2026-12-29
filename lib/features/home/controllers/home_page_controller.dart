@@ -44,6 +44,9 @@ import '../../../core/providers/memory_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/utils/scheduler_idle.dart';
 import '../../../core/services/tts/tts_text_selection.dart';
+import '../../../core/services/logging/flutter_logger.dart';
+import '../../../core/services/tts/tts_speech_summary.dart';
+import '../utils/model_display_helper.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/mobile_background.dart';
@@ -3080,6 +3083,12 @@ class HomePageController extends ChangeNotifier {
       _handleAssistantMessageFinished(message);
 
   int _speechProjectionEpoch = 0;
+  TtsSpeechSummaryService _ttsSpeechSummaryService = TtsSpeechSummaryService();
+
+  @visibleForTesting
+  void debugSetSpeechSummaryService(TtsSpeechSummaryService service) {
+    _ttsSpeechSummaryService = service;
+  }
 
   Future<void> speakMessage(ChatMessage message) async {
     await _speakAssistantMessage(message, autoPlay: false);
@@ -3118,17 +3127,102 @@ class HomePageController extends ChangeNotifier {
         epoch != _speechProjectionEpoch) {
       return;
     }
-    final text = projected.hasUi
-        ? projected.speech(mode)
-        : TtsTextSelection.apply(message.content, mode: mode);
+    final summary = await _spokenSummaryForMessage(message, sp);
+    if (!_context.mounted ||
+        _composerDisposed ||
+        epoch != _speechProjectionEpoch) {
+      return;
+    }
+    final String text;
+    if (summary != null) {
+      text = summary;
+    } else {
+      text = projected.hasUi
+          ? projected.speech(mode)
+          : TtsTextSelection.apply(message.content, mode: mode);
+    }
     if (text.trim().isEmpty) return;
     // Automatic narration acknowledges preparation, so ChatActions can release
     // generation resources while the independent speech session keeps running.
     await tts.speak(
       text,
       waitForCompletion: !autoPlay,
-      plainText: projected.hasUi,
+      plainText: summary != null || projected.hasUi,
     );
+  }
+
+  /// Spoken summary for TTS. Returns null when the normal text selection is
+  /// used instead: the feature is off, the reply is short, or generation
+  /// failed or found no model.
+  Future<String?> _spokenSummaryForMessage(
+    ChatMessage message,
+    SettingsProvider settings,
+  ) async {
+    if (!settings.ttsSpokenSummaryEnabled) return null;
+    if (message.role != 'assistant') return null;
+    if (message.content.trim().length <
+        TtsSpeechSummaryService.minSourceLength) {
+      return null;
+    }
+    try {
+      final temporary = _chatService.isTemporaryConversation(
+        message.conversationId,
+      );
+      if (!temporary) {
+        final cached = await _ttsSpeechSummaryService.readCached(message);
+        if (cached != null) return cached;
+      }
+
+      final model = _resolveSpeechSummaryModel(message, settings);
+      if (model == null) return null;
+      final conversation =
+          _chatService.getConversation(message.conversationId) ??
+          currentConversation;
+      return await _ttsSpeechSummaryService.generate(
+        message: message,
+        config: settings.getProviderConfig(model.providerKey),
+        modelId: model.modelId,
+        assistantId: conversation?.assistantId,
+        persist: !temporary,
+      );
+    } catch (e) {
+      FlutterLogger.log(
+        '[TtsSummary] Generation failed: $e',
+        tag: 'HomePageController',
+      );
+      return null;
+    }
+  }
+
+  /// Summary model order: the TTS summary model, then the title model, then
+  /// the conversation model.
+  ({String providerKey, String modelId})? _resolveSpeechSummaryModel(
+    ChatMessage message,
+    SettingsProvider settings,
+  ) {
+    var providerKey = settings.ttsSummaryModelProvider;
+    var modelId = settings.ttsSummaryModelId;
+    if (providerKey == null || modelId == null) {
+      providerKey = settings.titleModelProvider;
+      modelId = settings.titleModelId;
+    }
+    if (providerKey == null || modelId == null) {
+      final conversation =
+          _chatService.getConversation(message.conversationId) ??
+          currentConversation;
+      final assistant = _context
+          .read<AssistantProvider>()
+          .resolveConversationAssistant(conversation?.assistantId);
+      final chatModel = resolveChatModel(
+        settings,
+        conversation: conversation,
+        assistant: assistant,
+      );
+      providerKey = chatModel.providerKey;
+      modelId = chatModel.modelId;
+    }
+    if (providerKey == null || modelId == null) return null;
+    return (providerKey: providerKey, modelId: modelId);
   }
 
   void startMessageSelection({

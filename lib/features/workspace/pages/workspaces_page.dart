@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:Kelivo/core/models/workspace.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
+import '../widgets/remote_server_settings_dialog.dart';
+import '../../../core/providers/remote_workspace_provider.dart';
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/desktop/menu_anchor.dart';
 import 'package:Kelivo/features/settings/widgets/custom_theme_widgets.dart';
@@ -187,6 +189,13 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
       workspace.id,
       deleteFiles: linked ? false : deleteFiles,
     );
+    final remoteId = workspace.remoteWorkspaceId;
+    if (remoteId != null && mounted) {
+      final remote = context.read<RemoteWorkspaceProvider>();
+      if (remote.configured) {
+        unawaited(remote.stopSession(remoteId).catchError((Object _) {}));
+      }
+    }
   }
 
   void _openFiles(Workspace workspace) {
@@ -809,6 +818,7 @@ class _WorkspaceSettingsForm extends StatefulWidget {
 
 class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
   TextEditingController? _nameController;
+  TextEditingController? _remoteIdController;
   bool? _shellNeedsApproval;
   String? _defaultCwd;
   bool _cwdBusy = false;
@@ -824,6 +834,9 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
     );
     if (workspace == null) return;
     _nameController ??= TextEditingController(text: workspace.name);
+    _remoteIdController ??= TextEditingController(
+      text: workspace.remoteWorkspaceId ?? '',
+    )..addListener(_onRemoteIdChanged);
     _shellNeedsApproval ??= workspace.shellNeedsApproval;
     _defaultCwd ??= workspace.defaultCwd;
   }
@@ -831,7 +844,13 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
   @override
   void dispose() {
     _nameController?.dispose();
+    _remoteIdController?.removeListener(_onRemoteIdChanged);
+    _remoteIdController?.dispose();
     super.dispose();
+  }
+
+  void _onRemoteIdChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _save() async {
@@ -840,11 +859,14 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
     if (workspace == null || controller == null) return;
     final name = controller.text.trim();
     if (name.isEmpty) return;
+    final remoteId = _remoteIdController?.text.trim() ?? '';
     await context.read<WorkspaceProvider>().update(
       workspace.copyWith(
         name: name,
         shellNeedsApproval: _shellNeedsApproval ?? workspace.shellNeedsApproval,
         defaultCwd: _defaultCwd ?? workspace.defaultCwd,
+        remoteWorkspaceId: remoteId.isEmpty ? null : remoteId,
+        clearRemoteWorkspaceId: remoteId.isEmpty,
       ),
     );
     if (mounted) Navigator.of(context).pop();
@@ -852,7 +874,11 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
 
   Future<void> _pickCwd() async {
     final workspace = _workspace;
-    if (workspace == null || _cwdBusy) return;
+    if (workspace == null ||
+        _cwdBusy ||
+        (_remoteIdController?.text.trim().isNotEmpty ?? false)) {
+      return;
+    }
     setState(() => _cwdBusy = true);
     try {
       final l10n = AppLocalizations.of(context)!;
@@ -901,6 +927,42 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
             hintText: l10n.workspacesNameHint,
             inlineLabel: false,
             onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      SectionCard(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Text(
+              l10n.workspaceRemoteTitle,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          IosFormTextField(
+            label: l10n.workspaceRemoteWorkspaceId,
+            controller: _remoteIdController!,
+            hintText: l10n.workspaceRemoteIdHint,
+            inlineLabel: false,
+            onChanged: (_) => setState(() {}),
+          ),
+          const IosRowDivider(),
+          Builder(
+            builder: (context) {
+              final remote = context.watch<RemoteWorkspaceProvider?>();
+              return IosNavRow(
+                icon: Lucide.Monitor,
+                label: l10n.workspaceRemoteServerSettings,
+                detailText: remote?.configured == true
+                    ? l10n.searchServicesPageConfiguredStatus
+                    : l10n.workspaceRemoteNotConfigured,
+                onTap: () => showRemoteServerSettingsDialog(
+                  context,
+                  remoteWorkspaceId: _remoteIdController!.text.trim(),
+                ),
+              );
+            },
           ),
         ],
       ),

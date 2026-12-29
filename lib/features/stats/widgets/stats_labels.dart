@@ -34,6 +34,7 @@ class StatsLabels {
     UsagePurpose.toolRound => l10n.statsPagePurposeToolRound,
     UsagePurpose.title => l10n.statsPagePurposeTitleGeneration,
     UsagePurpose.summary => l10n.statsPagePurposeSummary,
+    UsagePurpose.ttsSummary => l10n.statsPagePurposeTtsSummary,
     UsagePurpose.translate => l10n.statsPagePurposeTranslate,
     UsagePurpose.ocr => l10n.statsPagePurposeOcr,
     UsagePurpose.suggestion => l10n.statsPagePurposeSuggestion,

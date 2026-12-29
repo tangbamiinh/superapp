@@ -119,7 +119,9 @@ class DesktopWorkspaceBar extends StatelessWidget {
     BuildContext context,
     Workspace workspace,
   ) async {
-    final runtime = context.read<WorkspaceRuntimeProvider>().runtime;
+    final runtime = context.read<WorkspaceRuntimeProvider>().runtimeFor(
+      workspace,
+    );
     if (runtime == null) return;
     final hostDir = await _hostDir(context, workspace);
     if (!context.mounted) return;
@@ -144,7 +146,9 @@ class DesktopWorkspaceBar extends StatelessWidget {
   }
 
   Future<void> _reveal(BuildContext context, Workspace workspace) async {
-    final runtime = context.read<WorkspaceRuntimeProvider>().runtime;
+    final runtime = context.read<WorkspaceRuntimeProvider>().runtimeFor(
+      workspace,
+    );
     if (runtime == null) return;
     final hostDir = await _hostDir(context, workspace);
     if (!context.mounted) return;

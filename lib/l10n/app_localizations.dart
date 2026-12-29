@@ -37355,6 +37355,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move back to pending'**
   String get sessionTodoMarkPending;
+
+  /// Section title for remote MicroVM workspace settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote MicroVM'**
+  String get workspaceRemoteTitle;
+
+  /// Field label for the remote workspace ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote workspace ID'**
+  String get workspaceRemoteWorkspaceId;
+
+  /// Helper text for the remote workspace ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace ID in the control plane'**
+  String get workspaceRemoteIdHint;
+
+  /// Button label to edit the remote control server connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server settings'**
+  String get workspaceRemoteServerSettings;
+
+  /// Field label for the remote control endpoint URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Control endpoint URL'**
+  String get workspaceRemoteServerUrl;
+
+  /// Field label for the control endpoint bearer token.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token'**
+  String get workspaceRemoteServerToken;
+
+  /// Label for the current remote session status.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get workspaceRemoteSession;
+
+  /// Button label to start a remote workspace session.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get workspaceRemoteStart;
+
+  /// Button label to stop a remote workspace session.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop session'**
+  String get workspaceRemoteStop;
+
+  /// Button label to save remote server settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save server settings'**
+  String get workspaceRemoteSave;
+
+  /// Confirmation that remote server settings were saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server settings saved.'**
+  String get workspaceRemoteSaved;
+
+  /// Message shown when remote server connection settings are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the control endpoint URL and token first.'**
+  String get workspaceRemoteNotConfigured;
+
+  /// Message shown when a workspace has no active remote session.
+  ///
+  /// In en, this message translates to:
+  /// **'No active session.'**
+  String get workspaceRemoteNoSession;
+
+  /// Session expiry time label. {time} is a local date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {time}'**
+  String workspaceRemoteExpires(String time);
+
+  /// Button label to refresh the remote session status.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get workspaceRemoteRefresh;
+
+  /// Generic failure message for a remote session action.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote session failed.'**
+  String get workspaceRemoteError;
+
+  /// File browser action label to duplicate a file or folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get workspaceFilesCopy;
+
+  /// Search files button label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get workspaceFilesSearch;
+
+  /// File browser action label to copy an item into the selected folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy here'**
+  String get workspaceFilesCopyHere;
+
+  /// Title of the switch row in TTS settings that enables the generated spoken summary for long assistant replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summary'**
+  String get ttsSettingsSpokenSummaryTitle;
+
+  /// Description of the spoken summary switch in TTS settings. Explains the extra model call and the fallback to the selected text selection mode when no summary exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one extra model call to write a short spoken version of long replies. When no summary exists, the selected text selection mode is used.'**
+  String get ttsSettingsSpokenSummaryDescription;
+
+  /// Title of the row in TTS settings that selects the model that writes the spoken summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summary model'**
+  String get ttsSettingsSpokenSummaryModelTitle;
+
+  /// Description of the spoken summary model row in TTS settings. States the default model order: the title model, then the conversation model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model that writes spoken summaries. Default: the title model, then the conversation model.'**
+  String get ttsSettingsSpokenSummaryModelDescription;
+
+  /// Trailing value of the spoken summary model row when no model is selected, and the inherit option that clears the selection back to the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get ttsSettingsSpokenSummaryModelDefault;
+
+  /// Usage statistics purpose label for the extra model calls that write TTS spoken summaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summaries'**
+  String get statsPagePurposeTtsSummary;
 }
 
 class _AppLocalizationsDelegate

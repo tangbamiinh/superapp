@@ -21088,4 +21088,83 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '대기 중으로 되돌리기';
+
+  @override
+  String get workspaceRemoteTitle => '원격 MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => '원격 작업 공간 ID';
+
+  @override
+  String get workspaceRemoteIdHint => '제어 플레인에서 작업 공간 ID';
+
+  @override
+  String get workspaceRemoteServerSettings => '원격 서버 설정';
+
+  @override
+  String get workspaceRemoteServerUrl => '제어 엔드포인트 URL';
+
+  @override
+  String get workspaceRemoteServerToken => '액세스 토큰';
+
+  @override
+  String get workspaceRemoteSession => '세션';
+
+  @override
+  String get workspaceRemoteStart => '세션 시작';
+
+  @override
+  String get workspaceRemoteStop => '세션 중지';
+
+  @override
+  String get workspaceRemoteSave => '서버 설정 저장';
+
+  @override
+  String get workspaceRemoteSaved => '원격 서버 설정이 저장되었습니다.';
+
+  @override
+  String get workspaceRemoteNotConfigured => '먼저 제어 엔드포인트 URL과 토큰을 설정하세요.';
+
+  @override
+  String get workspaceRemoteNoSession => '활성 세션이 없습니다.';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return '만료 $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => '상태 새로 고침';
+
+  @override
+  String get workspaceRemoteError => '원격 세션에 실패했습니다.';
+
+  @override
+  String get workspaceFilesCopy => '복사';
+
+  @override
+  String get workspaceFilesSearch => '검색';
+
+  @override
+  String get workspaceFilesCopyHere => '여기에 복사';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => '음성 요약';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      '추가 모델 호출 한 번으로 긴 답변의 짧은 음성 요약을 작성합니다. 요약이 없으면 선택한 텍스트 선택 모드를 사용합니다.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => '음성 요약 모델';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      '음성 요약을 작성하는 모델입니다. 기본값: 제목 모델, 그다음 대화 모델.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => '기본값';
+
+  @override
+  String get statsPagePurposeTtsSummary => '음성 요약';
 }

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/providers/external_mounts_provider.dart';
+import 'package:Kelivo/core/models/workspace.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/workspace/workspace_paths.dart';
@@ -33,23 +36,6 @@ Future<void> openTerminal(
   final manager = context.read<TerminalSessionManager>();
   final externalMounts = context.read<ExternalMountsProvider?>();
 
-  final runtime = runtimeProvider.runtime;
-  RuntimeStatus? status;
-  try {
-    status = await runtimeProvider.refresh();
-  } catch (_) {
-    status = runtimeProvider.lastStatus;
-  }
-  if (runtime == null || status == null || !status.ready) {
-    if (!context.mounted) return;
-    showAppSnackBar(
-      context,
-      message: status?.reason ?? l10n.terminalRuntimeUnavailable,
-      type: NotificationType.error,
-    );
-    return;
-  }
-
   final explicitWorkspaceId = workspaceId?.trim();
   final resolvedConversationId =
       explicitWorkspaceId != null && explicitWorkspaceId.isNotEmpty
@@ -65,6 +51,7 @@ Future<void> openTerminal(
           chatService: chatService,
         );
 
+  late final Workspace selectedWorkspace;
   late final List<Mount> mounts;
   late final String cwd;
   late final String title;
@@ -73,6 +60,7 @@ Future<void> openTerminal(
   late final String? boundConversationId;
 
   if (ctx != null && !ctx.skillsOnly) {
+    selectedWorkspace = ctx.workspace;
     mounts = ctx.paths.mounts;
     cwd = ctx.cwd;
     title = ctx.workspace.name.isNotEmpty
@@ -105,17 +93,29 @@ Future<void> openTerminal(
       );
       return;
     }
+    selectedWorkspace = workspace;
     late final String hostRoot;
-    try {
-      hostRoot = await workspaceProvider.hostRootFor(workspace);
-    } catch (error) {
-      if (!context.mounted) return;
-      showAppSnackBar(
-        context,
-        message: error.toString(),
-        type: NotificationType.error,
+    if (workspace.isRemote) {
+      final cache = await AppDirectories.getCacheDirectory();
+      hostRoot = p.join(
+        cache.path,
+        'remote_workspaces',
+        workspace.id,
+        'workspace',
       );
-      return;
+      await Directory(hostRoot).create(recursive: true);
+    } else {
+      try {
+        hostRoot = await workspaceProvider.hostRootFor(workspace);
+      } catch (error) {
+        if (!context.mounted) return;
+        showAppSnackBar(
+          context,
+          message: error.toString(),
+          type: NotificationType.error,
+        );
+        return;
+      }
     }
     final sessionsDir = await AppDirectories.getSessionsDirectory();
     final skillsDir = await AppDirectories.getSkillsDirectory();
@@ -131,6 +131,25 @@ Future<void> openTerminal(
     hostDir = hostRoot;
     boundWorkspaceId = workspace.id;
     boundConversationId = null;
+  }
+
+  final runtime =
+      runtimeProvider.runtimeFor(selectedWorkspace) ?? runtimeProvider.runtime;
+  RuntimeStatus? status;
+  try {
+    status = runtime == null ? null : await runtime.status();
+    runtimeProvider.lastStatus = status;
+  } catch (_) {
+    status = runtimeProvider.lastStatus;
+  }
+  if (runtime == null || status == null || !status.ready) {
+    if (!context.mounted) return;
+    showAppSnackBar(
+      context,
+      message: status?.reason ?? l10n.terminalRuntimeUnavailable,
+      type: NotificationType.error,
+    );
+    return;
   }
 
   if (!context.mounted) return;

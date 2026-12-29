@@ -1,0 +1,346 @@
+package main
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+func newTestServer(t *testing.T) (*httptest.Server, *agentServer, string) {
+	t.Helper()
+	root := t.TempDir()
+	workspace := filepath.Join(root, "workspace")
+	chat := filepath.Join(workspace, ".kelivo", "chat")
+	tmp := filepath.Join(root, "tmp")
+	for _, directory := range []string{workspace, chat, tmp} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	paths := newPathResolver(workspace, chat, tmp)
+	server := newAgentServer(paths)
+	httpServer := httptest.NewServer(server.mux())
+	t.Cleanup(httpServer.Close)
+	return httpServer, server, workspace
+}
+
+func doJSON(t *testing.T, client *http.Client, method, url string, body any, expected int) map[string]any {
+	t.Helper()
+	var reader io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reader = bytes.NewReader(raw)
+	}
+	request, err := http.NewRequest(method, url, reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(response.Body)
+	if response.StatusCode != expected {
+		t.Fatalf("%s %s: got %d expected %d: %s", method, url, response.StatusCode, expected, raw)
+	}
+	var result map[string]any
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &result); err != nil {
+			t.Fatalf("invalid JSON: %s", raw)
+		}
+	}
+	return result
+}
+
+func TestFileLifecycle(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	base := httpServer.URL
+
+	// Write and read text.
+	request, _ := http.NewRequest(http.MethodPost, base+"/files/write?path=/workspace/lib/main.go", strings.NewReader("package main\n\nfunc main() {}\n"))
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("write: %d %s", response.StatusCode, raw)
+	}
+	if _, err := os.Stat(filepath.Join(workspace, "lib", "main.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	stat := doJSON(t, client, http.MethodGet, base+"/files/stat?path=/workspace/lib/main.go", nil, http.StatusOK)
+	if stat["exists"] != true || stat["is_dir"] != false || int(stat["size"].(float64)) != len("package main\n\nfunc main() {}\n") {
+		t.Fatalf("unexpected stat: %v", stat)
+	}
+	list := doJSON(t, client, http.MethodGet, base+"/files/list?path=/workspace", nil, http.StatusOK)
+	items := list["items"].([]any)
+	foundLib := false
+	for _, item := range items {
+		if entry := item.(map[string]any); entry["name"] == "lib" && entry["is_dir"] == true {
+			foundLib = true
+		}
+	}
+	if !foundLib {
+		t.Fatalf("unexpected list: %v", list)
+	}
+
+	// Ranged read.
+	response, err = client.Get(base + "/files/read?path=/workspace/lib/main.go&offset=8&limit=4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = io.ReadAll(response.Body)
+	response.Body.Close()
+	if string(raw) != "main" {
+		t.Fatalf("ranged read: %q", raw)
+	}
+
+	// Chat maps to .kelivo/chat.
+	response, err = client.Post(base+"/files/write?path=/chat/notes.txt", "text/plain", strings.NewReader("note"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("chat write: %d", response.StatusCode)
+	}
+	if _, err := os.Stat(filepath.Join(workspace, ".kelivo", "chat", "notes.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	// Copy, rename, delete.
+	doJSON(t, client, http.MethodPost, base+"/files/copy", map[string]string{"from": "/workspace/lib", "to": "/workspace/copy"}, http.StatusOK)
+	doJSON(t, client, http.MethodPost, base+"/files/rename", map[string]string{"from": "/workspace/copy/main.go", "to": "/workspace/copy/app.go"}, http.StatusOK)
+	doJSON(t, client, http.MethodPost, base+"/files/mkdir", map[string]string{"path": "/workspace/empty/folder"}, http.StatusOK)
+	if _, err := os.Stat(filepath.Join(workspace, "copy", "app.go")); err != nil {
+		t.Fatal(err)
+	}
+	doJSON(t, client, http.MethodPost, base+"/files/delete", map[string]string{"path": "/workspace/copy"}, http.StatusOK)
+	if _, err := os.Stat(filepath.Join(workspace, "copy")); !os.IsNotExist(err) {
+		t.Fatalf("copy still exists: %v", err)
+	}
+
+	// Glob and grep.
+	rawRequest, _ := http.NewRequest(http.MethodPost, base+"/files/write?path=/workspace/pkg/a_test.go", strings.NewReader("package pkg\n// needle\n"))
+	rawResponse, err := client.Do(rawRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawResponse.Body.Close()
+	if rawResponse.StatusCode != http.StatusOK {
+		t.Fatalf("write fixture: status %d", rawResponse.StatusCode)
+	}
+	glob := doJSON(t, client, http.MethodPost, base+"/files/glob", map[string]string{"pattern": "**/*.go"}, http.StatusOK)
+	matches := glob["matches"].([]any)
+	if len(matches) != 2 {
+		t.Fatalf("glob matches: %v", matches)
+	}
+	grep := doJSON(t, client, http.MethodPost, base+"/files/grep", map[string]any{"pattern": "needle", "glob": "**/*.go"}, http.StatusOK)
+	grepMatches := grep["matches"].([]any)
+	if len(grepMatches) != 1 || grepMatches[0].(map[string]any)["line_number"].(float64) != 2 {
+		t.Fatalf("grep matches: %v", grep)
+	}
+
+	// Zip.
+	zipResult := doJSON(t, client, http.MethodPost, base+"/files/zip", map[string]string{"path": "/workspace/pkg", "dest": "/workspace/pkg.zip"}, http.StatusOK)
+	if zipResult["path"] != "/workspace/pkg.zip" {
+		t.Fatalf("zip result: %v", zipResult)
+	}
+	if _, err := os.Stat(filepath.Join(workspace, "pkg.zip")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPathIsolation(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	for _, path := range []string{"/workspace/../secret", "/etc/passwd", "/skills/x"} {
+		response, err := client.Get(httpServer.URL + "/files/read?path=" + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusForbidden && response.StatusCode != http.StatusBadRequest && response.StatusCode != http.StatusNotFound {
+			t.Fatalf("path %q allowed: %d", path, response.StatusCode)
+		}
+	}
+	outside := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(outside, []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(workspace, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	response, err := client.Get(httpServer.URL + "/files/read?path=/workspace/escape")
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusForbidden {
+		t.Fatalf("symlink escape allowed: %d", response.StatusCode)
+	}
+	doJSON(t, client, http.MethodPost, httpServer.URL+"/files/delete", map[string]string{"path": "/workspace"}, http.StatusBadRequest)
+	doJSON(t, client, http.MethodPost, httpServer.URL+"/files/copy", map[string]string{"from": "/workspace/escape", "to": "/workspace/copy"}, http.StatusForbidden)
+}
+
+func TestExecWebSocket(t *testing.T) {
+	httpServer, _, _ := newTestServer(t)
+	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/exec"
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	start := map[string]any{
+		"type":            "start",
+		"command":         "printf 'out'; printf 'err' >&2; exit 7",
+		"cwd":             "/workspace",
+		"timeout_seconds": 10,
+	}
+	if err := conn.WriteJSON(start); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	exitCode := -1
+	for {
+		_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		var frame wsFrame
+		if err := conn.ReadJSON(&frame); err != nil {
+			t.Fatal(err)
+		}
+		switch frame.Type {
+		case "output":
+			decoded, decodeErr := base64.StdEncoding.DecodeString(frame.Data)
+			if decodeErr != nil {
+				t.Fatal(decodeErr)
+			}
+			if frame.Stream == "stderr" {
+				stderr.Write(decoded)
+			} else {
+				stdout.Write(decoded)
+			}
+		case "exit":
+			exitCode = frame.ExitCode
+			if stdout.String() != "out" || stderr.String() != "err" || exitCode != 7 {
+				t.Fatalf("stdout=%q stderr=%q exit=%d", stdout.String(), stderr.String(), exitCode)
+			}
+			return
+		case "error":
+			t.Fatalf("exec error: %s", frame.Error)
+		}
+	}
+}
+
+func TestExecTimeout(t *testing.T) {
+	httpServer, _, _ := newTestServer(t)
+	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/exec"
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := conn.WriteJSON(map[string]any{
+		"type":            "start",
+		"command":         "sleep 5",
+		"cwd":             "/workspace",
+		"timeout_seconds": 0.2,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		var frame wsFrame
+		if err := conn.ReadJSON(&frame); err != nil {
+			t.Fatal(err)
+		}
+		if frame.Type == "exit" {
+			if !frame.TimedOut {
+				t.Fatal("expected timeout")
+			}
+			return
+		}
+		if frame.Type == "error" {
+			t.Fatal(frame.Error)
+		}
+	}
+}
+
+func TestPtyWebSocket(t *testing.T) {
+	httpServer, _, _ := newTestServer(t)
+	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/pty?cwd=/workspace&cols=80&rows=24"
+	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := conn.WriteMessage(websocket.BinaryMessage, []byte("printf pty-ok\\n\nexit\n")); err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	for {
+		_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		messageType, payload, err := conn.ReadMessage()
+		if err != nil {
+			break
+		}
+		if messageType == websocket.BinaryMessage {
+			output.Write(payload)
+		}
+		if strings.Contains(output.String(), "pty-ok") {
+			return
+		}
+	}
+	t.Fatalf("pty output did not contain marker: %q", output.String())
+}
+
+func TestWorkspaceIDValidation(t *testing.T) {
+	valid := []string{"default", "ws-1", "abc_DEF.2"}
+	for _, id := range valid {
+		if _, err := validateWorkspaceID(id); err != nil {
+			t.Errorf("expected %q valid: %v", id, err)
+		}
+	}
+	invalid := []string{"../evil", "with space", "a/b", ".hidden", ""}
+	// Empty becomes default and is accepted.
+	for _, id := range invalid {
+		resolved, err := validateWorkspaceID(id)
+		if id == "" && err == nil && resolved == "default" {
+			continue
+		}
+		if err == nil {
+			t.Errorf("expected %q invalid", id)
+		}
+	}
+}
+
+func TestExtractWorkspaceID(t *testing.T) {
+	body := []byte(fmt.Sprintf(`{"microvmId":"vm-1","runHookPayload":%q}`, `{"workspace_id":"alpha-1"}`))
+	if got := extractWorkspaceID(body); got != "alpha-1" {
+		t.Fatalf("extract workspace: %q", got)
+	}
+	if got := extractMicrovmID(body); got != "vm-1" {
+		t.Fatalf("extract microvm: %q", got)
+	}
+}

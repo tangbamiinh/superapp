@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -16,10 +17,14 @@ import '../../models/workspace_binding.dart';
 import '../../models/external_mount.dart';
 import '../../models/environment_variable.dart';
 import '../../providers/external_mounts_provider.dart';
+import '../../providers/remote_workspace_provider.dart';
 import '../../providers/workspace_provider.dart';
 import '../chat/chat_service.dart';
 import 'environment_output_redactor.dart';
 import 'file_link_resolver.dart';
+import '../remote_workspace/microvm_errors.dart';
+import '../remote_workspace/microvm_workspace_client.dart';
+import 'edit_matchers.dart';
 import 'host_file_tools.dart';
 import 'rtk_command_rewriter.dart';
 import 'rtk_provisioner.dart';
@@ -29,6 +34,7 @@ import '../conversation_tool_permissions.dart';
 import '../../models/tool_permission_mode.dart';
 import 'output_buffer.dart';
 import 'tool_run_registry.dart';
+import 'unified_diff.dart';
 import 'workspace_paths.dart';
 import 'workspace_runtime.dart';
 import 'desktop_shell.dart';
@@ -50,6 +56,7 @@ class WorkspaceToolsService {
   WorkspaceToolsService({
     ToolRunRegistry? registry,
     WorkspaceRuntimeProvider? runtimeProvider,
+    this.remoteWorkspaces,
     this.updateConversationExtras,
     this.readPermissionState,
     this.permissionChanges,
@@ -94,6 +101,7 @@ class WorkspaceToolsService {
 
   final ToolRunRegistry registry;
   final WorkspaceRuntimeProvider runtimeProvider;
+  final RemoteWorkspaceProvider? remoteWorkspaces;
   final ConversationExtrasUpdater? updateConversationExtras;
   final Listenable? permissionChanges;
   final ToolPermissionState? Function(String conversationId)?
@@ -128,14 +136,25 @@ class WorkspaceToolsService {
     if (workspace == null) return null;
 
     late final String hostRoot;
-    try {
-      hostRoot = await workspaceProvider.hostRootFor(workspace);
-    } catch (e) {
-      debugPrint('Workspace host root unavailable: $e');
-      return null;
+    if (workspace.isRemote) {
+      final cache = await AppDirectories.getCacheDirectory();
+      hostRoot = p.join(
+        cache.path,
+        'remote_workspaces',
+        workspace.id,
+        'workspace',
+      );
+      await Directory(hostRoot).create(recursive: true);
+    } else {
+      try {
+        hostRoot = await workspaceProvider.hostRootFor(workspace);
+      } catch (e) {
+        debugPrint('Workspace host root unavailable: $e');
+        return null;
+      }
     }
 
-    final runtime = runtimeProvider.runtime;
+    final runtime = runtimeProvider.runtimeFor(workspace);
     RuntimeStatus? status;
     if (runtime != null) {
       try {
@@ -144,9 +163,11 @@ class WorkspaceToolsService {
         debugPrint('Workspace runtime status failed: $e');
       }
     }
-    final sandboxed = runtime != null
-        ? (status?.sandboxed ?? false)
-        : (Platform.isAndroid || Platform.isIOS);
+    final sandboxed =
+        workspace.isRemote ||
+        (runtime != null
+            ? (status?.sandboxed ?? false)
+            : (Platform.isAndroid || Platform.isIOS));
 
     final sessionDir = await AppDirectories.sessionDir(
       conversation.fileSessionId,
@@ -572,10 +593,24 @@ class WorkspaceToolsService {
             environment: environment,
           );
         case 'read_file':
+          if (_useRemoteFileTool(ctx, args['path'])) {
+            return await _handleRemoteReadFile(ctx, args, access);
+          }
           return await _handleReadFile(ctx, args, access);
         case 'view_image':
+          if (_useRemoteFileTool(ctx, args['path'], allowUrl: true)) {
+            return await _handleRemoteViewImage(ctx, args, access);
+          }
           return await _handleViewImage(ctx, args, access);
         case 'write_file':
+          if (_useRemoteFileTool(ctx, args['path'])) {
+            return await _handleRemoteWriteFile(
+              ctx,
+              args,
+              access: access,
+              conversationId: conversationId,
+            );
+          }
           return await _handleWriteFile(
             ctx,
             args,
@@ -585,6 +620,14 @@ class WorkspaceToolsService {
             conversationId: conversationId,
           );
         case 'edit_file':
+          if (_useRemoteFileTool(ctx, args['path'])) {
+            return await _handleRemoteEditFile(
+              ctx,
+              args,
+              access: access,
+              conversationId: conversationId,
+            );
+          }
           return await _handleEditFile(
             ctx,
             args,
@@ -594,10 +637,19 @@ class WorkspaceToolsService {
             conversationId: conversationId,
           );
         case 'list_dir':
+          if (_useRemoteFileTool(ctx, args['path'] ?? ctx.cwd)) {
+            return await _handleRemoteListDir(ctx, args, access);
+          }
           return await _handleListDir(ctx, args, access);
         case 'glob':
+          if (_useRemoteFileTool(ctx, args['path'])) {
+            return await _handleRemoteGlob(ctx, args, access);
+          }
           return await _handleGlob(ctx, args, access);
         case 'grep':
+          if (_useRemoteFileTool(ctx, args['path'])) {
+            return await _handleRemoteGrep(ctx, args, access);
+          }
           return await _handleGrep(ctx, args, access);
         default:
           return _errorResult(
@@ -732,7 +784,7 @@ class WorkspaceToolsService {
       );
     }
 
-    final runtime = runtimeProvider.runtime;
+    final runtime = runtimeProvider.runtimeFor(ctx.workspace);
     RuntimeStatus? status = ctx.runtimeStatus;
     if (runtime != null && status == null) {
       try {
@@ -755,9 +807,16 @@ class WorkspaceToolsService {
       );
     }
 
-    final sandboxed = status.sandboxed;
+    final sandboxed = ctx.workspace.isRemote || status.sandboxed;
     final needsApproval = ctx.workspace.shellNeedsApproval || !sandboxed;
     await Directory(ctx.paths.tmpHostRoot).create(recursive: true);
+    if (ctx.workspace.isRemote) {
+      try {
+        await _syncSessionChatToRemote(ctx);
+      } catch (error) {
+        debugPrint('Remote attachment sync failed: $error');
+      }
+    }
     // Nothing asynchronous may come between this and the dispatch below: a
     // grant revoked in such a gap would still start the command.
     await access.permission.authorize(needed: needsApproval, arguments: args);
@@ -766,9 +825,10 @@ class WorkspaceToolsService {
       1,
       3600,
     );
-    final cwd = ctx.paths.normalizeCwd(
-      _stringArg(args, 'cwd', fallback: ctx.cwd),
-    );
+    final requestedCwd = _stringArg(args, 'cwd', fallback: ctx.cwd);
+    final cwd = ctx.workspace.isRemote
+        ? _remoteModelPath(ctx, requestedCwd)
+        : ctx.paths.normalizeCwd(requestedCwd);
     final env = <String, String>{
       if (!sandboxed) ...Platform.environment,
       'NO_COLOR': '1',
@@ -891,6 +951,13 @@ class WorkspaceToolsService {
         );
       }
 
+      if (ctx.workspace.isRemote) {
+        try {
+          await _syncRemoteChatOutputsToLocal(ctx);
+        } catch (error) {
+          debugPrint('Remote output sync failed: $error');
+        }
+      }
       final offload = await ToolOutputOffloader.maybeOffload(
         runId: runtimeRunId,
         stdout: stdout,
@@ -1568,6 +1635,8 @@ class WorkspaceToolsService {
         return 'Engine: Linux (PRoot); check /etc/os-release for distro';
       case 'ish':
         return 'Engine: Alpine (iSH)';
+      case 'microvm':
+        return 'Engine: Linux (MicroVM); files and shell use the remote workspace';
       case 'process':
       case 'fake':
         return 'Engine: native shell';
@@ -1684,6 +1753,867 @@ class WorkspaceToolsService {
     return null;
   }
 
+  static bool _useRemoteFileTool(
+    WorkspaceToolContext ctx,
+    Object? rawPath, {
+    bool allowUrl = false,
+  }) {
+    if (!ctx.workspace.isRemote) return false;
+    if (rawPath is! String || rawPath.trim().isEmpty) return true;
+    final trimmed = rawPath.trim();
+    if (allowUrl &&
+        (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
+      return false;
+    }
+    String normalized;
+    try {
+      normalized = _remoteModelPath(ctx, trimmed);
+    } on PathResolutionException {
+      return true;
+    }
+    if (normalized == '/skills' || normalized.startsWith('/skills/')) {
+      return false;
+    }
+    if (normalized == ExternalMount.root ||
+        normalized.startsWith('${ExternalMount.root}/')) {
+      return false;
+    }
+    return true;
+  }
+
+  static String _remoteModelPath(
+    WorkspaceToolContext ctx,
+    String raw, {
+    bool allowEmpty = false,
+  }) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      if (allowEmpty) return _remoteModelPath(ctx, ctx.cwd);
+      throw const PathResolutionException('path must not be empty');
+    }
+    final base = ctx.cwd.startsWith('/') ? ctx.cwd : '/workspace';
+    final normalized = p.posix.normalize(
+      trimmed.startsWith('/') ? trimmed : p.posix.join(base, trimmed),
+    );
+    final allowed =
+        normalized == '/workspace' ||
+        normalized.startsWith('/workspace/') ||
+        normalized == '/chat' ||
+        normalized.startsWith('/chat/') ||
+        normalized == '/tmp' ||
+        normalized.startsWith('/tmp/');
+    if (!allowed) {
+      throw const PathResolutionException(
+        'Path is outside the remote workspace sandbox',
+      );
+    }
+    return normalized;
+  }
+
+  Future<MicroVmWorkspaceClient> _remoteClient(WorkspaceToolContext ctx) async {
+    final provider = remoteWorkspaces;
+    if (provider == null) {
+      throw const RemoteWorkspaceException(
+        code: 'not_configured',
+        message: 'Remote workspace support is not registered in the app.',
+      );
+    }
+    final remoteId = ctx.workspace.remoteWorkspaceId?.trim();
+    if (remoteId == null || remoteId.isEmpty) {
+      throw const RemoteWorkspaceException(
+        code: 'not_configured',
+        message: 'This workspace has no MicroVM workspace identifier.',
+      );
+    }
+    return provider.clientFor(remoteId);
+  }
+
+  static String? _remoteLinkFor(String modelPath) {
+    if (modelPath == '/workspace') return 'kelivo://workspace/';
+    if (modelPath.startsWith('/workspace/')) {
+      return Uri(
+        scheme: 'kelivo',
+        host: 'workspace',
+        path: '/${modelPath.substring('/workspace/'.length)}',
+      ).toString();
+    }
+    if (modelPath == '/chat') return 'kelivo://chat/';
+    if (modelPath.startsWith('/chat/')) {
+      return Uri(
+        scheme: 'kelivo',
+        host: 'chat',
+        path: '/${modelPath.substring('/chat/'.length)}',
+      ).toString();
+    }
+    return null;
+  }
+
+  static WorkspaceToolFile _remoteFile(
+    String modelPath, {
+    bool isDirectory = false,
+    WorkspaceFileRole role = WorkspaceFileRole.referenced,
+  }) {
+    return WorkspaceToolFile(
+      path: modelPath,
+      link: _remoteLinkFor(modelPath),
+      isDirectory: isDirectory,
+      role: role,
+    );
+  }
+
+  static List<WorkspaceToolFile> _remoteReferencedFiles(
+    Iterable<String> paths, {
+    bool directories = false,
+  }) {
+    final seen = <String>{};
+    final files = <WorkspaceToolFile>[];
+    for (final path in paths) {
+      if (!seen.add(path)) continue;
+      files.add(_remoteFile(path, isDirectory: directories));
+    }
+    return files;
+  }
+
+  Future<void> _ensureRemoteChatUpload(
+    WorkspaceToolContext ctx,
+    MicroVmWorkspaceClient client,
+    String modelPath,
+  ) async {
+    if (!modelPath.startsWith('/chat/')) return;
+    final relative = modelPath.substring('/chat/'.length);
+    if (relative.isEmpty || relative.startsWith('outputs/')) return;
+    final local = File(
+      p.join(ctx.paths.sessionHostDir, p.joinAll(relative.split('/'))),
+    );
+    if (!await local.exists()) return;
+    final stat = await client.stat(modelPath);
+    if (stat.exists) return;
+    await client.writeFileFromPath(modelPath, local);
+  }
+
+  Future<void> _syncRemoteChatOutputsToLocal(WorkspaceToolContext ctx) async {
+    final client = await _remoteClient(ctx);
+    final localRoot = ctx.paths.sessionHostDir;
+    var downloaded = 0;
+    Future<void> walk(String remoteDir, String relativeDir) async {
+      if (downloaded >= 200) return;
+      final listing = await client.list(remoteDir);
+      for (final entry in listing.items) {
+        if (downloaded >= 200) return;
+        if (entry.name.endsWith('.part') || entry.name.startsWith('.')) {
+          continue;
+        }
+        final childRemote = '$remoteDir/${entry.name}';
+        final childRelative = relativeDir.isEmpty
+            ? entry.name
+            : '$relativeDir/${entry.name}';
+        if (entry.isDir) {
+          await walk(childRemote, childRelative);
+          continue;
+        }
+        final local = File(p.joinAll([localRoot, ...childRelative.split('/')]));
+        final stat = await local.stat();
+        final remoteTime = entry.modTime;
+        final localTime = stat.type == FileSystemEntityType.notFound
+            ? null
+            : stat.modified;
+        if (localTime != null &&
+            stat.size == entry.size &&
+            (remoteTime == null || !localTime.isBefore(remoteTime))) {
+          continue;
+        }
+        await local.parent.create(recursive: true);
+        await client.downloadFile(childRemote, local);
+        downloaded++;
+      }
+    }
+
+    try {
+      await walk('/chat/outputs', 'outputs');
+    } on RemoteWorkspaceException catch (error) {
+      if (!error.isNotFound) rethrow;
+    }
+  }
+
+  Future<void> _syncSessionChatToRemote(WorkspaceToolContext ctx) async {
+    if (!ctx.workspace.isRemote) return;
+    final provider = remoteWorkspaces;
+    if (provider == null) return;
+    final root = Directory(ctx.paths.sessionHostDir);
+    if (!await root.exists()) return;
+    final client = await _remoteClient(ctx);
+    var uploaded = 0;
+    await for (final entity in root.list(recursive: true, followLinks: false)) {
+      if (entity is! File) continue;
+      final relative = p
+          .relative(entity.path, from: root.path)
+          .replaceAll('\\', '/');
+      if (relative.startsWith('outputs/') || relative.endsWith('.part')) {
+        continue;
+      }
+      if (uploaded >= 200) break;
+      final modelPath = '/chat/$relative';
+      final localStat = await entity.stat();
+      final remoteStat = await client.stat(modelPath);
+      if (remoteStat.exists &&
+          remoteStat.size == localStat.size &&
+          remoteStat.modTime != null &&
+          !remoteStat.modTime!.isBefore(localStat.modified.toUtc())) {
+        continue;
+      }
+      await client.writeFileFromPath(modelPath, entity);
+      uploaded++;
+    }
+  }
+
+  Future<Object?> _handleRemoteReadFile(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args,
+    WorkspaceFileAccess access,
+  ) async {
+    const tool = 'read_file';
+    final rawPath = _stringArg(args, 'path');
+    if (rawPath.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'path is required',
+      );
+    }
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(ctx, rawPath);
+      final client = await _remoteClient(ctx);
+      await _ensureRemoteChatUpload(ctx, client, path);
+      final stat = await client.stat(path);
+      if (!stat.exists) {
+        return _errorResult(
+          tool: tool,
+          error: 'read_failed',
+          message: 'file not found: $path',
+        );
+      }
+      if (stat.isDir) {
+        return _errorResult(
+          tool: tool,
+          error: 'read_failed',
+          message: 'not a file: $path',
+        );
+      }
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        path: path,
+        files: [_remoteFile(path)],
+      );
+      final lower = path.toLowerCase();
+      final image =
+          lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.gif') ||
+          lower.endsWith('.webp') ||
+          lower.endsWith('.bmp');
+      if (image) {
+        final bytes = await client.readFile(path);
+        ToolCallCancellation.current?.throwIfCancelled();
+        final toolImage = await ToolImage.fromBytes(bytes);
+        final uri = await _snapshotImage(toolImage);
+        await _markToolsUsed(
+          ctx,
+          conversationId: ctx.conversationId,
+          status: 'ok',
+        );
+        return ClientToolResult(
+          '![](${encodeMarkdownImageDestination(uri)})',
+          metadata: <String, dynamic>{
+            ...meta.toJson(),
+            kMcpResultMetadataKey: mcpResultMetadata([uri]),
+          },
+        );
+      }
+      final probe = await client.readFile(
+        path,
+        limit: HostFileTools.binaryProbeBytes,
+      );
+      ToolCallCancellation.current?.throwIfCancelled();
+      if (probe.contains(0)) {
+        final shown = probe.length > 64 ? probe.sublist(0, 64) : probe;
+        final hex = shown
+            .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+            .join();
+        await _markToolsUsed(
+          ctx,
+          conversationId: ctx.conversationId,
+          status: 'ok',
+        );
+        return ClientToolResult(
+          jsonEncode(<String, Object?>{'binary': true, 'hex_preview': hex}),
+          metadata: meta.toJson(),
+        );
+      }
+      final start = (_intArg(args, 'offset') ?? 1) < 1
+          ? 1
+          : (_intArg(args, 'offset') ?? 1);
+      final pageLimitRaw = _intArg(args, 'limit');
+      final pageLimit = pageLimitRaw == null
+          ? null
+          : (pageLimitRaw < 1 ? 1 : pageLimitRaw);
+      // Read only enough leading bytes to satisfy the requested line page.
+      // This avoids downloading large text files for small reads.
+      const scanCapBytes = 8 << 20;
+      const chunkBytes = 256 << 10;
+      final targetLines = start + (pageLimit ?? 400) + 2;
+      final builder = BytesBuilder(copy: false);
+      var readOffset = 0;
+      while (readOffset < stat.size && readOffset < scanCapBytes) {
+        final remainingCap = scanCapBytes - readOffset;
+        final wanted = remainingCap < chunkBytes ? remainingCap : chunkBytes;
+        final chunk = await client.readFile(
+          path,
+          offset: readOffset,
+          limit: wanted,
+        );
+        if (chunk.isEmpty) break;
+        builder.add(chunk);
+        readOffset += chunk.length;
+        if ('\n'
+                .allMatches(
+                  utf8.decode(builder.toBytes(), allowMalformed: true),
+                )
+                .length >=
+            targetLines) {
+          break;
+        }
+        if (chunk.length < wanted) break;
+      }
+      final bytes = builder.takeBytes();
+      ToolCallCancellation.current?.throwIfCancelled();
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final lines = text
+          .replaceAll('\r\n', '\n')
+          .replaceAll('\r', '\n')
+          .split('\n');
+      if (text.endsWith('\n') && lines.isNotEmpty) lines.removeLast();
+      final buffer = StringBuffer();
+      var encodedBytes = 0;
+      var included = 0;
+      int? nextOffset;
+      for (var lineNumber = start; lineNumber <= lines.length; lineNumber++) {
+        if (pageLimit != null && included >= pageLimit) {
+          nextOffset = lineNumber;
+          break;
+        }
+        final rawLine = lines[lineNumber - 1];
+        final prefix = '${lineNumber.toString().padLeft(6)}|';
+        final lineBytes = utf8.encode(rawLine);
+        final size = prefix.length + lineBytes.length + 1;
+        if (encodedBytes + size > HostFileTools.readCapBytes && included > 0) {
+          nextOffset = lineNumber;
+          break;
+        }
+        const marker = ' [line truncated]';
+        final truncated = size > HostFileTools.readCapBytes;
+        final maxContent =
+            HostFileTools.readCapBytes -
+            prefix.length -
+            1 -
+            (truncated ? marker.length : 0);
+        var end = lineBytes.length.clamp(0, maxContent < 0 ? 0 : maxContent);
+        if (end < lineBytes.length) {
+          while (end > 0 && (lineBytes[end] & 0xc0) == 0x80) {
+            end--;
+          }
+        }
+        final lineText = utf8.decode(lineBytes.sublist(0, end));
+        final formatted = '$prefix$lineText${truncated ? marker : ''}\n';
+        buffer.write(formatted);
+        encodedBytes += utf8.encode(formatted).length;
+        included++;
+      }
+      // A trailing newline creates a final empty split element. Match the
+      // host reader by not showing an artificial last line for it.
+      final content = nextOffset == null
+          ? buffer.toString()
+          : '${buffer.toString()}(more lines: use offset=$nextOffset)';
+      await _markToolsUsed(
+        ctx,
+        conversationId: ctx.conversationId,
+        status: 'ok',
+      );
+      return ClientToolResult(content, metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(
+        tool: tool,
+        error: e.code == 'not_found' ? 'read_failed' : 'remote_error',
+        message: e.message,
+      );
+    }
+  }
+
+  Future<Object?> _handleRemoteViewImage(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args,
+    WorkspaceFileAccess access,
+  ) async {
+    const tool = 'view_image';
+    final rawPath = _stringArg(args, 'path');
+    if (rawPath.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'path must be a non-empty string',
+      );
+    }
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(ctx, rawPath);
+      final client = await _remoteClient(ctx);
+      await _ensureRemoteChatUpload(ctx, client, path);
+      final stat = await client.stat(path);
+      if (!stat.exists || stat.isDir) {
+        return _errorResult(
+          tool: tool,
+          error: 'view_image_failed',
+          message: stat.isDir ? 'path is a directory' : 'file not found',
+        );
+      }
+      final bytes = await client.readFile(path);
+      final image = await ToolImage.fromBytes(bytes);
+      final uri = await _snapshotImage(image);
+      await _markToolsUsed(
+        ctx,
+        conversationId: ctx.conversationId,
+        status: 'ok',
+      );
+      return ClientToolResult(
+        'Image (${image.width} x ${image.height}).\n![](${encodeMarkdownImageDestination(uri)})',
+        metadata: {
+          ...WorkspaceToolMetadata(
+            tool: tool,
+            status: 'ok',
+            path: path,
+            files: [_remoteFile(path)],
+          ).toJson(),
+          kMcpResultMetadataKey: mcpResultMetadata([uri]),
+        },
+      );
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on ToolImageException catch (e) {
+      return _errorResult(
+        tool: tool,
+        error: 'view_image_failed',
+        message: e.message,
+      );
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(
+        tool: tool,
+        error: 'view_image_failed',
+        message: e.message,
+      );
+    }
+  }
+
+  Future<Object?> _handleRemoteWriteFile(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args, {
+    required WorkspaceFileAccess access,
+    String? conversationId,
+  }) async {
+    const tool = 'write_file';
+    final rawPath = _stringArg(args, 'path');
+    if (rawPath.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'path is required',
+      );
+    }
+    if (!args.containsKey('content')) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'content is required',
+      );
+    }
+    final content = args['content']?.toString() ?? '';
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(ctx, rawPath);
+      final client = await _remoteClient(ctx);
+      final before = await client.stat(path);
+      if (before.exists && before.isDir) {
+        return _errorResult(
+          tool: tool,
+          error: 'write_failed',
+          message: 'path is a directory: $path',
+        );
+      }
+      final bytes = utf8.encode(content);
+      await client.writeFile(path, Uint8List.fromList(bytes));
+      final link = _remoteLinkFor(path);
+      final body = <String, Object?>{
+        'ok': true,
+        'path': path,
+        'bytes': bytes.length,
+        'created': !before.exists,
+        if (link != null) 'link': link,
+      };
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        path: path,
+        files: [
+          _remoteFile(
+            path,
+            role: before.exists
+                ? WorkspaceFileRole.modified
+                : WorkspaceFileRole.created,
+          ),
+        ],
+        created: !before.exists,
+        bytes: bytes.length,
+      );
+      await _markToolsUsed(ctx, conversationId: conversationId, status: 'ok');
+      return ClientToolResult(jsonEncode(body), metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(
+        tool: tool,
+        error: 'write_failed',
+        message: e.message,
+      );
+    }
+  }
+
+  Future<Object?> _handleRemoteEditFile(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args, {
+    required WorkspaceFileAccess access,
+    String? conversationId,
+  }) async {
+    const tool = 'edit_file';
+    final rawPath = _stringArg(args, 'path');
+    if (rawPath.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'path is required',
+      );
+    }
+    if (!args.containsKey('old_string') || !args.containsKey('new_string')) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'old_string and new_string are required',
+      );
+    }
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(ctx, rawPath);
+      final client = await _remoteClient(ctx);
+      final before = await client.stat(path);
+      if (!before.exists || before.isDir) {
+        return _errorResult(
+          tool: tool,
+          error: 'edit_failed',
+          message: before.isDir
+              ? 'path is a directory'
+              : 'file not found: $path',
+        );
+      }
+      String original;
+      try {
+        original = utf8.decode(await client.readFile(path));
+      } on FormatException {
+        return _errorResult(
+          tool: tool,
+          error: 'edit_failed',
+          message: 'file is not valid UTF-8 text',
+        );
+      }
+      final outcome = applyEdit(
+        original: original,
+        oldText: args['old_string']?.toString() ?? '',
+        newText: args['new_string']?.toString() ?? '',
+        replaceAll: _boolArg(args, 'replace_all'),
+      );
+      if (outcome is EditFailed) {
+        return _errorResult(
+          tool: tool,
+          error: 'edit_failed',
+          message: outcome.message,
+        );
+      }
+      final applied = outcome as EditApplied;
+      final diff = UnifiedDiff.compute(original, applied.updated, path: path);
+      if (applied.replacements > 0 && applied.updated != original) {
+        await client.writeFile(
+          path,
+          Uint8List.fromList(utf8.encode(applied.updated)),
+        );
+      }
+      final link = _remoteLinkFor(path);
+      final body = <String, Object?>{
+        'ok': true,
+        'path': path,
+        'replacements': applied.replacements,
+        'strategy': applied.strategy.id,
+        'added': diff.added,
+        'removed': diff.removed,
+        if (link != null) 'link': link,
+      };
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        path: path,
+        files: [
+          _remoteFile(
+            path,
+            role: applied.updated != original
+                ? WorkspaceFileRole.modified
+                : WorkspaceFileRole.referenced,
+          ),
+        ],
+        diff: diff.text,
+        added: diff.added,
+        removed: diff.removed,
+        diffTruncated: diff.truncated,
+        strategy: applied.strategy.id,
+      );
+      await _markToolsUsed(ctx, conversationId: conversationId, status: 'ok');
+      return ClientToolResult(jsonEncode(body), metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(tool: tool, error: 'edit_failed', message: e.message);
+    }
+  }
+
+  Future<Object?> _handleRemoteListDir(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args,
+    WorkspaceFileAccess access,
+  ) async {
+    const tool = 'list_dir';
+    final rawPath = _stringArg(args, 'path', fallback: ctx.cwd);
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(ctx, rawPath);
+      final client = await _remoteClient(ctx);
+      final depth = (_intArg(args, 'depth') ?? 1).clamp(1, 6);
+      final result = await _remoteWalkDirectory(client, path, depth);
+      final lines = <String>[
+        for (final entry in result.entries)
+          entry.isDirectory ? '${entry.path}/' : '${entry.path}  ${entry.size}',
+      ];
+      if (result.truncated) lines.add('... truncated');
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        path: path,
+        files: _remoteReferencedFiles([
+          path,
+          for (final entry in result.entries) entry.path,
+        ]),
+        filesTruncated: result.truncated,
+        count: result.entries.length,
+        truncated: result.truncated,
+      );
+      await _markToolsUsed(
+        ctx,
+        conversationId: ctx.conversationId,
+        status: 'ok',
+      );
+      return ClientToolResult(lines.join('\n'), metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(tool: tool, error: 'list_failed', message: e.message);
+    }
+  }
+
+  Future<({List<_RemoteListEntry> entries, bool truncated})>
+  _remoteWalkDirectory(
+    MicroVmWorkspaceClient client,
+    String root,
+    int depth,
+  ) async {
+    final entries = <_RemoteListEntry>[];
+    final truncated = await _remoteWalkInto(client, root, root, depth, entries);
+    return (entries: entries, truncated: truncated);
+  }
+
+  Future<bool> _remoteWalkInto(
+    MicroVmWorkspaceClient client,
+    String root,
+    String directory,
+    int remainingDepth,
+    List<_RemoteListEntry> out,
+  ) async {
+    const listCap = 400;
+    final listing = await client.list(directory);
+    final items = listing.items.where((item) => !item.isSymlink).toList();
+    items.sort((a, b) {
+      if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    var truncated = false;
+    for (final item in items) {
+      if (out.length >= listCap) return true;
+      if (item.name.startsWith('.') && item.isDir) {
+        // Hidden directories are still shown; recursion skips them below.
+      }
+      final modelPath = p.posix.join(directory, item.name);
+      out.add(
+        _RemoteListEntry(
+          path: modelPath,
+          isDirectory: item.isDir,
+          size: item.size,
+        ),
+      );
+      if (item.isDir && remainingDepth > 1 && !item.name.startsWith('.')) {
+        truncated =
+            await _remoteWalkInto(
+              client,
+              root,
+              modelPath,
+              remainingDepth - 1,
+              out,
+            ) ||
+            truncated;
+      }
+    }
+    return truncated || out.length >= listCap;
+  }
+
+  Future<Object?> _handleRemoteGlob(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args,
+    WorkspaceFileAccess access,
+  ) async {
+    const tool = 'glob';
+    final pattern = _stringArg(args, 'pattern');
+    if (pattern.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'pattern is required',
+      );
+    }
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      var base = _remoteModelPath(
+        ctx,
+        _optionalString(args, 'path') ?? ctx.cwd,
+        allowEmpty: true,
+      );
+      var patternForAgent = pattern;
+      if (pattern.startsWith('/')) {
+        final normalized = p.posix.normalize(pattern);
+        if (normalized.startsWith('/workspace/') ||
+            normalized == '/workspace' ||
+            normalized.startsWith('/chat/') ||
+            normalized == '/chat' ||
+            normalized.startsWith('/tmp/') ||
+            normalized == '/tmp') {
+          base = normalized.split('/').take(2).join('/');
+          patternForAgent = normalized.length <= base.length
+              ? '**/*'
+              : normalized.substring(base.length + 1);
+        } else {
+          throw const PathResolutionException(
+            'Glob pattern is outside the remote workspace sandbox',
+          );
+        }
+      }
+      final client = await _remoteClient(ctx);
+      final result = await client.glob(patternForAgent, path: base);
+      final lines = List<String>.from(result.matches);
+      if (result.truncated) lines.add('... truncated');
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        files: _remoteReferencedFiles(result.matches),
+        filesTruncated: result.truncated,
+        count: result.matches.length,
+        truncated: result.truncated,
+      );
+      await _markToolsUsed(
+        ctx,
+        conversationId: ctx.conversationId,
+        status: 'ok',
+      );
+      return ClientToolResult(lines.join('\n'), metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(tool: tool, error: 'glob_failed', message: e.message);
+    }
+  }
+
+  Future<Object?> _handleRemoteGrep(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args,
+    WorkspaceFileAccess access,
+  ) async {
+    const tool = 'grep';
+    final pattern = _stringArg(args, 'pattern');
+    if (pattern.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'pattern is required',
+      );
+    }
+    try {
+      await access.permission.authorize(needed: false, arguments: args);
+      final path = _remoteModelPath(
+        ctx,
+        _optionalString(args, 'path') ?? ctx.cwd,
+        allowEmpty: true,
+      );
+      final client = await _remoteClient(ctx);
+      final limit = _intArg(args, 'limit') ?? HostFileTools.defaultGrepLimit;
+      final result = await client.grep(
+        pattern,
+        path: path,
+        caseInsensitive: _boolArg(args, 'ignore_case'),
+        maxResults: limit < 1 ? 1 : limit,
+      );
+      final paths = <String>[];
+      final seen = <String>{};
+      final lines = <String>[];
+      for (final match in result.matches) {
+        lines.add('${match.path}:${match.lineNumber}: ${match.line}');
+        if (seen.add(match.path)) paths.add(match.path);
+      }
+      if (result.truncated) lines.add('... truncated');
+      final meta = WorkspaceToolMetadata(
+        tool: tool,
+        status: 'ok',
+        files: _remoteReferencedFiles(paths),
+        filesTruncated: result.truncated,
+        count: result.matches.length,
+        truncated: result.truncated,
+      );
+      await _markToolsUsed(
+        ctx,
+        conversationId: ctx.conversationId,
+        status: 'ok',
+      );
+      return ClientToolResult(lines.join('\n'), metadata: meta.toJson());
+    } on PathResolutionException catch (e) {
+      return _errorResult(tool: tool, error: 'path_error', message: e.message);
+    } on RemoteWorkspaceException catch (e) {
+      return _errorResult(tool: tool, error: 'grep_failed', message: e.message);
+    }
+  }
+
   static String _stringArg(
     Map<String, dynamic> args,
     String key, {
@@ -1715,4 +2645,16 @@ class WorkspaceToolsService {
     if (value is String) return value.toLowerCase() == 'true';
     return false;
   }
+}
+
+class _RemoteListEntry {
+  const _RemoteListEntry({
+    required this.path,
+    required this.isDirectory,
+    required this.size,
+  });
+
+  final String path;
+  final bool isDirectory;
+  final int size;
 }

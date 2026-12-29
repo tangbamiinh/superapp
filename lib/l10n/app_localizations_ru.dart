@@ -22180,4 +22180,85 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => 'Вернуть в ожидание';
+
+  @override
+  String get workspaceRemoteTitle => 'Удалённая MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => 'ID удалённой рабочей области';
+
+  @override
+  String get workspaceRemoteIdHint =>
+      'ID рабочей области в контрольной плоскости';
+
+  @override
+  String get workspaceRemoteServerSettings => 'Настройки удалённого сервера';
+
+  @override
+  String get workspaceRemoteServerUrl => 'URL контрольной точки';
+
+  @override
+  String get workspaceRemoteServerToken => 'Токен доступа';
+
+  @override
+  String get workspaceRemoteSession => 'Сессия';
+
+  @override
+  String get workspaceRemoteStart => 'Запустить сессию';
+
+  @override
+  String get workspaceRemoteStop => 'Остановить сессию';
+
+  @override
+  String get workspaceRemoteSave => 'Сохранить настройки сервера';
+
+  @override
+  String get workspaceRemoteSaved => 'Настройки удалённого сервера сохранены.';
+
+  @override
+  String get workspaceRemoteNotConfigured =>
+      'Сначала укажите URL контрольной точки и токен.';
+
+  @override
+  String get workspaceRemoteNoSession => 'Нет активной сессии.';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return 'Истекает $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => 'Обновить статус';
+
+  @override
+  String get workspaceRemoteError => 'Ошибка удалённой сессии.';
+
+  @override
+  String get workspaceFilesCopy => 'Копировать';
+
+  @override
+  String get workspaceFilesSearch => 'Поиск';
+
+  @override
+  String get workspaceFilesCopyHere => 'Копировать сюда';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => 'Голосовая сводка';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      'Один дополнительный вызов модели пишет короткую устную версию длинных ответов. Если сводки нет, используется выбранный режим выбора текста.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => 'Модель голосовой сводки';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      'Модель, которая пишет голосовые сводки. По умолчанию: модель заголовков, затем модель диалога.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => 'По умолчанию';
+
+  @override
+  String get statsPagePurposeTtsSummary => 'Голосовые сводки';
 }

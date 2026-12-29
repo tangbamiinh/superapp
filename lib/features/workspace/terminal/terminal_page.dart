@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/core/services/workspace/file_link_resolver.dart';
+import 'package:Kelivo/core/providers/workspace_provider.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
 import 'package:Kelivo/features/settings/widgets/custom_theme_widgets.dart';
 import 'package:Kelivo/features/workspace/terminal/terminal_session_manager.dart';
@@ -158,7 +159,14 @@ class _TerminalPageState extends State<TerminalPage> {
   }
 
   Future<void> _addSession() async {
-    final runtime = context.read<WorkspaceRuntimeProvider>().runtime;
+    final workspaceProvider = context.read<WorkspaceProvider?>();
+    final workspace = widget.workspaceId == null
+        ? null
+        : workspaceProvider?.byId(widget.workspaceId!);
+    final runtimeProvider = context.read<WorkspaceRuntimeProvider>();
+    final runtime = workspace == null
+        ? runtimeProvider.runtime
+        : runtimeProvider.runtimeFor(workspace) ?? runtimeProvider.runtime;
     if (runtime == null || !runtime.supportsPty) return;
     final manager = context.read<TerminalSessionManager>();
     final template = _active;

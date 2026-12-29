@@ -7,6 +7,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/tts_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/tts/tts_speech_summary.dart';
 import 'package:Kelivo/features/home/controllers/home_page_controller.dart';
 import 'package:Kelivo/features/home/controllers/scroll_controller.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
@@ -38,6 +39,15 @@ class _Speech extends TtsProvider {
   }) async {
     calls.add((text, plainText, waitForCompletion));
   }
+}
+
+class _CachedSummaryService extends TtsSpeechSummaryService {
+  _CachedSummaryService(this.summary);
+
+  final String summary;
+
+  @override
+  Future<String?> readCached(ChatMessage message) async => summary;
 }
 
 void main() {
@@ -108,6 +118,18 @@ void main() {
       );
       await Future.wait([old, newest]);
       expect(speech.calls, [('Newest answer', false, true)]);
+      speech.calls.clear();
+      final longMessage = ChatMessage(
+        id: 'long',
+        conversationId: 'c',
+        role: 'assistant',
+        content: List<String>.filled(80, 'word').join(' '),
+      )..hydrateGenerationState(GenerationRunState.completed);
+      controller.debugSetSpeechSummaryService(
+        _CachedSummaryService('Short spoken summary.'),
+      );
+      await controller.speakMessage(longMessage);
+      expect(speech.calls, [('Short spoken summary.', true, true)]);
       await tester.pumpWidget(const SizedBox.shrink());
       stop();
       registry.dispose();

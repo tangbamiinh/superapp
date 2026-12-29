@@ -8,6 +8,7 @@ import 'package:Kelivo/features/workspace/pages/workspace_files_page.dart';
 import 'package:Kelivo/features/workspace/widgets/workspace_tools_pane.dart';
 import 'package:Kelivo/features/workspace/terminal/open_terminal.dart';
 import 'package:Kelivo/features/workspace/widgets/files/file_browser.dart';
+import '../widgets/files/remote_file_browser.dart';
 import 'package:Kelivo/features/workspace/widgets/files/file_browser_ops.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
@@ -168,6 +169,12 @@ class WorkspaceFilesBodyState extends State<WorkspaceFilesBody> {
   }
 
   Future<void> _load() async {
+    if (widget.workspace.isRemote) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onBrowserReady?.call();
+      });
+      return;
+    }
     try {
       final provider = context.read<WorkspaceProvider>();
       final path = await provider.hostRootFor(widget.workspace);
@@ -187,6 +194,14 @@ class WorkspaceFilesBodyState extends State<WorkspaceFilesBody> {
 
   @override
   Widget build(BuildContext context) {
+    final workspace = widget.workspace;
+    if (workspace.isRemote) {
+      return RemoteFileBrowser(
+        workspaceId: workspace.id,
+        remoteWorkspaceId: workspace.remoteWorkspaceId!,
+        initialRelativePath: widget.initialRelativePath ?? '',
+      );
+    }
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     if (_error != null) {

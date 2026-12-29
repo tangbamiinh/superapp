@@ -140,6 +140,8 @@ final class BusinessKeyRegistry {
     'tts_selected_service_id_v1',
     'tts_auto_play_assistant_replies_v1',
     'tts_text_selection_mode_v1',
+    'tts_spoken_summary_enabled_v1',
+    'tts_summary_model_v1',
     'tts_speech_rate_v1',
     'tts_playback_speed_v1',
     'tts_pitch_v1',

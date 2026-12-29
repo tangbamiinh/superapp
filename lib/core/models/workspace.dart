@@ -7,6 +7,10 @@ class Workspace {
   final String name;
   final WorkspaceKind kind;
   final String? hostPath;
+
+  /// When set, this workspace's file and shell operations run in the MicroVM
+  /// workspace identified by this value instead of the local host directory.
+  final String? remoteWorkspaceId;
   final bool shellNeedsApproval;
   final String defaultCwd;
   final Set<String> disabledTools;
@@ -19,6 +23,7 @@ class Workspace {
     required this.name,
     required this.kind,
     this.hostPath,
+    this.remoteWorkspaceId,
     this.shellNeedsApproval = false,
     this.defaultCwd = '',
     this.disabledTools = const {},
@@ -27,6 +32,9 @@ class Workspace {
     this.lastUsedAt,
   });
 
+  bool get isRemote =>
+      remoteWorkspaceId != null && remoteWorkspaceId!.trim().isNotEmpty;
+
   bool isToolEnabled(String name) => !disabledTools.contains(name);
 
   Workspace copyWith({
@@ -34,6 +42,7 @@ class Workspace {
     String? name,
     WorkspaceKind? kind,
     String? hostPath,
+    String? remoteWorkspaceId,
     bool? shellNeedsApproval,
     String? defaultCwd,
     Set<String>? disabledTools,
@@ -41,6 +50,7 @@ class Workspace {
     DateTime? updatedAt,
     DateTime? lastUsedAt,
     bool clearHostPath = false,
+    bool clearRemoteWorkspaceId = false,
     bool clearLastUsedAt = false,
   }) {
     return Workspace(
@@ -48,6 +58,9 @@ class Workspace {
       name: name ?? this.name,
       kind: kind ?? this.kind,
       hostPath: clearHostPath ? null : (hostPath ?? this.hostPath),
+      remoteWorkspaceId: clearRemoteWorkspaceId
+          ? null
+          : (remoteWorkspaceId ?? this.remoteWorkspaceId),
       shellNeedsApproval: shellNeedsApproval ?? this.shellNeedsApproval,
       defaultCwd: defaultCwd ?? this.defaultCwd,
       disabledTools: disabledTools == null
@@ -64,6 +77,7 @@ class Workspace {
     'name': name,
     'kind': kind.name,
     'hostPath': hostPath,
+    'remoteWorkspaceId': remoteWorkspaceId,
     'shellNeedsApproval': shellNeedsApproval,
     'defaultCwd': defaultCwd,
     'disabledTools': disabledTools.toList()..sort(),
@@ -78,6 +92,7 @@ class Workspace {
       name: (json['name'] as String?) ?? '',
       kind: workspaceKindFromString(json['kind'] as String?),
       hostPath: json['hostPath'] as String?,
+      remoteWorkspaceId: json['remoteWorkspaceId'] as String?,
       shellNeedsApproval: json['shellNeedsApproval'] as bool? ?? false,
       defaultCwd: (json['defaultCwd'] as String?) ?? '',
       disabledTools: Set.unmodifiable(
@@ -109,6 +124,7 @@ class Workspace {
             other.name == name &&
             other.kind == kind &&
             other.hostPath == hostPath &&
+            other.remoteWorkspaceId == remoteWorkspaceId &&
             other.shellNeedsApproval == shellNeedsApproval &&
             other.defaultCwd == defaultCwd &&
             setEquals(other.disabledTools, disabledTools) &&
@@ -123,6 +139,7 @@ class Workspace {
     name,
     kind,
     hostPath,
+    remoteWorkspaceId,
     shellNeedsApproval,
     defaultCwd,
     Object.hashAllUnordered(disabledTools),

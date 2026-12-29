@@ -20457,6 +20457,85 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
+
+  @override
+  String get workspaceRemoteTitle => '远程 MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => '远程工作区 ID';
+
+  @override
+  String get workspaceRemoteIdHint => '控制平面中的工作区 ID';
+
+  @override
+  String get workspaceRemoteServerSettings => '远程服务器设置';
+
+  @override
+  String get workspaceRemoteServerUrl => '控制端点 URL';
+
+  @override
+  String get workspaceRemoteServerToken => '访问令牌';
+
+  @override
+  String get workspaceRemoteSession => '会话';
+
+  @override
+  String get workspaceRemoteStart => '启动会话';
+
+  @override
+  String get workspaceRemoteStop => '停止会话';
+
+  @override
+  String get workspaceRemoteSave => '保存服务器设置';
+
+  @override
+  String get workspaceRemoteSaved => '远程服务器设置已保存。';
+
+  @override
+  String get workspaceRemoteNotConfigured => '请先设置控制端点 URL 和令牌。';
+
+  @override
+  String get workspaceRemoteNoSession => '当前没有活动会话。';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return '过期时间 $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => '刷新状态';
+
+  @override
+  String get workspaceRemoteError => '远程会话失败。';
+
+  @override
+  String get workspaceFilesCopy => '复制';
+
+  @override
+  String get workspaceFilesSearch => '搜索';
+
+  @override
+  String get workspaceFilesCopyHere => '复制到此';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => '语音摘要';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      '增加一次模型调用，为较长的回复写一段简短的朗读文本。没有摘要时，使用所选的文本选择模式。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => '语音摘要模型';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      '生成语音摘要的模型。默认：标题模型，然后是当前对话模型。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => '默认';
+
+  @override
+  String get statsPagePurposeTtsSummary => '语音摘要';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -40912,6 +40991,85 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待处理';
+
+  @override
+  String get workspaceRemoteTitle => '远程 MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => '远程工作区 ID';
+
+  @override
+  String get workspaceRemoteIdHint => '控制平面中的工作区 ID';
+
+  @override
+  String get workspaceRemoteServerSettings => '远程服务器设置';
+
+  @override
+  String get workspaceRemoteServerUrl => '控制端点 URL';
+
+  @override
+  String get workspaceRemoteServerToken => '访问令牌';
+
+  @override
+  String get workspaceRemoteSession => '会话';
+
+  @override
+  String get workspaceRemoteStart => '启动会话';
+
+  @override
+  String get workspaceRemoteStop => '停止会话';
+
+  @override
+  String get workspaceRemoteSave => '保存服务器设置';
+
+  @override
+  String get workspaceRemoteSaved => '远程服务器设置已保存。';
+
+  @override
+  String get workspaceRemoteNotConfigured => '请先设置控制端点 URL 和令牌。';
+
+  @override
+  String get workspaceRemoteNoSession => '当前没有活动会话。';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return '过期时间 $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => '刷新状态';
+
+  @override
+  String get workspaceRemoteError => '远程会话失败。';
+
+  @override
+  String get workspaceFilesCopy => '复制';
+
+  @override
+  String get workspaceFilesSearch => '搜索';
+
+  @override
+  String get workspaceFilesCopyHere => '复制到此';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => '语音摘要';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      '增加一次模型调用，为较长的回复写一段简短的朗读文本。没有摘要时，使用所选的文本选择模式。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => '语音摘要模型';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      '生成语音摘要的模型。默认：标题模型，然后是当前对话模型。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => '默认';
+
+  @override
+  String get statsPagePurposeTtsSummary => '语音摘要';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -61491,4 +61649,83 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sessionTodoMarkPending => '移回待處理';
+
+  @override
+  String get workspaceRemoteTitle => '遠端 MicroVM';
+
+  @override
+  String get workspaceRemoteWorkspaceId => '遠端工作區 ID';
+
+  @override
+  String get workspaceRemoteIdHint => '控制平面中的工作區 ID';
+
+  @override
+  String get workspaceRemoteServerSettings => '遠端伺服器設定';
+
+  @override
+  String get workspaceRemoteServerUrl => '控制端點 URL';
+
+  @override
+  String get workspaceRemoteServerToken => '存取權杖';
+
+  @override
+  String get workspaceRemoteSession => '工作階段';
+
+  @override
+  String get workspaceRemoteStart => '啟動工作階段';
+
+  @override
+  String get workspaceRemoteStop => '停止工作階段';
+
+  @override
+  String get workspaceRemoteSave => '儲存伺服器設定';
+
+  @override
+  String get workspaceRemoteSaved => '遠端伺服器設定已儲存。';
+
+  @override
+  String get workspaceRemoteNotConfigured => '請先設定控制端點 URL 與權杖。';
+
+  @override
+  String get workspaceRemoteNoSession => '目前沒有作用中的工作階段。';
+
+  @override
+  String workspaceRemoteExpires(String time) {
+    return '過期時間 $time';
+  }
+
+  @override
+  String get workspaceRemoteRefresh => '重新整理狀態';
+
+  @override
+  String get workspaceRemoteError => '遠端工作階段失敗。';
+
+  @override
+  String get workspaceFilesCopy => '複製';
+
+  @override
+  String get workspaceFilesSearch => '搜尋';
+
+  @override
+  String get workspaceFilesCopyHere => '在此複製';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => '語音摘要';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      '增加一次模型呼叫，為較長的回覆寫一段簡短的朗讀文字。沒有摘要時，使用所選的文字選擇模式。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => '語音摘要模型';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      '產生語音摘要的模型。預設：標題模型，然後是目前的對話模型。';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => '預設';
+
+  @override
+  String get statsPagePurposeTtsSummary => '語音摘要';
 }

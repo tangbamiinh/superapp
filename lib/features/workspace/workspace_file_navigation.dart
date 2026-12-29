@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/models/workspace_binding.dart';
 import '../../core/providers/external_mounts_provider.dart';
 import '../../core/providers/workspace_provider.dart';
+import '../../core/providers/remote_workspace_provider.dart';
 import '../../core/services/chat/chat_service.dart';
 import '../../core/services/workspace/file_link_resolver.dart';
 import '../../icons/lucide_adapter.dart';
@@ -39,6 +40,7 @@ Future<FileSystemEntity?> _resolveLinkedEntry(
       workspaces: workspaces,
       conversationById: chat?.getConversation,
       externalMounts: context.read<ExternalMountsProvider?>(),
+      remoteWorkspaces: context.read<RemoteWorkspaceProvider?>(),
     );
   }
   return resolver.resolveToHostEntry(
