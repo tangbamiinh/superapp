@@ -40,6 +40,7 @@ type resolvedPath struct {
 	real  string
 	root  string
 	rel   string
+	zone  string
 }
 
 func (s *agentServer) resolvePath(r *http.Request, modelPath string) (resolvedPath, error) {
@@ -128,7 +129,31 @@ func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
 	if rel != "" {
 		model = zone + "/" + filepath.ToSlash(rel)
 	}
-	return resolvedPath{model: model, real: real, root: realRoot, rel: filepath.ToSlash(rel)}, nil
+	return resolvedPath{
+		model: model,
+		real:  real,
+		root:  realRoot,
+		rel:   filepath.ToSlash(rel),
+		zone:  zone,
+	}, nil
+}
+
+func (r *pathResolver) traversalExcluded(base resolvedPath) func(string) bool {
+	if base.zone == "/chat" {
+		allowedRoot := filepath.Clean(base.root)
+		return func(candidate string) bool {
+			clean := filepath.Clean(candidate)
+			if !withinRoot(allowedRoot, clean) {
+				return true
+			}
+			real, err := resolveWithMissingTail(clean)
+			if err != nil {
+				return true
+			}
+			return !withinRoot(allowedRoot, real)
+		}
+	}
+	return r.isInternalWorkspacePath
 }
 
 func (r *pathResolver) isInternalWorkspacePath(candidate string) bool {

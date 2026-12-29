@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
@@ -409,6 +410,118 @@ func TestWorkspaceInternalDirectoryHidden(t *testing.T) {
 	zip := doJSON(t, client, http.MethodPost, base+"/files/zip",
 		map[string]string{"path": "/workspace/alias-dir", "dest": "/workspace/alias.zip"}, http.StatusForbidden)
 	_ = zip
+}
+
+func TestScopedChatTraversalIsolation(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	base := httpServer.URL
+	scopeA := filepath.Join(workspace, ".kelivo", "chat", "scope-a")
+	scopeB := filepath.Join(workspace, ".kelivo", "chat", "scope-b")
+	if err := os.MkdirAll(filepath.Join(scopeA, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(scopeB, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(scopeA, "visible.txt"), []byte("alpha needle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(scopeA, "sub", "nested.txt"), []byte("nested needle"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(scopeB, "secret.txt"), []byte("BETA-SECRET"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(scopeB, "secret.txt"), filepath.Join(scopeA, "leak.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(scopeB, filepath.Join(scopeA, "leakdir")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(scopeB, "secret.txt"), filepath.Join(scopeA, "sub", "leak.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(scopeB, filepath.Join(scopeA, "sub", "leakdir")); err != nil {
+		t.Fatal(err)
+	}
+
+	list := doScopedJSON(t, client, http.MethodGet, base+"/files/list?path=/chat", nil, "scope-a", http.StatusOK)
+	rawList, _ := json.Marshal(list)
+	if !strings.Contains(string(rawList), "visible.txt") || !strings.Contains(string(rawList), "sub") {
+		t.Fatalf("scoped chat list is missing own files: %s", rawList)
+	}
+	if strings.Contains(string(rawList), "leak") || strings.Contains(string(rawList), "secret") {
+		t.Fatalf("scoped chat list exposed another conversation: %s", rawList)
+	}
+	listB := doScopedJSON(t, client, http.MethodGet, base+"/files/list?path=/chat", nil, "scope-b", http.StatusOK)
+	rawListB, _ := json.Marshal(listB)
+	if !strings.Contains(string(rawListB), "secret.txt") || strings.Contains(string(rawListB), "visible") {
+		t.Fatalf("other scoped chat list is wrong: %s", rawListB)
+	}
+
+	glob := doScopedJSON(t, client, http.MethodPost, base+"/files/glob",
+		map[string]string{"path": "/chat", "pattern": "**/*"}, "scope-a", http.StatusOK)
+	rawGlob, _ := json.Marshal(glob)
+	if !strings.Contains(string(rawGlob), "/chat/visible.txt") || !strings.Contains(string(rawGlob), "/chat/sub/nested.txt") {
+		t.Fatalf("scoped chat glob is missing own files: %s", rawGlob)
+	}
+	if strings.Contains(string(rawGlob), "leak") || strings.Contains(string(rawGlob), "secret") {
+		t.Fatalf("scoped chat glob exposed another conversation: %s", rawGlob)
+	}
+
+	grep := doScopedJSON(t, client, http.MethodPost, base+"/files/grep",
+		map[string]any{"path": "/chat", "pattern": "needle|BETA-SECRET"}, "scope-a", http.StatusOK)
+	rawGrep, _ := json.Marshal(grep)
+	if !strings.Contains(string(rawGrep), "/chat/visible.txt") || strings.Contains(string(rawGrep), "BETA-SECRET") {
+		t.Fatalf("scoped chat grep crossed conversation boundary: %s", rawGrep)
+	}
+
+	doScopedJSON(t, client, http.MethodPost, base+"/files/copy",
+		map[string]string{"from": "/chat", "to": "/workspace/chat-copy"}, "scope-a", http.StatusOK)
+	if _, err := os.Stat(filepath.Join(workspace, "chat-copy", "visible.txt")); err != nil {
+		t.Fatalf("scoped chat copy did not copy own file: %v", err)
+	}
+	for _, leaked := range []string{"secret.txt", "leak.txt", "leakdir"} {
+		if _, err := os.Lstat(filepath.Join(workspace, "chat-copy", leaked)); !os.IsNotExist(err) {
+			t.Fatalf("scoped chat copy included %s: %v", leaked, err)
+		}
+	}
+
+	doScopedJSON(t, client, http.MethodPost, base+"/files/zip",
+		map[string]string{"path": "/chat/sub", "dest": "/workspace/sub.zip"}, "scope-a", http.StatusOK)
+	archive, err := zip.OpenReader(filepath.Join(workspace, "sub.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	sawNested := false
+	for _, file := range archive.File {
+		if strings.Contains(file.Name, "secret") || strings.Contains(file.Name, "leak") {
+			t.Fatalf("scoped chat zip included another conversation: %s", file.Name)
+		}
+		if strings.HasSuffix(file.Name, "nested.txt") {
+			sawNested = true
+		}
+		reader, err := file.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, readErr := io.ReadAll(reader)
+		reader.Close()
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if strings.Contains(string(content), "BETA-SECRET") {
+			t.Fatalf("scoped chat zip leaked content from another conversation")
+		}
+	}
+	if !sawNested {
+		t.Fatal("scoped chat zip did not include own file")
+	}
+
+	doScopedJSON(t, client, http.MethodGet, base+"/files/read?path=/chat/leak.txt", nil, "scope-a", http.StatusForbidden)
+	doScopedJSON(t, client, http.MethodGet, base+"/files/read?path=/chat/secret.txt", nil, "scope-a", http.StatusNotFound)
 }
 
 func TestExecWebSocket(t *testing.T) {

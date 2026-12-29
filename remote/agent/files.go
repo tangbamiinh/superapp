@@ -151,9 +151,10 @@ func (s *fileServer) handleList(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
+	excluded := s.paths.traversalExcluded(resolved)
 	items := make([]fileItem, 0, len(entries))
 	for _, entry := range entries {
-		if s.paths.isInternalWorkspacePath(filepath.Join(resolved.real, entry.Name())) {
+		if excluded(filepath.Join(resolved.real, entry.Name())) {
 			continue
 		}
 		info, statErr := entry.Info()
@@ -490,7 +491,7 @@ func (s *fileServer) handleCopy(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
-	count, bytes, err := copyTree(from.real, to.real, s.paths.isInternalWorkspacePath)
+	count, bytes, err := copyTree(from.real, to.real, s.paths.traversalExcluded(from))
 	if err != nil {
 		respondError(w, err)
 		return
@@ -600,9 +601,10 @@ func (s *fileServer) handleGlob(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "invalid_pattern", err.Error())
 		return
 	}
+	excluded := s.paths.traversalExcluded(base)
 	visible := make([]string, 0, len(matches))
 	for _, match := range matches {
-		if s.paths.isInternalWorkspacePath(filepath.Join(base.real, filepath.FromSlash(match))) {
+		if excluded(filepath.Join(base.real, filepath.FromSlash(match))) {
 			continue
 		}
 		visible = append(visible, match)
@@ -779,11 +781,12 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 		return nil
 	}
 	if info.IsDir() {
+		excluded := s.paths.traversalExcluded(base)
 		walkErr := filepath.WalkDir(base.real, func(realPath string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return nil
 			}
-			if s.paths.isInternalWorkspacePath(realPath) {
+			if excluded(realPath) {
 				if entry.IsDir() {
 					return filepath.SkipDir
 				}
@@ -912,11 +915,12 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 			zipErr = err
 		}
 		if zipErr == nil {
+			excluded := s.paths.traversalExcluded(source)
 			zipErr = filepath.WalkDir(source.real, func(realPath string, entry fs.DirEntry, walkErr error) error {
 				if walkErr != nil {
 					return walkErr
 				}
-				if s.paths.isInternalWorkspacePath(realPath) {
+				if excluded(realPath) {
 					if entry.IsDir() {
 						return filepath.SkipDir
 					}
