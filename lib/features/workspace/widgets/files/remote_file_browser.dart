@@ -135,7 +135,11 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
     yield* list;
   }
 
-  Future<String?> _askName(String title, {String initial = ''}) async {
+  Future<String?> _askName(
+    String title, {
+    String initial = '',
+    String? confirmLabel,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: initial);
     final result = await showDialog<String>(
@@ -156,7 +160,7 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(l10n.workspaceFilesCreate),
+            child: Text(confirmLabel ?? l10n.workspaceFilesCreate),
           ),
         ],
       ),
@@ -236,7 +240,11 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
 
   Future<void> _rename(RemoteWorkspaceEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
-    final name = await _askName(l10n.workspaceFilesRename, initial: entry.name);
+    final name = await _askName(
+      l10n.workspaceFilesRename,
+      initial: entry.name,
+      confirmLabel: l10n.workspaceFilesRename,
+    );
     if (name == null || name == entry.name) return;
     await _runMutation(
       () async => (await _client()).rename(
@@ -556,7 +564,7 @@ class _RemoteFileBrowserState extends State<RemoteFileBrowser> {
             icon: const Icon(Lucide.Eye),
           ),
           IconButton(
-            tooltip: l10n.workspaceFilesSortName,
+            tooltip: l10n.workspaceFilesSearch,
             onPressed: _search,
             icon: const Icon(Lucide.Search),
           ),

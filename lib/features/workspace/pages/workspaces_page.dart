@@ -955,7 +955,7 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
                 icon: Lucide.Monitor,
                 label: l10n.workspaceRemoteServerSettings,
                 detailText: remote?.configured == true
-                    ? l10n.workspaceRemoteRefresh
+                    ? l10n.searchServicesPageConfiguredStatus
                     : l10n.workspaceRemoteNotConfigured,
                 onTap: () => showRemoteServerSettingsDialog(
                   context,
