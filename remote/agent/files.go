@@ -556,6 +556,46 @@ func copyTree(from, to string, excluded func(string) bool) (int, int64, error) {
 	return 1, written, nil
 }
 
+type traversalFS struct {
+	base     string
+	excluded func(string) bool
+}
+
+func (f *traversalFS) path(name string) (string, error) {
+	if !fs.ValidPath(name) {
+		return "", &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	}
+	full := filepath.Join(f.base, filepath.FromSlash(name))
+	if f.excluded(full) {
+		return "", &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+	}
+	return full, nil
+}
+
+func (f *traversalFS) Open(name string) (fs.File, error) {
+	full, err := f.path(name)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(full)
+}
+
+func (f *traversalFS) ReadDir(name string) ([]fs.DirEntry, error) {
+	full, err := f.path(name)
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadDir(full)
+}
+
+func (f *traversalFS) Stat(name string) (fs.FileInfo, error) {
+	full, err := f.path(name)
+	if err != nil {
+		return nil, err
+	}
+	return os.Stat(full)
+}
+
 type globRequest struct {
 	Pattern string `json:"pattern"`
 	Path    string `json:"path,omitempty"`
@@ -596,7 +636,12 @@ func (s *fileServer) handleGlob(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "not_a_directory", "search path is not a directory")
 		return
 	}
-	matches, err := doublestar.Glob(os.DirFS(base.real), filepath.ToSlash(req.Pattern), doublestar.WithFilesOnly())
+	matches, err := doublestar.Glob(
+		&traversalFS{base: base.real, excluded: s.paths.traversalExcluded(base)},
+		filepath.ToSlash(req.Pattern),
+		doublestar.WithFilesOnly(),
+		doublestar.WithNoFollow(),
+	)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid_pattern", err.Error())
 		return
@@ -604,7 +649,12 @@ func (s *fileServer) handleGlob(w http.ResponseWriter, r *http.Request) {
 	excluded := s.paths.traversalExcluded(base)
 	visible := make([]string, 0, len(matches))
 	for _, match := range matches {
-		if excluded(filepath.Join(base.real, filepath.FromSlash(match))) {
+		candidate := filepath.Join(base.real, filepath.FromSlash(match))
+		if excluded(candidate) {
+			continue
+		}
+		info, statErr := os.Stat(candidate)
+		if statErr != nil || info.IsDir() {
 			continue
 		}
 		visible = append(visible, match)

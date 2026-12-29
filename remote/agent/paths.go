@@ -139,37 +139,33 @@ func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
 }
 
 func (r *pathResolver) traversalExcluded(base resolvedPath) func(string) bool {
-	if base.zone == "/chat" {
-		allowedRoot := filepath.Clean(base.root)
-		return func(candidate string) bool {
-			clean := filepath.Clean(candidate)
-			if !withinRoot(allowedRoot, clean) {
-				return true
-			}
-			real, err := resolveWithMissingTail(clean)
-			if err != nil {
-				return true
-			}
-			return !withinRoot(allowedRoot, real)
+	allowedRoot := filepath.Clean(base.root)
+	var internalRoot string
+	if base.zone == "/workspace" {
+		realRoot, err := resolveRoot(r.workspaceRoot)
+		if err != nil {
+			return func(string) bool { return true }
 		}
+		internalRoot = filepath.Join(realRoot, internalWorkspaceDir)
 	}
-	return r.isInternalWorkspacePath
-}
-
-func (r *pathResolver) isInternalWorkspacePath(candidate string) bool {
-	realRoot, err := resolveRoot(r.workspaceRoot)
-	if err != nil {
+	return func(candidate string) bool {
+		clean := filepath.Clean(candidate)
+		if !withinRoot(allowedRoot, clean) {
+			return true
+		}
+		real, err := resolveWithMissingTail(clean)
+		if err != nil {
+			return true
+		}
+		if !withinRoot(allowedRoot, real) {
+			return true
+		}
+		if internalRoot != "" &&
+			(withinRoot(internalRoot, clean) || withinRoot(internalRoot, real)) {
+			return true
+		}
 		return false
 	}
-	internalRoot := filepath.Join(realRoot, internalWorkspaceDir)
-	if withinRoot(internalRoot, filepath.Clean(candidate)) {
-		return true
-	}
-	real, err := resolveWithMissingTail(candidate)
-	if err != nil {
-		return false
-	}
-	return withinRoot(internalRoot, real)
 }
 
 func resolveRoot(root string) (string, error) {

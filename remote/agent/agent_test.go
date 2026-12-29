@@ -524,6 +524,92 @@ func TestScopedChatTraversalIsolation(t *testing.T) {
 	doScopedJSON(t, client, http.MethodGet, base+"/files/read?path=/chat/secret.txt", nil, "scope-a", http.StatusNotFound)
 }
 
+func TestTraversalRejectsOutsideSymlinkTargets(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	base := httpServer.URL
+	outside := t.TempDir()
+	outsideDir := filepath.Join(outside, "secret-dir")
+	if err := os.MkdirAll(outsideDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("OUTSIDE_FILE_SECRET"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outsideDir, "nested.txt"), []byte("OUTSIDE_DIR_SECRET"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tree := filepath.Join(workspace, "tree")
+	if err := os.MkdirAll(tree, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "visible.txt"), []byte("inside-visible"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(tree, "secret-link.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideDir, filepath.Join(tree, "outside-dir")); err != nil {
+		t.Fatal(err)
+	}
+
+	grep := doJSON(t, client, http.MethodPost, base+"/files/grep",
+		map[string]any{"path": "/workspace/tree", "pattern": "OUTSIDE_FILE_SECRET|OUTSIDE_DIR_SECRET"},
+		http.StatusOK)
+	rawGrep, _ := json.Marshal(grep)
+	if strings.Contains(string(rawGrep), "OUTSIDE_") || strings.Contains(string(rawGrep), "secret-link") {
+		t.Fatalf("grep followed symlink outside root: %s", rawGrep)
+	}
+
+	for _, pattern := range []string{"**/*", "outside-dir/**/*"} {
+		glob := doJSON(t, client, http.MethodPost, base+"/files/glob",
+			map[string]string{"path": "/workspace/tree", "pattern": pattern},
+			http.StatusOK)
+		rawGlob, _ := json.Marshal(glob)
+		if strings.Contains(string(rawGlob), "secret-link") ||
+			strings.Contains(string(rawGlob), "outside-dir") ||
+			strings.Contains(string(rawGlob), "nested") {
+			t.Fatalf("glob followed symlink outside root for %q: %s", pattern, rawGlob)
+		}
+		if pattern == "**/*" && !strings.Contains(string(rawGlob), "/workspace/tree/visible.txt") {
+			t.Fatalf("glob missed visible file: %s", rawGlob)
+		}
+	}
+
+	doJSON(t, client, http.MethodPost, base+"/files/zip",
+		map[string]string{"path": "/workspace/tree", "dest": "/workspace/tree.zip"},
+		http.StatusOK)
+	archive, err := zip.OpenReader(filepath.Join(workspace, "tree.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	sawVisible := false
+	for _, file := range archive.File {
+		if strings.Contains(file.Name, "secret-link") || strings.Contains(file.Name, "outside-dir") {
+			t.Fatalf("zip followed symlink outside root: %s", file.Name)
+		}
+		if strings.HasSuffix(file.Name, "visible.txt") {
+			sawVisible = true
+		}
+		reader, err := file.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, readErr := io.ReadAll(reader)
+		reader.Close()
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if strings.Contains(string(content), "OUTSIDE_") {
+			t.Fatalf("zip included outside symlink content")
+		}
+	}
+	if !sawVisible {
+		t.Fatal("zip missed the visible file")
+	}
+}
+
 func TestExecWebSocket(t *testing.T) {
 	httpServer, _, _ := newTestServer(t)
 	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/exec"
