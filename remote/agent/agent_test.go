@@ -337,6 +337,80 @@ func TestPathIsolation(t *testing.T) {
 	doJSON(t, client, http.MethodPost, httpServer.URL+"/files/copy", map[string]string{"from": "/workspace/escape", "to": "/workspace/copy"}, http.StatusForbidden)
 }
 
+func TestWorkspaceInternalDirectoryHidden(t *testing.T) {
+	httpServer, _, workspace := newTestServer(t)
+	client := httpServer.Client()
+	base := httpServer.URL
+	secretDir := filepath.Join(workspace, internalWorkspaceDir, "chat", "other")
+	if err := os.MkdirAll(secretDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(secretDir, "secret.txt"), []byte("TOPSECRET"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(workspace, "visible.txt"), []byte("visible"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secretDir, filepath.Join(workspace, "alias-dir")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(secretDir, "secret.txt"), filepath.Join(workspace, "alias.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, path := range []string{
+		"/workspace/.kelivo/chat/other/secret.txt",
+		"/workspace/alias-dir/secret.txt",
+		"/workspace/alias.txt",
+	} {
+		response, err := client.Get(base + "/files/read?path=" + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusForbidden {
+			t.Fatalf("internal path %q returned %d", path, response.StatusCode)
+		}
+	}
+	for _, path := range []string{"/workspace/.kelivo", "/workspace/.kelivo/chat", "/workspace/alias-dir"} {
+		response, err := client.Get(base + "/files/list?path=" + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != http.StatusForbidden {
+			t.Fatalf("internal list %q returned %d", path, response.StatusCode)
+		}
+	}
+
+	response, err := client.Get(base + "/files/list?path=/workspace")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listBody, readErr := io.ReadAll(response.Body)
+	response.Body.Close()
+	if readErr != nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("list failed: %d %v", response.StatusCode, readErr)
+	}
+	if strings.Contains(string(listBody), ".kelivo") {
+		t.Fatalf("list exposed internal directory: %s", listBody)
+	}
+
+	glob := doJSON(t, client, http.MethodPost, base+"/files/glob",
+		map[string]string{"path": "/workspace", "pattern": "**/*"}, http.StatusOK)
+	if body, _ := json.Marshal(glob); strings.Contains(string(body), "secret") || strings.Contains(string(body), ".kelivo") {
+		t.Fatalf("glob exposed internal path: %s", body)
+	}
+	grep := doJSON(t, client, http.MethodPost, base+"/files/grep",
+		map[string]any{"path": "/workspace", "pattern": "TOPSECRET"}, http.StatusOK)
+	if body, _ := json.Marshal(grep); strings.Contains(string(body), "TOPSECRET") || strings.Contains(string(body), ".kelivo") {
+		t.Fatalf("grep exposed internal path: %s", body)
+	}
+	zip := doJSON(t, client, http.MethodPost, base+"/files/zip",
+		map[string]string{"path": "/workspace/alias-dir", "dest": "/workspace/alias.zip"}, http.StatusForbidden)
+	_ = zip
+}
+
 func TestExecWebSocket(t *testing.T) {
 	httpServer, _, _ := newTestServer(t)
 	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "/exec"

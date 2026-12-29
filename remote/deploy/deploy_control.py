@@ -19,6 +19,7 @@ VERSION = os.environ.get("VERSION", "2.0")
 profile = os.environ.get("AWS_PROFILE", "gxnu-sandbox-admin")
 session = boto3.Session(profile_name=profile, region_name=REGION)
 lam = session.client("lambda")
+events = session.client("events")
 
 pkg = Path("/tmp/controlpkg")
 if pkg.exists():
@@ -107,6 +108,38 @@ for sid, action, extra in [
             print("permission error", e)
 
 url = cfg["FunctionUrl"]
+function_arn = lam.get_function(FunctionName=FUNCTION)["Configuration"]["FunctionArn"]
+rule_name = "superapp-workspace-sweep"
+rule = events.put_rule(
+    Name=rule_name,
+    ScheduleExpression="rate(1 minute)",
+    State="ENABLED",
+    Description="Clean up expired remote workspace sessions",
+)
+try:
+    lam.add_permission(
+        FunctionName=FUNCTION,
+        StatementId="superapp-workspace-sweep",
+        Action="lambda:InvokeFunction",
+        Principal="events.amazonaws.com",
+        SourceArn=rule["RuleArn"],
+    )
+except ClientError as e:
+    if e.response["Error"]["Code"] != "ResourceConflictException":
+        raise
+events.put_targets(
+    Rule=rule_name,
+    Targets=[
+        {
+            "Id": "superapp-workspace-sweep",
+            "Arn": function_arn,
+            "Input": json.dumps(
+                {"internal_action": "sweep", "source": "kelivo-control-schedule"}
+            ),
+        }
+    ],
+)
+print("scheduled sweep", rule["RuleArn"])
 s["function_name"] = FUNCTION
 s["function_url"] = url
 s["image_version"] = VERSION

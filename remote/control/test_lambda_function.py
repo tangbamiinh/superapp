@@ -1,5 +1,6 @@
 import copy
 import importlib.util
+import json
 import os
 import pathlib
 
@@ -49,6 +50,9 @@ class FakeTable:
     def get_item(self, Key):
         item = self.items.get(Key["pk"])
         return {"Item": copy.deepcopy(item)} if item else {}
+
+    def scan(self, **_):
+        return {"Items": copy.deepcopy(list(self.items.values()))}
 
     def put_item(self, Item, ConditionExpression=None, **_):
         key = Item["pk"]
@@ -174,9 +178,13 @@ class FakeMicrovm:
         self.calls = []
         self.last_run_kwargs = None
         self.last_token_kwargs = None
+        self.run_by_token = {}
 
     def run_microvm(self, **kwargs):
         self.last_run_kwargs = kwargs
+        token = kwargs.get("clientToken")
+        if token and token in self.run_by_token:
+            return copy.deepcopy(self.run_by_token[token])
         self.counter += 1
         microvm_id = f"microvm-{self.counter}"
         self.microvms[microvm_id] = {
@@ -184,12 +192,15 @@ class FakeMicrovm:
             "state": "RUNNING",
             "endpoint": f"{microvm_id}.example",
         }
-        self.calls.append(("run", microvm_id))
-        return {
+        result = {
             "microvmId": microvm_id,
             "state": "STARTING",
             "endpoint": f"{microvm_id}.example",
         }
+        if token:
+            self.run_by_token[token] = copy.deepcopy(result)
+        self.calls.append(("run", microvm_id))
+        return result
 
     def get_microvm(self, microvmIdentifier):
         item = self.microvms.get(microvmIdentifier)
@@ -274,6 +285,10 @@ def test_start_success_persists_claim_and_token():
     assert run_kwargs["ingressNetworkConnectors"]
     assert run_kwargs["egressNetworkConnectors"]
     assert "runHookPayload" in run_kwargs
+    assert run_kwargs["clientToken"] == "request-1"
+    payload = json.loads(run_kwargs["runHookPayload"])
+    assert payload["workspace_id"] == "ws-1"
+    assert payload["requested_at"] == record["started_at"]
 
 
 def test_start_timeout_terminates_microvm_and_clears_claim():
@@ -299,6 +314,67 @@ def test_start_timeout_terminates_microvm_and_clears_claim():
     assert body_of(response)["error"] == "session_start_timeout"
     assert ("terminate", "microvm-1") in lambda_module.lm.calls
     assert "workspace#ws-timeout" not in lambda_module.table.items
+
+
+def test_missing_microvm_id_keeps_claim_and_sweep_recovers_it():
+    original_run = lambda_module.lm.run_microvm
+
+    def run_without_id(**kwargs):
+        lambda_module.lm.last_run_kwargs = kwargs
+        return {}
+
+    lambda_module.lm.run_microvm = run_without_id
+    response = lambda_module.handler(
+        make_event("POST", "/session", {"workspace_id": "ws-orphan"}),
+        FakeContext("claim-orphan"),
+    )
+    assert response["statusCode"] == 500
+    record = lambda_module.table.items["workspace#ws-orphan"]
+    assert record["status"] == "STARTING"
+    assert record["lock_id"] == "claim-orphan"
+    assert "microvm_id" not in record
+
+    lambda_module.lm.run_microvm = original_run
+    lambda_module.lm.run_by_token["claim-orphan"] = {
+        "microvmId": "microvm-orphan",
+        "state": "STARTING",
+        "endpoint": "orphan.example",
+    }
+    lambda_module.lm.microvms["microvm-orphan"] = {
+        "microvmId": "microvm-orphan",
+        "state": "STARTING",
+        "endpoint": "orphan.example",
+    }
+    record["lock_expires_at"] = 1
+    result = lambda_module.handler(
+        {"internal_action": "sweep", "source": "kelivo-control-schedule"},
+        FakeContext(),
+    )
+    assert result == {"ok": True, "checked": 1, "cleaned": 1}
+    assert lambda_module.lm.last_run_kwargs["clientToken"] == "claim-orphan"
+    payload = json.loads(lambda_module.lm.last_run_kwargs["runHookPayload"])
+    assert payload["requested_at"] == record["started_at"]
+    assert ("terminate", "microvm-orphan") in lambda_module.lm.calls
+    assert "workspace#ws-orphan" not in lambda_module.table.items
+
+
+def test_sweep_cleans_expired_stopping_session():
+    lambda_module.table.items["workspace#ws-sweep"] = {
+        "pk": "workspace#ws-sweep",
+        "workspace_id": "ws-sweep",
+        "status": "STOPPING",
+        "microvm_id": "microvm-sweep",
+        "stop_after": 1,
+    }
+    lambda_module.lm.microvms["microvm-sweep"] = {
+        "microvmId": "microvm-sweep",
+        "state": "RUNNING",
+        "endpoint": "sweep.example",
+    }
+    checked, cleaned = lambda_module.sweep_sessions()
+    assert (checked, cleaned) == (1, 1)
+    assert ("terminate", "microvm-sweep") in lambda_module.lm.calls
+    assert "workspace#ws-sweep" not in lambda_module.table.items
 
 
 def test_run_failure_removes_start_claim():

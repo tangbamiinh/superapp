@@ -19,10 +19,11 @@ Flutter app
 `remote/control/lambda_function.py` is a bearer-protected Lambda Function URL.
 
 - One DynamoDB item per workspace (`workspace#<workspace_id>`).
-- `POST /session` creates or reuses a MicroVM. A conditional DynamoDB write serializes concurrent creation for one workspace. The start lock records the MicroVM ID as soon as it exists, waits up to 110 seconds for `RUNNING`, and expires after 210 seconds; the Lambda timeout is 180 seconds.
+- `POST /session` creates or reuses a MicroVM. A conditional DynamoDB write serializes concurrent creation for one workspace. The start lock records the MicroVM ID as soon as it exists, waits up to 110 seconds for `RUNNING`, and expires after 210 seconds; the Lambda timeout is 180 seconds. `RunMicrovm` uses the claim ID as its `clientToken` so retries are idempotent.
+- A one-minute EventBridge schedule invokes the control Lambda with an internal sweep event. The sweep finishes expired `STOPPING` records, recovers stale `STARTING` claims through the same `clientToken`, terminates orphaned MicroVMs, and removes expired active records.
 - `GET /session?workspace_id=...` reports session state and expiry. A transient status-read failure returns `503 session_status_unavailable` without deleting the session record.
-- `POST /session/stop` marks an active session `STOPPING` and only calls `TerminateMicrovm` after the 75-second S3 Files export grace period. Stop requests during `STARTING` set a cancellation flag; the starter terminates its MicroVM instead of activating the session. `GET /session` finishes an expired `STOPPING` cleanup and is idempotent.
-- Start failures, cancellation, timeouts, and token-mint failures terminate the freshly created MicroVM and clear the start claim; a failed termination keeps the claim so cleanup can retry.
+- `POST /session/stop` marks an active session `STOPPING` and only calls `TerminateMicrovm` after the 75-second S3 Files export grace period. Stop requests during `STARTING` set a cancellation flag; the starter terminates its MicroVM instead of activating the session. `GET /session` also finishes an expired `STOPPING` cleanup, and stop is idempotent.
+- Start failures, cancellation, timeouts, and token-mint failures terminate the freshly created MicroVM and clear the start claim. Ambiguous failures, including a lost `RunMicrovm` response or an exhausted timeout, keep the claim so the sweep can recover the MicroVM idempotently; a failed termination also keeps the claim for retry.
 - Defaults: maximum lifetime 8 hours, idle timeout 15 minutes, suspended timeout 15 minutes, start wait 110 seconds, start lock 210 seconds, export grace 75 seconds. These are environment-configurable.
 - The `run` lifecycle hook receives `workspace_id`, `purpose`, and a timestamp.
 - Authentication is still a shared bearer token in the Function URL. Per-device enrollment is not implemented.
@@ -33,7 +34,7 @@ Flutter app
 
 - Data plane listens on `:8080`. Lifecycle hooks listen on `:9000` under `/aws/lambda-microvms/runtime/v1`.
 - Production mounts S3 Files at `/s3files`, links `/workspace` to `/s3files/workspaces/<workspace_id>`, and links `/chat` to `/workspace/.kelivo/chat`. Requests carrying `X-Kelivo-Chat-Scope` map model `/chat` to `/workspace/.kelivo/chat/<conversation-session-id>` so conversations cannot see each other's attachments or outputs.
-- The resolver evaluates symlinks, resolves the deepest existing parent for new paths, rejects escapes outside allowed roots, and protects the roots from rename, delete, and overwrite.
+- The resolver evaluates symlinks, resolves the deepest existing parent for new paths, rejects escapes outside allowed roots, and protects the roots from rename, delete, and overwrite. The internal `/workspace/.kelivo` storage directory is rejected by path resolution and hidden from list, glob, grep, copy, and zip traversal, including through symlinks.
 - Model path zones are `/workspace`, `/chat`, and `/tmp`. `/skills` and external mounts stay on the device and are not exposed by the remote agent.
 - Rename, move, and zip reject existing destinations with `409 already_exists`; copy and zip reject destinations inside the source folder with `400`. Model-visible paths stay `/chat/...` when chat scoping is used.
 - Maximum request body: 128 MiB. Limits: grep file size 8 MiB, grep results 500, glob results 2000, grep line 1 MiB.
@@ -164,7 +165,7 @@ The script compiles the Go agent, packages the current agent binary plus Dockerf
 python3 remote/deploy/deploy_control.py
 ```
 
-This packages `remote/control/lambda_function.py` and updates the Function URL configuration.
+This packages `remote/control/lambda_function.py`, updates the Function URL configuration, and creates or updates the EventBridge sweep rule.
 
 ### 4. Tear down
 
@@ -230,7 +231,7 @@ Without `LIVE_STATE_FILE` or `CONTROL_URL`/`CONTROL_TOKEN`, that test is skipped
 ## Known limits and cautions
 
 - No cross-client file locking is implemented. Concurrent writers to one workspace are not verified.
-- S3 Files exports are asynchronous. Stop keeps an active session in `STOPPING` for a 75-second export grace period before terminating, and the settings stop action waits for completion while workspace deletion starts the same stop in the background. Force-new starts during an active session are converted into this graceful stop.
+- S3 Files exports are asynchronous. Stop keeps an active session in `STOPPING` for a 75-second export grace period before terminating; the scheduled control sweep finishes cleanup even if no client polls again. The settings stop action waits for completion while workspace deletion starts the same stop in the background. Force-new starts during an active session are converted into this graceful stop.
 - Suspending preserves running processes; a final termination or replacement does not.
 - MicroVM sessions end at the configured maximum lifetime (default 8 hours). Work that must outlive the session belongs in `/workspace` or `/chat`, not in process memory or `/tmp`.
 - PTY reconnection across app backgrounding is not implemented.

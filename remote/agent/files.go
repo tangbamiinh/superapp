@@ -153,6 +153,9 @@ func (s *fileServer) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]fileItem, 0, len(entries))
 	for _, entry := range entries {
+		if s.paths.isInternalWorkspacePath(filepath.Join(resolved.real, entry.Name())) {
+			continue
+		}
 		info, statErr := entry.Info()
 		if statErr != nil {
 			continue
@@ -487,7 +490,7 @@ func (s *fileServer) handleCopy(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
-	count, bytes, err := copyTree(from.real, to.real)
+	count, bytes, err := copyTree(from.real, to.real, s.paths.isInternalWorkspacePath)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -497,7 +500,10 @@ func (s *fileServer) handleCopy(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func copyTree(from, to string) (int, int64, error) {
+func copyTree(from, to string, excluded func(string) bool) (int, int64, error) {
+	if excluded != nil && excluded(from) {
+		return 0, 0, nil
+	}
 	info, err := os.Lstat(from)
 	if err != nil {
 		return 0, 0, err
@@ -520,7 +526,7 @@ func copyTree(from, to string) (int, int64, error) {
 		files := 1
 		var bytes int64
 		for _, entry := range entries {
-			subFiles, subBytes, err := copyTree(filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name()))
+			subFiles, subBytes, err := copyTree(filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name()), excluded)
 			if err != nil {
 				return files, bytes, err
 			}
@@ -594,6 +600,14 @@ func (s *fileServer) handleGlob(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "invalid_pattern", err.Error())
 		return
 	}
+	visible := make([]string, 0, len(matches))
+	for _, match := range matches {
+		if s.paths.isInternalWorkspacePath(filepath.Join(base.real, filepath.FromSlash(match))) {
+			continue
+		}
+		visible = append(visible, match)
+	}
+	matches = visible
 	sort.Strings(matches)
 	truncated := len(matches) > maxGlobResults
 	if truncated {
@@ -766,7 +780,16 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 	}
 	if info.IsDir() {
 		walkErr := filepath.WalkDir(base.real, func(realPath string, entry fs.DirEntry, walkErr error) error {
-			if walkErr != nil || entry.IsDir() {
+			if walkErr != nil {
+				return nil
+			}
+			if s.paths.isInternalWorkspacePath(realPath) {
+				if entry.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if entry.IsDir() {
 				return nil
 			}
 			relative, relErr := filepath.Rel(base.real, realPath)
@@ -892,6 +915,12 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 			zipErr = filepath.WalkDir(source.real, func(realPath string, entry fs.DirEntry, walkErr error) error {
 				if walkErr != nil {
 					return walkErr
+				}
+				if s.paths.isInternalWorkspacePath(realPath) {
+					if entry.IsDir() {
+						return filepath.SkipDir
+					}
+					return nil
 				}
 				relative, relErr := filepath.Rel(filepath.Dir(source.real), realPath)
 				if relErr != nil {

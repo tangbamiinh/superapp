@@ -8,6 +8,14 @@ import uuid
 from decimal import Decimal
 
 import boto3
+from botocore.exceptions import (
+    ConnectTimeoutError,
+    ConnectionClosedError,
+    ConnectionError as BotoConnectionError,
+    EndpointConnectionError,
+    HTTPClientError,
+    ReadTimeoutError,
+)
 
 LOG = logging.getLogger(__name__)
 LOG.setLevel(logging.INFO)
@@ -96,6 +104,48 @@ EGRESS = os.environ.get(
 
 class StartCancelled(Exception):
     pass
+
+
+class AmbiguousStartError(RuntimeError):
+    pass
+
+
+def _is_ambiguous_run_error(error):
+    if isinstance(error, AmbiguousStartError):
+        return True
+    if isinstance(error, (TimeoutError, ConnectionError)):
+        return True
+    if isinstance(
+        error,
+        (
+            BotoConnectionError,
+            ConnectTimeoutError,
+            ConnectionClosedError,
+            EndpointConnectionError,
+            HTTPClientError,
+            ReadTimeoutError,
+        ),
+    ):
+        return True
+    code = _error_code(error)
+    if not code:
+        return False
+    response = getattr(error, "response", {})
+    status = response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0) if isinstance(response, dict) else 0
+    if status >= 500:
+        return True
+    return code in {
+        "InternalError",
+        "InternalFailure",
+        "InternalServerError",
+        "RequestTimeout",
+        "RequestTimeoutException",
+        "ServiceUnavailable",
+        "ServiceUnavailableException",
+        "Throttling",
+        "ThrottlingException",
+        "TooManyRequestsException",
+    }
 
 
 def workspace_key(workspace_id):
@@ -192,12 +242,39 @@ def _record_claim_vm(workspace_id, claim_id, microvm_id):
             LOG.warning("failed to retain microvm id for %s: %s", workspace_id, error)
 
 
-def _cleanup_failed_start(workspace_id, claim_id, microvm_id):
+def _cleanup_failed_start(workspace_id, claim_id, microvm_id, retain_claim=False):
     if microvm_id:
         if not terminate_if_present(microvm_id):
             _record_claim_vm(workspace_id, claim_id, microvm_id)
             return False
+    elif retain_claim:
+        return False
     _delete_claim(workspace_id, claim_id)
+    return True
+
+
+def _recover_stale_start(record):
+    workspace_id = record.get("workspace_id")
+    claim_id = record.get("lock_id") or ""
+    microvm_id = record.get("microvm_id")
+    if not microvm_id and claim_id:
+        max_duration = max(
+            60,
+            min(_as_int(record.get("max_duration_seconds"), DEFAULT_MAX_DURATION), 28800),
+        )
+        requested_at = _as_int(record.get("started_at"), _now())
+        try:
+            run = run_microvm(workspace_id, max_duration, requested_at, claim_id)
+            microvm_id = run.get("microvmId")
+        except Exception as error:
+            LOG.warning("stale start recovery failed for %s: %s", workspace_id, error)
+            return False
+    if microvm_id and not terminate_if_present(microvm_id):
+        if claim_id:
+            _record_claim_vm(workspace_id, claim_id, microvm_id)
+        return False
+    if claim_id:
+        _delete_claim(workspace_id, claim_id)
     return True
 
 
@@ -268,26 +345,29 @@ def terminate_strict(microvm_id):
             raise
 
 
-def run_microvm(workspace_id, max_duration, requested_at):
-    return lm.run_microvm(
-        imageIdentifier=IMAGE,
-        executionRoleArn=EXEC_ROLE,
-        idlePolicy={
+def run_microvm(workspace_id, max_duration, requested_at, client_token):
+    kwargs = {
+        "imageIdentifier": IMAGE,
+        "executionRoleArn": EXEC_ROLE,
+        "idlePolicy": {
             "maxIdleDurationSeconds": IDLE_TIMEOUT_SECONDS,
             "suspendedDurationSeconds": SUSPENDED_TIMEOUT_SECONDS,
             "autoResumeEnabled": True,
         },
-        runHookPayload=json.dumps(
+        "runHookPayload": json.dumps(
             {
                 "workspace_id": workspace_id,
                 "purpose": "superapp",
                 "requested_at": requested_at,
             }
         ),
-        ingressNetworkConnectors=[INGRESS],
-        egressNetworkConnectors=[EGRESS],
-        maximumDurationInSeconds=max_duration,
-    )
+        "ingressNetworkConnectors": [INGRESS],
+        "egressNetworkConnectors": [EGRESS],
+        "maximumDurationInSeconds": max_duration,
+    }
+    if client_token:
+        kwargs["clientToken"] = client_token
+    return lm.run_microvm(**kwargs)
 
 
 def mint_token(microvm_id):
@@ -483,6 +563,7 @@ def start_session(event, context):
     requested_duration = int(body.get("max_duration_seconds") or DEFAULT_MAX_DURATION)
     max_duration = max(60, min(requested_duration, 28800))
     claim_id = getattr(context, "aws_request_id", None) or uuid.uuid4().hex
+    claim_started = None
 
     for _ in range(3):
         now = _now()
@@ -490,6 +571,7 @@ def start_session(event, context):
         if not record:
             if not _claim(workspace_id, claim_id, now, max_duration):
                 return _start_error(409, "session_start_in_progress")
+            claim_started = now
             break
 
         status = record.get("status")
@@ -500,10 +582,8 @@ def start_session(event, context):
                 code = "session_stop_in_progress" if cancelled else "session_start_in_progress"
                 return _start_error(409, code)
             # The previous invocation cannot still be running after its lock expires.
-            microvm_id = record.get("microvm_id")
-            if microvm_id and not terminate_if_present(microvm_id):
+            if not _recover_stale_start(record):
                 return _start_error(503, "session_cleanup_unavailable")
-            _delete_claim(workspace_id, record.get("lock_id", ""))
             continue
 
         if status == "STOPPING":
@@ -591,11 +671,11 @@ def start_session(event, context):
     microvm_id = None
     endpoint = None
     try:
-        run = run_microvm(workspace_id, max_duration, _now())
+        run = run_microvm(workspace_id, max_duration, claim_started, claim_id)
         microvm_id = run.get("microvmId")
         endpoint = run.get("endpoint")
         if not microvm_id:
-            raise RuntimeError("run_microvm returned no microvmId")
+            raise AmbiguousStartError("run_microvm returned no microvmId")
         claim = _claim_microvm(workspace_id, claim_id, microvm_id, endpoint)
         endpoint = endpoint or claim.get("endpoint")
         info = wait_running(workspace_id, claim_id, microvm_id)
@@ -605,10 +685,21 @@ def start_session(event, context):
         _cleanup_failed_start(workspace_id, claim_id, microvm_id)
         return _start_error(409, "session_start_cancelled")
     except TimeoutError as error:
-        _cleanup_failed_start(workspace_id, claim_id, microvm_id)
+        _cleanup_failed_start(
+            workspace_id,
+            claim_id,
+            microvm_id,
+            retain_claim=microvm_id is None,
+        )
         return _start_error(504, "session_start_timeout", str(error))
     except Exception as error:
-        _cleanup_failed_start(workspace_id, claim_id, microvm_id)
+        retain = microvm_id is None and _is_ambiguous_run_error(error)
+        _cleanup_failed_start(
+            workspace_id,
+            claim_id,
+            microvm_id,
+            retain_claim=retain,
+        )
         LOG.error("start failed for %s: %s", workspace_id, error)
         return _start_error(500, "session_start_failed", str(error))
 
@@ -668,10 +759,8 @@ def status_session(event):
     if status == "STARTING":
         lock_expires = _as_int(record.get("lock_expires_at"))
         if lock_expires and lock_expires <= now:
-            microvm_id = record.get("microvm_id")
-            if microvm_id and not terminate_if_present(microvm_id):
+            if not _recover_stale_start(record):
                 return response(503, {"error": "session_cleanup_unavailable"})
-            _delete_claim(workspace_id, record.get("lock_id", ""))
             return response(
                 200,
                 {"active": False, "workspace_id": workspace_id, "state": "INACTIVE"},
@@ -759,10 +848,8 @@ def stop_session(event):
         if status == "STARTING":
             lock_expires = _as_int(record.get("lock_expires_at"))
             if lock_expires and lock_expires <= now:
-                microvm_id = record.get("microvm_id")
-                if microvm_id and not terminate_if_present(microvm_id):
+                if not _recover_stale_start(record):
                     return response(503, {"error": "session_cleanup_unavailable"})
-                _delete_claim(workspace_id, record.get("lock_id", ""))
                 return response(
                     200,
                     {
@@ -855,7 +942,61 @@ def stop_session(event):
     return response(409, {"error": "session_state_changing"})
 
 
+def sweep_sessions():
+    now = _now()
+    checked = 0
+    cleaned = 0
+    scan_kwargs = {}
+    while True:
+        result = table.scan(**scan_kwargs)
+        for raw in result.get("Items", []):
+            record = _dec(raw)
+            checked += 1
+            workspace_id = record.get("workspace_id")
+            if not workspace_id:
+                continue
+            status = record.get("status")
+            try:
+                if status == "STARTING":
+                    if _as_int(record.get("lock_expires_at")) > now:
+                        continue
+                    if _recover_stale_start(record):
+                        cleaned += 1
+                elif status == "STOPPING":
+                    finished = _finish_stopping(workspace_id, record)
+                    body = json.loads(finished.get("body", "{}"))
+                    if finished.get("statusCode") == 200 and body.get("stopped"):
+                        cleaned += 1
+                elif status == "ACTIVE":
+                    expires_at = _as_int(record.get("expires_at"))
+                    if not expires_at or expires_at > now:
+                        continue
+                    microvm_id = record.get("microvm_id")
+                    if microvm_id and not terminate_if_present(microvm_id):
+                        continue
+                    _delete_active_record(workspace_id, microvm_id)
+                    cleaned += 1
+            except Exception as error:
+                LOG.warning("sweep failed for %s: %s", workspace_id, error)
+        next_key = result.get("LastEvaluatedKey")
+        if not next_key:
+            break
+        scan_kwargs["ExclusiveStartKey"] = next_key
+    return checked, cleaned
+
+
 def handler(event, context):
+    if (
+        event.get("internal_action") == "sweep"
+        and event.get("source") == "kelivo-control-schedule"
+        and not event.get("requestContext")
+    ):
+        try:
+            checked, cleaned = sweep_sessions()
+            return {"ok": True, "checked": checked, "cleaned": cleaned}
+        except Exception as exc:
+            LOG.error("scheduled sweep failed: %s", exc)
+            return {"ok": False, "error": type(exc).__name__}
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
     auth = headers.get("authorization", "")
     if auth != f"Bearer {TOKEN}":

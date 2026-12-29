@@ -9,7 +9,10 @@ import (
 	"strings"
 )
 
-const chatScopeHeader = "X-Kelivo-Chat-Scope"
+const (
+	chatScopeHeader      = "X-Kelivo-Chat-Scope"
+	internalWorkspaceDir = ".kelivo"
+)
 
 var chatScopePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
@@ -106,6 +109,10 @@ func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
 	if rel == "." {
 		rel = ""
 	}
+	if zone == "/workspace" &&
+		(rel == internalWorkspaceDir || strings.HasPrefix(rel, internalWorkspaceDir+"/")) {
+		return resolvedPath{}, errInvalidPath
+	}
 	realRoot, err := resolveRoot(root)
 	if err != nil {
 		return resolvedPath{}, err
@@ -114,11 +121,30 @@ func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
 	if err != nil {
 		return resolvedPath{}, err
 	}
+	if zone == "/workspace" && withinRoot(filepath.Join(realRoot, internalWorkspaceDir), real) {
+		return resolvedPath{}, errInvalidPath
+	}
 	model := zone
 	if rel != "" {
 		model = zone + "/" + filepath.ToSlash(rel)
 	}
 	return resolvedPath{model: model, real: real, root: realRoot, rel: filepath.ToSlash(rel)}, nil
+}
+
+func (r *pathResolver) isInternalWorkspacePath(candidate string) bool {
+	realRoot, err := resolveRoot(r.workspaceRoot)
+	if err != nil {
+		return false
+	}
+	internalRoot := filepath.Join(realRoot, internalWorkspaceDir)
+	if withinRoot(internalRoot, filepath.Clean(candidate)) {
+		return true
+	}
+	real, err := resolveWithMissingTail(candidate)
+	if err != nil {
+		return false
+	}
+	return withinRoot(internalRoot, real)
 }
 
 func resolveRoot(root string) (string, error) {
