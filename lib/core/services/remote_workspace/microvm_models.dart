@@ -214,10 +214,17 @@ class RemoteGrepMatch {
 }
 
 class RemoteGrepResult {
-  const RemoteGrepResult({required this.matches, required this.truncated});
+  const RemoteGrepResult({
+    required this.matches,
+    required this.truncated,
+    this.skippedFiles = 0,
+    this.skippedLongLines = 0,
+  });
 
   final List<RemoteGrepMatch> matches;
   final bool truncated;
+  final int skippedFiles;
+  final int skippedLongLines;
 }
 
 class RemoteZipResult {

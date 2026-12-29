@@ -48,9 +48,20 @@ func (s *agentServer) resolvePath(r *http.Request, modelPath string) (resolvedPa
 }
 
 func (s *fileServer) resolvePath(r *http.Request, modelPath string) (resolvedPath, error) {
+	return s.resolvePathWith(r, modelPath, true)
+}
+
+// resolvePathNoFollow resolves every path component except the leaf. Mutating
+// callers use it so that deleting or renaming a symlink acts on the link, not
+// on its target.
+func (s *fileServer) resolvePathNoFollow(r *http.Request, modelPath string) (resolvedPath, error) {
+	return s.resolvePathWith(r, modelPath, false)
+}
+
+func (s *fileServer) resolvePathWith(r *http.Request, modelPath string, followLeaf bool) (resolvedPath, error) {
 	scope := strings.TrimSpace(r.Header.Get(chatScopeHeader))
 	if scope == "" {
-		return s.paths.resolve(modelPath)
+		return s.paths.resolveWith(modelPath, followLeaf)
 	}
 	if !chatScopePattern.MatchString(scope) {
 		return resolvedPath{}, &apiError{
@@ -70,10 +81,14 @@ func (s *fileServer) resolvePath(r *http.Request, modelPath string) (resolvedPat
 			}
 		}
 	}
-	return scoped.resolve(modelPath)
+	return scoped.resolveWith(modelPath, followLeaf)
 }
 
 func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
+	return r.resolveWith(modelPath, true)
+}
+
+func (r *pathResolver) resolveWith(modelPath string, followLeaf bool) (resolvedPath, error) {
 	p := strings.TrimSpace(modelPath)
 	if p == "" {
 		p = "/workspace"
@@ -118,7 +133,12 @@ func (r *pathResolver) resolve(modelPath string) (resolvedPath, error) {
 	if err != nil {
 		return resolvedPath{}, err
 	}
-	real, err := secureJoin(realRoot, filepath.FromSlash(rel))
+	var real string
+	if followLeaf {
+		real, err = secureJoin(realRoot, filepath.FromSlash(rel))
+	} else {
+		real, err = secureJoinParent(realRoot, filepath.FromSlash(rel))
+	}
 	if err != nil {
 		return resolvedPath{}, err
 	}
@@ -231,6 +251,31 @@ func secureJoin(root, rel string) (string, error) {
 		tail = append(tail, filepath.Base(parent))
 		parent = next
 	}
+}
+
+// secureJoinParent resolves symlinks in the parent path only. The final path
+// component stays lexical so symlink mutations operate on the link itself.
+func secureJoinParent(root, rel string) (string, error) {
+	root = filepath.Clean(root)
+	candidate := filepath.Clean(filepath.Join(root, rel))
+	if !withinRoot(root, candidate) {
+		return "", errInvalidPath
+	}
+	if candidate == root {
+		return root, nil
+	}
+	parentRel, err := filepath.Rel(root, filepath.Dir(candidate))
+	if err != nil {
+		return "", errInvalidPath
+	}
+	realParent, err := secureJoin(root, parentRel)
+	if err != nil {
+		return "", err
+	}
+	if !withinRoot(root, realParent) {
+		return "", errInvalidPath
+	}
+	return filepath.Join(realParent, filepath.Base(candidate)), nil
 }
 
 func withinRoot(root, candidate string) bool {

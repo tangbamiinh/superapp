@@ -2596,6 +2596,12 @@ class WorkspaceToolsService {
         if (seen.add(match.path)) paths.add(match.path);
       }
       if (result.truncated) lines.add('... truncated');
+      if (result.skippedLongLines > 0) {
+        lines.add('... skipped ${result.skippedLongLines} line(s) over 1 MiB');
+      }
+      if (result.skippedFiles > 0) {
+        lines.add('... skipped ${result.skippedFiles} file(s) over 8 MiB');
+      }
       final meta = WorkspaceToolMetadata(
         tool: tool,
         status: 'ok',

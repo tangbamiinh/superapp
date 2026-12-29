@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"syscall"
 )
 
 type apiError struct {
@@ -50,6 +51,9 @@ func classifyFileError(err error) *apiError {
 		return &apiError{Status: http.StatusBadRequest, Code: "is_directory", Message: "path is a directory"}
 	case strings.Contains(strings.ToLower(err.Error()), "not a directory"):
 		return &apiError{Status: http.StatusBadRequest, Code: "not_a_directory", Message: "path is not a directory"}
+	case errors.Is(err, syscall.ELOOP),
+		strings.Contains(strings.ToLower(err.Error()), "too many links"):
+		return &apiError{Status: http.StatusBadRequest, Code: "invalid_path", Message: "too many levels of symbolic links"}
 	default:
 		return &apiError{Status: http.StatusInternalServerError, Code: "internal_error", Message: err.Error()}
 	}

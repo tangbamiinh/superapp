@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,7 +21,6 @@ import (
 )
 
 const (
-	maxReadBytes     = 128 << 20
 	maxGrepFileBytes = 8 << 20
 	maxGlobResults   = 2000
 	maxGrepResults   = 500
@@ -28,6 +28,8 @@ const (
 	writeTempPattern = ".kelivo-write-*"
 	zipTempPattern   = ".kelivo-zip-*"
 )
+
+var maxReadBytes int64 = 128 << 20
 
 type fileServer struct {
 	paths *pathResolver
@@ -277,26 +279,75 @@ func (s *fileServer) handleWrite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if appendMode {
+		existing, statErr := os.Stat(resolved.real)
+		existed := statErr == nil
+		if existed {
+			if existing.IsDir() {
+				writeAPIError(w, http.StatusBadRequest, "is_directory", "cannot overwrite a directory")
+				return
+			}
+			if existing.Size() > maxReadBytes ||
+				(r.ContentLength > 0 && r.ContentLength > maxReadBytes-existing.Size()) {
+				writeAPIError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file exceeds the write limit")
+				return
+			}
+		} else if !errors.Is(statErr, os.ErrNotExist) {
+			respondError(w, statErr)
+			return
+		} else if r.ContentLength > maxReadBytes {
+			writeAPIError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file exceeds the write limit")
+			return
+		}
 		file, openErr := os.OpenFile(resolved.real, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 		if openErr != nil {
 			respondError(w, openErr)
 			return
 		}
-		written, copyErr := io.Copy(file, io.LimitReader(r.Body, maxReadBytes+1))
+		info, statErr := file.Stat()
+		if statErr != nil {
+			_ = file.Close()
+			respondError(w, statErr)
+			return
+		}
+		if info.Size() > maxReadBytes {
+			_ = file.Close()
+			writeAPIError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file exceeds the write limit")
+			return
+		}
+		oldSize := info.Size()
+		remaining := maxReadBytes - oldSize
+		written, copyErr := io.Copy(file, io.LimitReader(r.Body, remaining+1))
+		if copyErr != nil || written > remaining {
+			rollbackErr := file.Truncate(oldSize)
+			closeErr := file.Close()
+			if !existed {
+				_ = os.Remove(resolved.real)
+			}
+			if rollbackErr != nil {
+				respondError(w, rollbackErr)
+				return
+			}
+			if copyErr != nil {
+				respondError(w, copyErr)
+				return
+			}
+			if closeErr != nil {
+				respondError(w, closeErr)
+				return
+			}
+			writeAPIError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file exceeds the write limit")
+			return
+		}
+		info, statErr = file.Stat()
 		closeErr := file.Close()
-		if copyErr != nil {
-			respondError(w, copyErr)
+		if statErr != nil {
+			respondError(w, statErr)
 			return
 		}
 		if closeErr != nil {
 			respondError(w, closeErr)
 			return
 		}
-		if written > maxReadBytes {
-			writeAPIError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file exceeds the write limit")
-			return
-		}
-		info, _ := os.Stat(resolved.real)
 		writeJSON(w, http.StatusOK, map[string]any{"path": resolved.model, "bytes": written, "size": info.Size()})
 		return
 	}
@@ -386,12 +437,12 @@ func (s *fileServer) handleRename(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	from, err := s.resolvePath(r, req.From)
+	from, err := s.resolvePathNoFollow(r, req.From)
 	if err != nil {
 		respondError(w, err)
 		return
 	}
-	to, err := s.resolvePath(r, req.To)
+	to, err := s.resolvePathNoFollow(r, req.To)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -404,8 +455,13 @@ func (s *fileServer) handleRename(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"from": from.model, "path": to.model})
 		return
 	}
-	if _, err := os.Lstat(from.real); err != nil {
+	fromInfo, err := os.Lstat(from.real)
+	if err != nil {
 		respondError(w, err)
+		return
+	}
+	if fromInfo.IsDir() && withinRoot(from.real, to.real) {
+		writeAPIError(w, http.StatusBadRequest, "invalid_path", "cannot move a directory into itself")
 		return
 	}
 	if _, err := os.Lstat(to.real); err == nil {
@@ -431,7 +487,7 @@ func (s *fileServer) handleDelete(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONRequest(w, r, &req) {
 		return
 	}
-	resolved, err := s.resolvePath(r, req.Path)
+	resolved, err := s.resolvePathNoFollow(r, req.Path)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -440,7 +496,21 @@ func (s *fileServer) handleDelete(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "invalid_path", "the workspace root cannot be deleted")
 		return
 	}
-	if err := os.RemoveAll(resolved.real); err != nil {
+	info, err := os.Lstat(resolved.real)
+	if errors.Is(err, os.ErrNotExist) {
+		writeJSON(w, http.StatusOK, map[string]any{"path": resolved.model, "deleted": true})
+		return
+	}
+	if err != nil {
+		respondError(w, err)
+		return
+	}
+	if info.IsDir() {
+		err = os.RemoveAll(resolved.real)
+	} else {
+		err = os.Remove(resolved.real)
+	}
+	if err != nil {
 		respondError(w, err)
 		return
 	}
@@ -739,6 +809,8 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 	}
 	matches := make([]grepMatch, 0, min(maxResults, 64))
 	truncated := false
+	skippedFiles := 0
+	skippedLongLines := 0
 	addMatch := func(path, line string, lineNumber int) bool {
 		if len(matches) >= maxResults {
 			truncated = true
@@ -752,7 +824,11 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 		if statErr != nil {
 			return nil
 		}
-		if fileInfo.IsDir() || fileInfo.Size() > maxGrepFileBytes {
+		if fileInfo.IsDir() {
+			return nil
+		}
+		if fileInfo.Size() > maxGrepFileBytes {
+			skippedFiles++
 			return nil
 		}
 		if req.Glob != "" && req.Glob != "**/*" {
@@ -774,58 +850,51 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 		if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
 			return nil
 		}
-		buffered := make([]byte, 0, 64*1024)
-		buf := make([]byte, 32*1024)
+		reader := bufio.NewReaderSize(file, 64*1024)
 		lineNumber := 1
-		foundInFile := false
-		scanLine := func(raw string) bool {
-			line := strings.TrimSuffix(raw, "\r")
-			if int64(len(line)) > maxGrepLineBytes {
-				line = line[:maxGrepLineBytes]
-			}
+		scanLine := func(line string) bool {
 			if !re.MatchString(line) {
-				lineNumber++
 				return true
 			}
-			foundInFile = true
 			if req.FilesOnly {
 				if !addMatch(modelPath, "", 0) {
 					return false
 				}
 				return false
 			}
-			if !addMatch(modelPath, line, lineNumber) {
-				return false
-			}
-			lineNumber++
-			return true
+			return addMatch(modelPath, line, lineNumber)
 		}
+		var lineBuf []byte
+		lineTooLong := false
 		for {
-			readN, readErr := file.Read(buf)
-			if readN > 0 {
-				buffered = append(buffered, buf[:readN]...)
-				for {
-					index := strings.IndexByte(string(buffered), '\n')
-					if index < 0 {
-						break
-					}
-					line := string(buffered[:index])
-					buffered = buffered[index+1:]
-					if !scanLine(line) {
-						return nil
-					}
-				}
-				if len(buffered) > maxGrepLineBytes*2 {
-					buffered = buffered[:maxGrepLineBytes]
+			fragment, isPrefix, readErr := reader.ReadLine()
+			if len(fragment) > 0 && !lineTooLong {
+				if len(lineBuf)+len(fragment) > maxGrepLineBytes {
+					lineTooLong = true
+					lineBuf = lineBuf[:0]
+				} else {
+					lineBuf = append(lineBuf, fragment...)
 				}
 			}
-			if readErr != nil {
+			if readErr != nil && readErr != io.EOF {
 				break
 			}
-		}
-		if len(buffered) > 0 && (!req.FilesOnly || !foundInFile) {
-			if !scanLine(string(buffered)) {
+			if isPrefix {
+				continue
+			}
+			if readErr == io.EOF && len(lineBuf) == 0 && !lineTooLong {
+				break
+			}
+			if lineTooLong {
+				skippedLongLines++
+			} else if !scanLine(strings.TrimSuffix(string(lineBuf), "\r")) {
 				return nil
+			}
+			lineNumber++
+			lineBuf = lineBuf[:0]
+			lineTooLong = false
+			if readErr == io.EOF {
+				break
 			}
 		}
 		return nil
@@ -867,7 +936,12 @@ func (s *fileServer) handleGrep(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = searchFile(base.real, filepath.Base(base.real), modelPath)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"matches": matches, "truncated": truncated})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"matches":            matches,
+		"truncated":          truncated,
+		"skipped_files":      skippedFiles,
+		"skipped_long_lines": skippedLongLines,
+	})
 }
 
 type zipRequest struct {
@@ -930,16 +1004,30 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 	defer os.Remove(tempName)
 	archive := zip.NewWriter(temp)
 	rootName := filepath.Base(source.real)
-	writeEntry := func(realPath, archiveName string, isDir bool) error {
-		if isDir {
+	writeEntry := func(realPath, archiveName string) error {
+		entryInfo, statErr := os.Lstat(realPath)
+		if statErr != nil {
+			return statErr
+		}
+		if entryInfo.Mode()&os.ModeSymlink != 0 {
+			target, readErr := os.Readlink(realPath)
+			if readErr != nil {
+				return readErr
+			}
+			header := &zip.FileHeader{Name: archiveName}
+			header.SetMode(os.ModeSymlink | 0o777)
+			writer, createErr := archive.CreateHeader(header)
+			if createErr != nil {
+				return createErr
+			}
+			_, writeErr := io.WriteString(writer, target)
+			return writeErr
+		}
+		if entryInfo.IsDir() {
 			header := &zip.FileHeader{Name: strings.TrimSuffix(archiveName, "/") + "/"}
 			header.SetMode(0o755 | os.ModeDir)
 			_, err := archive.CreateHeader(header)
 			return err
-		}
-		entryInfo, statErr := os.Stat(realPath)
-		if statErr != nil {
-			return statErr
 		}
 		header, headerErr := zip.FileInfoHeader(entryInfo)
 		if headerErr != nil {
@@ -961,7 +1049,7 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 	}
 	var zipErr error
 	if info.IsDir() {
-		if err := writeEntry(source.real, rootName, true); err != nil {
+		if err := writeEntry(source.real, rootName); err != nil {
 			zipErr = err
 		}
 		if zipErr == nil {
@@ -991,13 +1079,13 @@ func (s *fileServer) handleZip(w http.ResponseWriter, r *http.Request) {
 					if realPath == source.real {
 						return nil
 					}
-					return writeEntry(realPath, archiveName, true)
+					return writeEntry(realPath, archiveName)
 				}
-				return writeEntry(realPath, archiveName, false)
+				return writeEntry(realPath, archiveName)
 			})
 		}
 	} else {
-		zipErr = writeEntry(source.real, rootName, false)
+		zipErr = writeEntry(source.real, rootName)
 	}
 	if closeErr := archive.Close(); zipErr == nil {
 		zipErr = closeErr

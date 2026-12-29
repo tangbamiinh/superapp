@@ -534,6 +534,8 @@ class MicroVmWorkspaceClient {
     return RemoteGrepResult(
       matches: matches,
       truncated: json['truncated'] == true,
+      skippedFiles: (json['skipped_files'] as num?)?.toInt() ?? 0,
+      skippedLongLines: (json['skipped_long_lines'] as num?)?.toInt() ?? 0,
     );
   }
 
