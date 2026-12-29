@@ -525,6 +525,9 @@ class SettingsProvider extends ChangeNotifier {
   static const String _ttsAutoPlayAssistantRepliesKey =
       'tts_auto_play_assistant_replies_v1';
   static const String _ttsTextSelectionModeKey = 'tts_text_selection_mode_v1';
+  static const String _ttsSpokenSummaryEnabledKey =
+      'tts_spoken_summary_enabled_v1';
+  static const String _ttsSummaryModelKey = 'tts_summary_model_v1';
   static const String _asrServicesKey = 'asr_services_v1';
   static const String _asrSelectedServiceIdKey = 'asr_selected_service_id_v1';
   static const String _mediaProvidersKey = 'media_providers_v1';
@@ -537,6 +540,9 @@ class SettingsProvider extends ChangeNotifier {
   String? _selectedTtsServiceId; // null => use System TTS
   bool _ttsAutoPlayAssistantReplies = false;
   TtsTextSelectionMode _ttsTextSelectionMode = TtsTextSelectionMode.fullText;
+  bool _ttsSpokenSummaryEnabled = true;
+  String? _ttsSummaryModelProvider;
+  String? _ttsSummaryModelId;
   List<TtsServiceOptions> get ttsServices => _ttsServices;
   String? get selectedTtsServiceId => _selectedTtsServiceId;
   int get ttsServiceSelected {
@@ -548,6 +554,13 @@ class SettingsProvider extends ChangeNotifier {
   bool get usingSystemTts => _selectedTtsServiceId == null;
   bool get ttsAutoPlayAssistantReplies => _ttsAutoPlayAssistantReplies;
   TtsTextSelectionMode get ttsTextSelectionMode => _ttsTextSelectionMode;
+  bool get ttsSpokenSummaryEnabled => _ttsSpokenSummaryEnabled;
+  String? get ttsSummaryModelProvider => _ttsSummaryModelProvider;
+  String? get ttsSummaryModelId => _ttsSummaryModelId;
+  String? get ttsSummaryModelKey =>
+      (_ttsSummaryModelProvider != null && _ttsSummaryModelId != null)
+      ? '${_ttsSummaryModelProvider!}::${_ttsSummaryModelId!}'
+      : null;
   TtsServiceOptions? get selectedTtsService {
     final selectedId = _selectedTtsServiceId;
     if (selectedId == null) return null;
@@ -1811,6 +1824,16 @@ class SettingsProvider extends ChangeNotifier {
     _ttsTextSelectionMode = TtsTextSelectionModeStorage.fromStorageValue(
       prefs.getString(_ttsTextSelectionModeKey),
     );
+    _ttsSpokenSummaryEnabled =
+        prefs.getBool(_ttsSpokenSummaryEnabledKey) ?? true;
+    final ttsSummarySel = prefs.getString(_ttsSummaryModelKey);
+    if (ttsSummarySel != null && ttsSummarySel.contains('::')) {
+      final parts = ttsSummarySel.split('::');
+      if (parts.length >= 2) {
+        _ttsSummaryModelProvider = parts[0];
+        _ttsSummaryModelId = parts.sublist(1).join('::');
+      }
+    }
     // ASR has no implicit system default: users explicitly add a provider.
     final decodedAsrServices = <AsrServiceOptions>[];
     try {
@@ -2174,6 +2197,30 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = _preferences;
     await prefs.setString(_ttsTextSelectionModeKey, mode.storageValue);
+  }
+
+  Future<void> setTtsSpokenSummaryEnabled(bool value) async {
+    if (_ttsSpokenSummaryEnabled == value) return;
+    _ttsSpokenSummaryEnabled = value;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setBool(_ttsSpokenSummaryEnabledKey, value);
+  }
+
+  Future<void> setTtsSummaryModel(String providerKey, String modelId) async {
+    _ttsSummaryModelProvider = providerKey;
+    _ttsSummaryModelId = modelId;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setString(_ttsSummaryModelKey, '$providerKey::$modelId');
+  }
+
+  Future<void> resetTtsSummaryModel() async {
+    _ttsSummaryModelProvider = null;
+    _ttsSummaryModelId = null;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.remove(_ttsSummaryModelKey);
   }
 
   Future<void> setAsrServices(List<AsrServiceOptions> value) async {
@@ -4340,6 +4387,12 @@ class SettingsProvider extends ChangeNotifier {
       await prefs.remove(_summaryModelKey);
       changed = true;
     }
+    if (_ttsSummaryModelProvider == providerKey) {
+      _ttsSummaryModelProvider = null;
+      _ttsSummaryModelId = null;
+      await prefs.remove(_ttsSummaryModelKey);
+      changed = true;
+    }
     if (_suggestionModelProvider == providerKey) {
       _suggestionModelProvider = null;
       _suggestionModelId = null;
@@ -4404,6 +4457,13 @@ class SettingsProvider extends ChangeNotifier {
       _summaryModelProvider = null;
       _summaryModelId = null;
       await prefs.remove(_summaryModelKey);
+      changed = true;
+    }
+    if (_ttsSummaryModelProvider == providerKey &&
+        _ttsSummaryModelId == modelId) {
+      _ttsSummaryModelProvider = null;
+      _ttsSummaryModelId = null;
+      await prefs.remove(_ttsSummaryModelKey);
       changed = true;
     }
     if (_suggestionModelProvider == providerKey &&
@@ -4487,6 +4547,11 @@ class SettingsProvider extends ChangeNotifier {
       _summaryModelProvider = null;
       _summaryModelId = null;
       await prefs.remove(_summaryModelKey);
+    }
+    if (_ttsSummaryModelProvider == key) {
+      _ttsSummaryModelProvider = null;
+      _ttsSummaryModelId = null;
+      await prefs.remove(_ttsSummaryModelKey);
     }
     if (_suggestionModelProvider == key) {
       _suggestionModelProvider = null;
@@ -7721,6 +7786,9 @@ Requirements:
     copy._selectedTtsServiceId = _selectedTtsServiceId;
     copy._ttsAutoPlayAssistantReplies = _ttsAutoPlayAssistantReplies;
     copy._ttsTextSelectionMode = _ttsTextSelectionMode;
+    copy._ttsSpokenSummaryEnabled = _ttsSpokenSummaryEnabled;
+    copy._ttsSummaryModelProvider = _ttsSummaryModelProvider;
+    copy._ttsSummaryModelId = _ttsSummaryModelId;
     copy._asrServices = _asrServices;
     copy._selectedAsrServiceId = _selectedAsrServiceId;
     // Copy other fields

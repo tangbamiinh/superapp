@@ -7,6 +7,7 @@ enum UsagePurpose {
   toolRound,
   title,
   summary,
+  ttsSummary,
   translate,
   ocr,
   suggestion,

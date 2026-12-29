@@ -21147,4 +21147,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get workspaceFilesCopyHere => '여기에 복사';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => '음성 요약';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      '추가 모델 호출 한 번으로 긴 답변의 짧은 음성 요약을 작성합니다. 요약이 없으면 선택한 텍스트 선택 모드를 사용합니다.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => '음성 요약 모델';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      '음성 요약을 작성하는 모델입니다. 기본값: 제목 모델, 그다음 대화 모델.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => '기본값';
+
+  @override
+  String get statsPagePurposeTtsSummary => '음성 요약';
 }

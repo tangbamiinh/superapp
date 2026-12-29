@@ -196,4 +196,38 @@ void main() {
     expect(secondLoad.selectedTtsServiceId, selectedId);
     expect(secondLoad.selectedTtsService?.name, 'Second');
   });
+
+  test('loads and persists TTS spoken summary settings', () async {
+    final harness = await createBusinessTestHarness();
+    final settings = SettingsProvider(harness.preferences);
+    await settings.loaded;
+
+    expect(settings.ttsSpokenSummaryEnabled, isTrue);
+    expect(settings.ttsSummaryModelKey, isNull);
+
+    await settings.setTtsSpokenSummaryEnabled(false);
+    await settings.setTtsSummaryModel('openai', 'gpt-5-nano');
+
+    expect(settings.ttsSummaryModelProvider, 'openai');
+    expect(settings.ttsSummaryModelId, 'gpt-5-nano');
+    expect(settings.ttsSummaryModelKey, 'openai::gpt-5-nano');
+    expect(
+      harness.preferences.getBool('tts_spoken_summary_enabled_v1'),
+      isFalse,
+    );
+    expect(
+      harness.preferences.getString('tts_summary_model_v1'),
+      'openai::gpt-5-nano',
+    );
+
+    final reloaded = SettingsProvider(harness.preferences);
+    await reloaded.loaded;
+    expect(reloaded.ttsSpokenSummaryEnabled, isFalse);
+    expect(reloaded.ttsSummaryModelProvider, 'openai');
+    expect(reloaded.ttsSummaryModelId, 'gpt-5-nano');
+
+    await reloaded.resetTtsSummaryModel();
+    expect(reloaded.ttsSummaryModelKey, isNull);
+    expect(harness.preferences.getString('tts_summary_model_v1'), isNull);
+  });
 }

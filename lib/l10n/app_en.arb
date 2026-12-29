@@ -28537,5 +28537,29 @@
   "workspaceFilesCopyHere": "Copy here",
   "@workspaceFilesCopyHere": {
     "description": "File browser action label to copy an item into the selected folder."
+  },
+  "ttsSettingsSpokenSummaryTitle": "Spoken summary",
+  "@ttsSettingsSpokenSummaryTitle": {
+    "description": "Title of the switch row in TTS settings that enables the generated spoken summary for long assistant replies."
+  },
+  "ttsSettingsSpokenSummaryDescription": "Add one extra model call to write a short spoken version of long replies. When no summary exists, the selected text selection mode is used.",
+  "@ttsSettingsSpokenSummaryDescription": {
+    "description": "Description of the spoken summary switch in TTS settings. Explains the extra model call and the fallback to the selected text selection mode when no summary exists."
+  },
+  "ttsSettingsSpokenSummaryModelTitle": "Spoken summary model",
+  "@ttsSettingsSpokenSummaryModelTitle": {
+    "description": "Title of the row in TTS settings that selects the model that writes the spoken summary."
+  },
+  "ttsSettingsSpokenSummaryModelDescription": "Model that writes spoken summaries. Default: the title model, then the conversation model.",
+  "@ttsSettingsSpokenSummaryModelDescription": {
+    "description": "Description of the spoken summary model row in TTS settings. States the default model order: the title model, then the conversation model."
+  },
+  "ttsSettingsSpokenSummaryModelDefault": "Default",
+  "@ttsSettingsSpokenSummaryModelDefault": {
+    "description": "Trailing value of the spoken summary model row when no model is selected, and the inherit option that clears the selection back to the default."
+  },
+  "statsPagePurposeTtsSummary": "Spoken summaries",
+  "@statsPagePurposeTtsSummary": {
+    "description": "Usage statistics purpose label for the extra model calls that write TTS spoken summaries."
   }
 }

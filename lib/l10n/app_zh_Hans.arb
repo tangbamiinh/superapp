@@ -7614,5 +7614,11 @@
   "workspaceRemoteError": "远程会话失败。",
   "workspaceFilesCopy": "复制",
   "workspaceFilesSearch": "搜索",
-  "workspaceFilesCopyHere": "复制到此"
+  "workspaceFilesCopyHere": "复制到此",
+  "ttsSettingsSpokenSummaryTitle": "语音摘要",
+  "ttsSettingsSpokenSummaryDescription": "增加一次模型调用，为较长的回复写一段简短的朗读文本。没有摘要时，使用所选的文本选择模式。",
+  "ttsSettingsSpokenSummaryModelTitle": "语音摘要模型",
+  "ttsSettingsSpokenSummaryModelDescription": "生成语音摘要的模型。默认：标题模型，然后是当前对话模型。",
+  "ttsSettingsSpokenSummaryModelDefault": "默认",
+  "statsPagePurposeTtsSummary": "语音摘要"
 }

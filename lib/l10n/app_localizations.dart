@@ -37469,6 +37469,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy here'**
   String get workspaceFilesCopyHere;
+
+  /// Title of the switch row in TTS settings that enables the generated spoken summary for long assistant replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summary'**
+  String get ttsSettingsSpokenSummaryTitle;
+
+  /// Description of the spoken summary switch in TTS settings. Explains the extra model call and the fallback to the selected text selection mode when no summary exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one extra model call to write a short spoken version of long replies. When no summary exists, the selected text selection mode is used.'**
+  String get ttsSettingsSpokenSummaryDescription;
+
+  /// Title of the row in TTS settings that selects the model that writes the spoken summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summary model'**
+  String get ttsSettingsSpokenSummaryModelTitle;
+
+  /// Description of the spoken summary model row in TTS settings. States the default model order: the title model, then the conversation model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model that writes spoken summaries. Default: the title model, then the conversation model.'**
+  String get ttsSettingsSpokenSummaryModelDescription;
+
+  /// Trailing value of the spoken summary model row when no model is selected, and the inherit option that clears the selection back to the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get ttsSettingsSpokenSummaryModelDefault;
+
+  /// Usage statistics purpose label for the extra model calls that write TTS spoken summaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken summaries'**
+  String get statsPagePurposeTtsSummary;
 }
 
 class _AppLocalizationsDelegate

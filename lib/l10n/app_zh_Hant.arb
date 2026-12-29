@@ -6218,5 +6218,11 @@
   "workspaceRemoteError": "遠端工作階段失敗。",
   "workspaceFilesCopy": "複製",
   "workspaceFilesSearch": "搜尋",
-  "workspaceFilesCopyHere": "在此複製"
+  "workspaceFilesCopyHere": "在此複製",
+  "ttsSettingsSpokenSummaryTitle": "語音摘要",
+  "ttsSettingsSpokenSummaryDescription": "增加一次模型呼叫，為較長的回覆寫一段簡短的朗讀文字。沒有摘要時，使用所選的文字選擇模式。",
+  "ttsSettingsSpokenSummaryModelTitle": "語音摘要模型",
+  "ttsSettingsSpokenSummaryModelDescription": "產生語音摘要的模型。預設：標題模型，然後是目前的對話模型。",
+  "ttsSettingsSpokenSummaryModelDefault": "預設",
+  "statsPagePurposeTtsSummary": "語音摘要"
 }

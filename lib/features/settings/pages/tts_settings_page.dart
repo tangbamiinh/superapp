@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../model/widgets/model_select_sheet.dart';
 
 class TtsSettingsPage extends StatelessWidget {
   const TtsSettingsPage({super.key});
@@ -79,6 +80,18 @@ class TtsSettingsContent extends StatelessWidget {
                     .setCacheNetworkAudioForReplay(value),
               ),
             ),
+            _SettingsRow(
+              title: l10n.ttsSettingsSpokenSummaryTitle,
+              subtitle: l10n.ttsSettingsSpokenSummaryDescription,
+              trailing: IosSwitch(
+                value: settings.ttsSpokenSummaryEnabled,
+                semanticLabel: l10n.ttsSettingsSpokenSummaryTitle,
+                onChanged: (value) => context
+                    .read<SettingsProvider>()
+                    .setTtsSpokenSummaryEnabled(value),
+              ),
+            ),
+            const _SpokenSummaryModelRow(),
           ],
         ),
         const SizedBox(height: 18),
@@ -183,6 +196,73 @@ class _SettingsRow extends StatelessWidget {
           const SizedBox(width: 12),
           trailing,
         ],
+      ),
+    );
+  }
+}
+
+class _SpokenSummaryModelRow extends StatelessWidget {
+  const _SpokenSummaryModelRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final settings = context.watch<SettingsProvider>();
+    final modelId = settings.ttsSummaryModelId;
+    final label = modelId ?? l10n.ttsSettingsSpokenSummaryModelDefault;
+
+    Future<void> pickModel() async {
+      final provider = context.read<SettingsProvider>();
+      final selection = await showModelSelector(
+        context,
+        initialProviderKey: settings.ttsSummaryModelProvider,
+        initialModelId: settings.ttsSummaryModelId,
+        allowInherit: true,
+        inheritLabel: l10n.ttsSettingsSpokenSummaryModelDefault,
+      );
+      if (selection == null) return;
+      if (selection.isInherit) {
+        await provider.resetTtsSummaryModel();
+      } else {
+        await provider.setTtsSummaryModel(
+          selection.providerKey,
+          selection.modelId,
+        );
+      }
+    }
+
+    return IosCardPress(
+      onTap: pickModel,
+      borderRadius: BorderRadius.zero,
+      padding: EdgeInsets.zero,
+      baseColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        child: Row(
+          children: [
+            Expanded(
+              child: _RowText(
+                title: l10n.ttsSettingsSpokenSummaryModelTitle,
+                subtitle: l10n.ttsSettingsSpokenSummaryModelDescription,
+              ),
+            ),
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: cs.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

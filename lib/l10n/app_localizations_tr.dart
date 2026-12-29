@@ -21932,4 +21932,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get workspaceFilesCopyHere => 'Buraya kopyala';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => 'Sesli özet';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      'Ek bir model çağrısı, uzun yanıtların kısa sesli sürümünü yazar. Özet yoksa seçili metin seçimi modu kullanılır.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => 'Sesli özet modeli';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      'Sesli özetleri yazan model. Varsayılan: başlık modeli, ardından sohbet modeli.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => 'Varsayılan';
+
+  @override
+  String get statsPagePurposeTtsSummary => 'Sesli özetler';
 }

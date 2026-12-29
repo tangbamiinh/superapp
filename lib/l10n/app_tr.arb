@@ -6218,5 +6218,11 @@
   "workspaceRemoteError": "Uzak oturum başarısız oldu.",
   "workspaceFilesCopy": "Kopyala",
   "workspaceFilesSearch": "Ara",
-  "workspaceFilesCopyHere": "Buraya kopyala"
+  "workspaceFilesCopyHere": "Buraya kopyala",
+  "ttsSettingsSpokenSummaryTitle": "Sesli özet",
+  "ttsSettingsSpokenSummaryDescription": "Ek bir model çağrısı, uzun yanıtların kısa sesli sürümünü yazar. Özet yoksa seçili metin seçimi modu kullanılır.",
+  "ttsSettingsSpokenSummaryModelTitle": "Sesli özet modeli",
+  "ttsSettingsSpokenSummaryModelDescription": "Sesli özetleri yazan model. Varsayılan: başlık modeli, ardından sohbet modeli.",
+  "ttsSettingsSpokenSummaryModelDefault": "Varsayılan",
+  "statsPagePurposeTtsSummary": "Sesli özetler"
 }

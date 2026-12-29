@@ -6218,5 +6218,11 @@
   "workspaceRemoteError": "Ошибка удалённой сессии.",
   "workspaceFilesCopy": "Копировать",
   "workspaceFilesSearch": "Поиск",
-  "workspaceFilesCopyHere": "Копировать сюда"
+  "workspaceFilesCopyHere": "Копировать сюда",
+  "ttsSettingsSpokenSummaryTitle": "Голосовая сводка",
+  "ttsSettingsSpokenSummaryDescription": "Один дополнительный вызов модели пишет короткую устную версию длинных ответов. Если сводки нет, используется выбранный режим выбора текста.",
+  "ttsSettingsSpokenSummaryModelTitle": "Модель голосовой сводки",
+  "ttsSettingsSpokenSummaryModelDescription": "Модель, которая пишет голосовые сводки. По умолчанию: модель заголовков, затем модель диалога.",
+  "ttsSettingsSpokenSummaryModelDefault": "По умолчанию",
+  "statsPagePurposeTtsSummary": "Голосовые сводки"
 }

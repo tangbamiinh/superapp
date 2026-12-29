@@ -22241,4 +22241,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceFilesCopyHere => 'Копировать сюда';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => 'Голосовая сводка';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      'Один дополнительный вызов модели пишет короткую устную версию длинных ответов. Если сводки нет, используется выбранный режим выбора текста.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => 'Модель голосовой сводки';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      'Модель, которая пишет голосовые сводки. По умолчанию: модель заголовков, затем модель диалога.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => 'По умолчанию';
+
+  @override
+  String get statsPagePurposeTtsSummary => 'Голосовые сводки';
 }

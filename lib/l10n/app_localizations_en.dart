@@ -21821,4 +21821,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceFilesCopyHere => 'Copy here';
+
+  @override
+  String get ttsSettingsSpokenSummaryTitle => 'Spoken summary';
+
+  @override
+  String get ttsSettingsSpokenSummaryDescription =>
+      'Add one extra model call to write a short spoken version of long replies. When no summary exists, the selected text selection mode is used.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelTitle => 'Spoken summary model';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDescription =>
+      'Model that writes spoken summaries. Default: the title model, then the conversation model.';
+
+  @override
+  String get ttsSettingsSpokenSummaryModelDefault => 'Default';
+
+  @override
+  String get statsPagePurposeTtsSummary => 'Spoken summaries';
 }
