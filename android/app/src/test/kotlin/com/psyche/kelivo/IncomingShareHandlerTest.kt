@@ -250,6 +250,33 @@ class IncomingShareHandlerTest {
         handler.dispose()
     }
 
+    @Test
+    fun shareDeepLinkBecomesPlainTextShare() {
+        val messenger = Messenger()
+        val handler = IncomingShareHandler(context, messenger)
+        val url = "https://example.com/watch?v=123&t=4"
+        val link = Uri.parse("minh.superapp://share").buildUpon()
+            .appendQueryParameter("text", url).build()
+        assertTrue(handler.receive(Intent(Intent.ACTION_VIEW, link)))
+
+        val pending = messenger.call("getPendingShares") as List<*>
+        val share = pending.single() as Map<*, *>
+        assertEquals(url, share["text"])
+        assertTrue((share["files"] as List<*>).isEmpty())
+        messenger.call("acknowledgeShares", listOf(share["id"]))
+        handler.dispose()
+    }
+
+    @Test
+    fun otherViewLinksAndEmptyDeepLinksAreIgnored() {
+        val handler = IncomingShareHandler(context, Messenger())
+        assertFalse(handler.receive(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))))
+        assertFalse(handler.receive(Intent(Intent.ACTION_VIEW, Uri.parse("minh.kelivo://share?text=x"))))
+        assertFalse(handler.receive(Intent(Intent.ACTION_VIEW, Uri.parse("minh.superapp://share"))))
+        assertFalse(handler.receive(Intent(Intent.ACTION_VIEW, Uri.parse("minh.superapp://share?text=%20"))))
+        handler.dispose()
+    }
+
     private class SourceProvider(private val source: File) : ContentProvider() {
         var name = "photo.png"
         var mime = "image/png"

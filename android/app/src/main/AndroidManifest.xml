@@ -91,6 +91,13 @@
                 <data android:scheme="file" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- minh.superapp://share?text=<url> enters the normal share flow. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="minh.superapp" android:host="share" />
+            </intent-filter>
         </activity>
         <!-- The launcher's CLEAR_TASK applies only to this short-lived activity. -->
         <activity

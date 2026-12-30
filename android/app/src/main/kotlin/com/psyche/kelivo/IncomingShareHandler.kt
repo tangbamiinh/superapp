@@ -71,10 +71,7 @@ class IncomingShareHandler(
     fun receive(
         intent: Intent?, fresh: Boolean = true, liveSend: Boolean = false, callerPackage: String? = null,
     ): Boolean {
-        if (intent == null || intent.action !in supportedActions) return false
-        // VIEW is only a local document opening action, never a web/OAuth link.
-        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme !in setOf("content", "file")) return false
-        val copy = Intent(intent)
+        val copy = normalizedShareIntent(intent)?.let { Intent(it) } ?: return false
         val id = "${System.currentTimeMillis()}-${UUID.randomUUID()}"
         val generation = safeLaunch?.generation
         val deferred = if (fresh) safeLaunch?.deferShare(id) == true else safeLaunch?.recovering == true
@@ -121,6 +118,32 @@ class IncomingShareHandler(
         return true
     }
 
+    /** VIEW is only a local document opening, unless it is our share link. */
+    private fun normalizedShareIntent(intent: Intent?): Intent? {
+        if (intent == null) return null
+        if (intent.action == Intent.ACTION_VIEW) {
+            val scheme = intent.data?.scheme
+            if (scheme == "content" || scheme == "file") return intent
+            return shareLinkIntent(intent.data)
+        }
+        return intent.takeIf { it.action in supportedActions }
+    }
+
+    /** minh.superapp://share?text=<url> becomes a plain text share. */
+    private fun shareLinkIntent(uri: Uri?): Intent? {
+        if (uri == null) return null
+        if (!SHARE_LINK_SCHEME.equals(uri.scheme, ignoreCase = true)) return null
+        if (!SHARE_LINK_HOST.equals(uri.host, ignoreCase = true)) return null
+        val text = listOf("text", "url")
+            .mapNotNull { runCatching { uri.getQueryParameter(it) }.getOrNull() }
+            .firstOrNull { it.isNotBlank() }
+            ?.trim() ?: return null
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+    }
+
     private fun emit(method: String, value: Any?, current: () -> Boolean = { true }) {
         main.post {
             if (current()) activeHandler?.takeUnless { it.disposed }?.channel?.invokeMethod(method, value)
@@ -149,6 +172,8 @@ class IncomingShareHandler(
         // Shared across activity recreation: reads wait for in-flight copies.
         private val executor = Executors.newSingleThreadExecutor()
         private val supportedActions = setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)
+        const val SHARE_LINK_SCHEME = "minh.superapp"
+        private const val SHARE_LINK_HOST = "share"
         const val MAX_FILES = 32
         @Volatile private var activeHandler: IncomingShareHandler? = null
         private val cancelled = ConcurrentHashMap.newKeySet<String>()
